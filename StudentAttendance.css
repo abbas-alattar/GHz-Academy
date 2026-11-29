@@ -66,3 +66,17 @@ table.sat-table { width:100%; border-collapse:collapse; font-size:14px; border-t
   .sat-table td::before { content:none !important; }
   .sat-table td:nth-child(4) { grid-row:1 / span 2; grid-column:2; align-self:center; }
 }
+/* print buttons */
+.sat-print { display:inline-flex !important; align-items:center; gap:8px; }
+.sat-print:disabled { opacity:.5; cursor:not-allowed; }
+.sat-crow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 18px 14px 84px; }
+.sat-crow .sat-strip { padding:0; flex:1; min-width:0; }
+.sat-cprint { appearance:none; flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; width:auto !important; min-height:0 !important; margin:0 !important;
+  background:#F1F5F9 !important; border:1px solid transparent !important; border-radius:8px !important; padding:6px 10px !important;
+  font:600 12.5px "IBM Plex Sans", sans-serif; color:#0F2747 !important; cursor:pointer; box-shadow:none !important; }
+.sat-cprint:hover { background:#E2E8F0 !important; border-color:#CBD5E1 !important; }
+.sat-cprint svg { width:14px; height:14px; }
+@media (max-width: 767px) {
+  .sat-crow { padding-left:18px; }
+  .sat-print span { font-size:13px; }
+}

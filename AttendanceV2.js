@@ -118,10 +118,6 @@ function prSessions(course) {
   const held = chrono.filter((x) => endMs(x) <= now || recFor(x, recs));
   return { recs, sessions, chrono, held, upcoming: chrono.length - held.length };
 }
-function prBadge(mark) {
-  const m = { present: ["Present", "ok"], late: ["Late", "late"], absent: ["Absent", "abs"], excused: ["Excused", "ex"] }[mark] || ["Not marked", "nm"];
-  return `<span class="bdg ${m[1]}">${m[0]}</span>`;
-}
 function prStatus(pct) {
   if (pct == null) return ["Not marked yet", "nm"];
   if (pct >= 80) return ["Good attendance", "ok"];
@@ -132,130 +128,125 @@ function prTrainers(c) {
   const t = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames : [c?.trainerName || c?.instructor].filter(Boolean);
   return t.join(", ");
 }
-function printBlocks(courses, uid) {
-  return courses.map((course) => {
-    const { recs, sessions, chrono, held, upcoming } = prSessions(course);
-    const pct = attendancePct(course.id, uid, { attendance: recs, sessions }).pct;
-    const c = counts(recs);
-    const st = prStatus(pct);
-    const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
-    const strip = chrono.map((x) => `<i style="background:${sqColor(markOf(recFor(x, recs)))}"></i>`).join("");
-    const rows = held.map((x, i) => {
-      const rec = recFor(x, recs);
-      const note = String(rec?.note ?? "").trim();
-      return `<tr><td class="n">${i + 1}</td><td>${esc(dateLabel(x))}</td><td>${esc(time12(x))}</td><td>${esc(classTitle(x))}</td><td>${prBadge(markOf(rec))}</td><td class="note">${esc(note || "—")}</td></tr>`;
-    }).join("");
-    const tr = prTrainers(course);
-    return `<section class="crs">
-      <div class="ch">
-        <div class="ct"><h3>${esc(course.title || "Course")}</h3>
-          <p>${tr ? esc(tr) + " · " : ""}${held.length} of ${chrono.length} session${chrono.length === 1 ? "" : "s"} held${upcoming > 0 ? " · " + upcoming + " upcoming" : ""}</p></div>
-        <div class="cp"><b style="color:${pctColor(pct)}">${pct == null ? "—" : Math.round(pct) + "%"}</b><span class="bdg ${st[1]}">${st[0]}</span></div>
-      </div>
-      <div class="bar"><i style="width:${p}%;background:${pctColor(pct)}"></i></div>
-      <div class="mini"><span><i class="d ok"></i>Present <b>${c.present}</b></span><span><i class="d late"></i>Late <b>${c.late}</b></span><span><i class="d abs"></i>Absent <b>${c.absent}</b></span><span><i class="d ex"></i>Excused <b>${c.excused}</b></span>${strip ? `<span class="strip" title="Sessions in order">${strip}</span>` : ""}</div>
-      ${rows ? `<table><thead><tr><th class="n">#</th><th>Date</th><th>Time</th><th>Class</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<p class="empty">No sessions held yet${chrono.length ? " · first class " + esc(dateLabel(chrono[0])) : ""}.</p>`}
-    </section>`;
+function prDay(x) { try { return new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }); } catch { return ""; } }
+function prDate(x) { try { return new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); } catch { return ""; } }
+function prStat(mark) {
+  const m = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" }[mark];
+  return m ? `<span class="st ${mark}"><i></i>${m}</span>` : `<span class="st nm"><i></i>Not marked</span>`;
+}
+function prPct(p) { return p == null ? "—" : (Math.round(p * 10) / 10).toFixed(Number.isInteger(Math.round(p * 10) / 10) ? 0 : 1) + "%"; }
+function printCourse(course, uid) {
+  const { recs, sessions, chrono, held, upcoming } = prSessions(course);
+  const pct = attendancePct(course.id, uid, { attendance: recs, sessions }).pct;
+  const c = counts(recs);
+  const st = prStatus(pct);
+  const tr = prTrainers(course);
+  const wk = weeklyLine(course);
+  const period = chrono.length ? prDate(chrono[0]) + " – " + prDate(chrono[chrono.length - 1]) : "";
+  const meta = [tr && "Trainer" + (tr.includes(",") ? "s" : "") + ": " + tr, period && "Period: " + period, wk && "Schedule: " + wk].filter(Boolean).map(esc).join('<span class="sep">|</span>');
+  const rows = held.map((x, i) => {
+    const rec = recFor(x, recs);
+    const note = String(rec?.note ?? "").trim();
+    const title = classTitle(x);
+    return `<tr><td class="c">${i + 1}</td><td>${esc(prDate(x))}</td><td>${esc(prDay(x))}</td><td>${esc(time12(x))}</td><td>${title === "Class session" ? '<span class="mut">—</span>' : esc(title)}</td><td>${prStat(markOf(rec))}</td><td>${note ? esc(note) : '<span class="mut">—</span>'}</td></tr>`;
   }).join("");
+  return `<section class="crs">
+    <div class="cbar"><h3>${esc(course.title || "Course")}</h3><div class="cres"><b>${prPct(pct)}</b><span class="tag ${st[1]}">${st[0]}</span></div></div>
+    ${meta ? `<p class="meta">${meta}</p>` : ""}
+    <table class="tbl">
+      <colgroup><col style="width:7%"><col style="width:15%"><col style="width:13%"><col style="width:19%"><col style="width:16%"><col style="width:13%"><col style="width:17%"></colgroup>
+      <thead><tr><th class="c">#</th><th>Date</th><th>Day</th><th>Time (Beirut)</th><th>Topic</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="7" class="none">No sessions held yet${chrono.length ? " · first class on " + esc(prDate(chrono[0])) : ""}.</td></tr>`}</tbody>
+      <tfoot><tr><td colspan="7"><span>Sessions held <b>${held.length}</b> of ${chrono.length}${upcoming > 0 ? ` <em>(${upcoming} upcoming)</em>` : ""}</span><span>Present <b>${c.present}</b></span><span>Late <b>${c.late}</b></span><span>Absent <b>${c.absent}</b></span><span>Excused <b>${c.excused}</b></span><span class="r">Attendance <b>${prPct(pct)}</b></span></td></tr></tfoot>
+    </table>
+  </section>`;
 }
-function printTotals(label, uid, list) {
-  const s = packStats(uid, list);
-  return `<div class="sec"><h2>${esc(label)}</h2><span>${list.length} course${list.length === 1 ? "" : "s"}${s.overall == null ? "" : " · " + Math.round(s.overall) + "% attendance"}</span></div>`;
+function reportLogo() {
+  try { return new URL("./report-logo.png", window.location.href).href; } catch { return "./report-logo.png"; }
 }
-function printDoc(opts) {
+function printDoc(opts, scope) {
   const student = opts.student || {};
   const when = printDate();
   const uid = opts.uid;
-  const courses = Array.isArray(opts.courses) ? opts.courses : [];
-  const active = courses.filter((c) => String(c.status) !== "Completed");
-  const done = courses.filter((c) => String(c.status) === "Completed");
-  const logo = logoAbs();
-  const all = packStats(uid, courses);
-  const sessionsHeld = courses.reduce((n, c) => n + prSessions(c).held.length, 0);
-  const op = all.overall;
-  const opP = op == null ? 0 : Math.max(0, Math.min(100, op));
-  const st = prStatus(op);
-  const kpi = (label, val, cls) => `<div class="k ${cls || ""}"><b>${val}</b><span>${label}</span></div>`;
+  const all = Array.isArray(opts.courses) ? opts.courses : [];
+  const sc = scope || { kind: "active" };
+  let list, title;
+  if (sc.kind === "course") { list = all.filter((c) => c.id === sc.id); title = "Course attendance report"; }
+  else if (sc.kind === "done") { list = all.filter((c) => String(c.status) === "Completed"); title = "Completed courses"; }
+  else { list = all.filter((c) => String(c.status) !== "Completed"); title = "Active courses"; }
+  list = list.slice().sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+  const subtitle = sc.kind === "course" ? (list[0]?.title || "Course") : title;
+  const tot = packStats(uid, list);
+  const held = list.reduce((n, c) => n + prSessions(c).held.length, 0);
+  const st = prStatus(tot.overall);
   const ref = "ATT-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(uid || "").slice(0, 5).toUpperCase();
-  const part = (label, list) => {
-    if (!list.length) return "";
-    const first = printBlocks(list.slice(0, 1), uid), rest = printBlocks(list.slice(1), uid);
-    return `<div class="keep">${printTotals(label, uid, list)}${first}</div>${rest}`;
-  };
-  const blocks = part("Active courses", active) + part("Completed courses", done);
+  const body = list.map((c) => printCourse(c, uid)).join("");
+  const sumRow = `<table class="sum">
+      <thead><tr>${sc.kind === "course" ? "" : "<th>Courses</th>"}<th>Sessions held</th><th>Present</th><th>Late</th><th>Absent</th><th>Excused</th><th>Attendance</th><th>Status</th></tr></thead>
+      <tbody><tr>${sc.kind === "course" ? "" : `<td>${list.length}</td>`}<td>${held}</td><td class="ok">${tot.tot.present}</td><td class="late">${tot.tot.late}</td><td class="abs">${tot.tot.absent}</td><td class="ex">${tot.tot.excused}</td><td class="big">${prPct(tot.overall)}</td><td><span class="tag ${st[1]}">${st[0]}</span></td></tr></tbody></table>`;
 
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Attendance Report — ${esc(student.name || "Student")}</title>
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Attendance – ${esc(subtitle)} – ${esc(student.name || "Student")}</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
 <style>
-  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #0F172A; background: #fff; }
-  .page { max-width: 190mm; margin: 0 auto; }
-  .hd { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg,#0F2747,#1D4ED8); color: #fff; border-radius: 12px; padding: 14px 18px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand img { width: 42px; height: 42px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
-  .brand strong { display: block; font: 700 15pt "Space Grotesk", sans-serif; letter-spacing: .2px; }
-  .brand small { color: #BFDBFE; font-size: 9pt; }
-  .hd .r { text-align: right; }
-  .hd .r strong { display: block; font: 700 13pt "Space Grotesk", sans-serif; }
-  .hd .r small { color: #BFDBFE; font-size: 8.5pt; }
-  .who { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 10px; margin: 12px 0; }
-  .who div { border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; }
-  .who span { display: block; color: #64748B; font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-  .who b { font-size: 10.5pt; color: #0F2747; word-break: break-word; }
-  .sum { display: grid; grid-template-columns: 2.5fr repeat(5, 1fr); gap: 8px; margin-bottom: 6px; align-items: stretch; }
-  .ov { display: flex; align-items: center; gap: 12px; background: #F1F5F9; border-radius: 12px; padding: 10px 12px; }
-  .ring { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 60px; }
-  .ring b { width: 46px; height: 46px; border-radius: 50%; background: #F1F5F9; display: grid; place-items: center; font: 700 12pt "Space Grotesk", sans-serif; color: #0F2747; }
-  .ov small { display: block; color: #64748B; font-size: 8.5pt; white-space: nowrap; } .ov strong { display: block; font-size: 11pt; color: #0F2747; margin: 1px 0; white-space: nowrap; }
-  .k { border: 1px solid #E2E8F0; border-radius: 12px; padding: 8px 6px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
-  .k b { display: block; font: 700 16pt "Space Grotesk", sans-serif; color: #0F2747; } .k span { color: #64748B; font-size: 8.5pt; }
-  .k.ok b { color: #16A34A; } .k.late b { color: #D97706; } .k.abs b { color: #DC2626; } .k.ex b { color: #64748B; }
-  .sec { break-after: avoid; page-break-after: avoid; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0F2747; margin: 16px 0 8px; padding-bottom: 4px; }
-  .sec h2 { margin: 0; font: 700 12pt "Space Grotesk", sans-serif; color: #0F2747; } .sec span { color: #64748B; font-size: 9pt; }
-  .keep { break-inside: avoid; page-break-inside: avoid; }
-  .crs { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; break-inside: avoid; page-break-inside: avoid; }
-  .ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .ct h3 { margin: 0; font: 700 11.5pt "Space Grotesk", sans-serif; color: #0F2747; } .ct p { margin: 2px 0 0; color: #64748B; font-size: 9pt; }
-  .cp { text-align: right; white-space: nowrap; } .cp b { display: block; font: 700 17pt "Space Grotesk", sans-serif; line-height: 1; margin-bottom: 4px; }
-  .bar { height: 6px; background: #EEF2F7; border-radius: 99px; overflow: hidden; margin: 8px 0; } .bar i { display: block; height: 100%; border-radius: 99px; }
-  .mini { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 9pt; color: #475569; margin-bottom: 8px; }
-  .mini b { color: #0F172A; } .d { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
-  .d.ok { background: #16A34A; } .d.late { background: #D97706; } .d.abs { background: #DC2626; } .d.ex { background: #64748B; }
-  .strip { margin-left: auto; display: inline-flex; gap: 2px; flex-wrap: wrap; max-width: 60mm; justify-content: flex-end; }
-  .strip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-  th { background: #0F2747; color: #fff; font-weight: 600; text-align: left; padding: 5px 8px; }
-  th:first-child { border-radius: 6px 0 0 6px; } th:last-child { border-radius: 0 6px 6px 0; }
-  td { padding: 5px 8px; border-bottom: 1px solid #EEF2F7; vertical-align: top; }
-  tbody tr:nth-child(even) td { background: #F8FAFC; }
-  td.n, th.n { width: 22px; color: #94A3B8; text-align: center; } th.n { color: #fff; }
-  td.note { color: #475569; max-width: 50mm; }
-  .bdg { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
-  .bdg.ok { background: #DCFCE7; color: #15803D; } .bdg.late { background: #FEF3C7; color: #B45309; } .bdg.abs { background: #FEE2E2; color: #B91C1C; }
-  .bdg.ex { background: #E2E8F0; color: #475569; } .bdg.nm { background: #F1F5F9; color: #64748B; }
-  .empty { margin: 0; color: #64748B; font-size: 9pt; font-style: italic; }
-  .legend { margin-top: 12px; color: #64748B; font-size: 8.5pt; }
-  .ft { margin-top: 14px; padding-top: 8px; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; color: #94A3B8; font-size: 8pt; }
-  @media screen { body { background: #E2E8F0; } .page { background: #fff; padding: 14mm; margin: 16px auto; box-shadow: 0 6px 24px rgba(15,39,71,.15); border-radius: 6px; } }
+  body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 9.5pt; color: #0F172A; background: #fff; }
+  .page { max-width: 186mm; margin: 0 auto; }
+  .hd { display: flex; justify-content: space-between; align-items: center; background: #0F2747; padding: 12px 18px; }
+  .hd img { height: 34px; width: auto; display: block; }
+  .hd .r { text-align: right; color: #fff; }
+  .hd .r strong { display: block; font: 700 13pt "Space Grotesk", sans-serif; letter-spacing: .3px; }
+  .hd .r small { color: #7DD3FC; font-size: 9pt; font-weight: 600; }
+  .accent { height: 3px; background: #2EC8FF; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  .info td { border: 1px solid #D5DDE8; padding: 6px 10px; width: 25%; vertical-align: top; }
+  .info span { display: block; font-size: 7.5pt; color: #64748B; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; margin-bottom: 1px; }
+  .info b { font-size: 10pt; color: #0F2747; font-weight: 600; word-break: break-word; }
+  h2.ttl { font: 700 11pt "Space Grotesk", sans-serif; color: #0F2747; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .sum th { background: #F1F5F9; color: #334155; font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border: 1px solid #D5DDE8; text-align: center; }
+  .sum td { border: 1px solid #D5DDE8; padding: 8px; text-align: center; font: 600 12pt "Space Grotesk", sans-serif; color: #0F2747; }
+  .sum td.ok { color: #15803D; } .sum td.late { color: #B45309; } .sum td.abs { color: #B91C1C; } .sum td.ex { color: #475569; } .sum td.big { font-size: 14pt; }
+  .tag { display: inline-block; font: 600 8pt "IBM Plex Sans", sans-serif; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag.ok { background: #DCFCE7; color: #15803D; } .tag.late { background: #FEF3C7; color: #B45309; } .tag.abs { background: #FEE2E2; color: #B91C1C; } .tag.nm { background: #F1F5F9; color: #64748B; }
+  .crs { margin: 0 0 14px; break-inside: avoid; page-break-inside: avoid; }
+  .cbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 4px solid #2563EB; background: #F8FAFC; padding: 7px 10px; }
+  .cbar h3 { margin: 0; font: 700 11pt "Space Grotesk", sans-serif; color: #0F2747; }
+  .cres { display: flex; align-items: center; gap: 8px; white-space: nowrap; } .cres b { font: 700 12pt "Space Grotesk", sans-serif; color: #0F2747; }
+  .meta { margin: 5px 0 6px; color: #475569; font-size: 8.5pt; } .meta .sep { color: #CBD5E1; margin: 0 8px; }
+  .tbl { table-layout: fixed; border: 1px solid #D5DDE8; }
+  .tbl th { background: #0F2747; color: #fff; font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 6px 8px; }
+  .tbl td { padding: 6px 8px; border-top: 1px solid #E5EAF1; vertical-align: middle; overflow-wrap: anywhere; }
+  .tbl tbody tr:nth-child(even) td { background: #F8FAFC; }
+  .tbl .c { text-align: center; } .tbl td.c { color: #64748B; }
+  .tbl td.none { text-align: center; color: #64748B; font-style: italic; padding: 12px; }
+  .mut { color: #94A3B8; }
+  .st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+  .st i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .st.present { color: #15803D; } .st.present i { background: #16A34A; }
+  .st.late { color: #B45309; } .st.late i { background: #D97706; }
+  .st.absent { color: #B91C1C; } .st.absent i { background: #DC2626; }
+  .st.excused { color: #475569; } .st.excused i { background: #64748B; }
+  .st.nm { color: #94A3B8; } .st.nm i { background: #CBD5E1; }
+  .tbl tfoot td { background: #EEF3FA; border-top: 1.5px solid #0F2747; font-size: 8.5pt; color: #334155; padding: 7px 8px; }
+  .tbl tfoot td span { margin-right: 14px; white-space: nowrap; } .tbl tfoot td span.r { float: right; margin-right: 0; } .tbl tfoot b { color: #0F2747; } .tbl tfoot em { color: #64748B; font-style: normal; }
+  .empty { color: #64748B; font-style: italic; margin: 12px 0; }
+  .notes { margin-top: 10px; color: #64748B; font-size: 8pt; line-height: 1.5; }
+  .ft { margin-top: 12px; padding-top: 6px; border-top: 1px solid #D5DDE8; display: flex; justify-content: space-between; color: #94A3B8; font-size: 7.5pt; }
+  @media screen { body { background: #E2E8F0; } .page { background: #fff; padding: 12mm; margin: 16px auto; box-shadow: 0 6px 24px rgba(15,39,71,.15); } }
 </style></head><body><div class="page">
-  <div class="hd">
-    <div class="brand"><img id="av2logo" src="${esc(logo)}" alt="GHz Academy logo" /><div><strong>GHz Academy</strong><small>Telecom Engineering Academy</small></div></div>
-    <div class="r"><strong>Attendance Report</strong><small>Ref ${esc(ref)}</small></div>
-  </div>
-  <div class="who">
-    <div><span>Student</span><b>${esc(student.name || "Student")}</b></div>
-    <div><span>Email</span><b>${esc(student.email || "—")}</b></div>
-    <div><span>Printed</span><b>${esc(when)}</b></div>
-  </div>
-  <div class="sum">
-    <div class="ov"><span class="ring" style="background:conic-gradient(${pctColor(op)} 0 ${opP}%,#DCE3EC 0)"><b>${op == null ? "—" : Math.round(op) + "%"}</b></span>
-      <div><small>Overall attendance</small><strong>${st[0]}</strong><small>${courses.length} course${courses.length === 1 ? "" : "s"} · ${sessionsHeld} sessions held</small></div></div>
-    ${kpi("Present", all.tot.present, "ok")}${kpi("Late", all.tot.late, "late")}${kpi("Absent", all.tot.absent, "abs")}${kpi("Excused", all.tot.excused, "ex")}${kpi("Courses", courses.length, "")}
-  </div>
-  ${blocks || `<p class="empty" style="margin-top:16px">No attendance records yet.</p>`}
-  <p class="legend">Attendance % = (Present + Late) ÷ marked sessions; Excused sessions are not counted. Coloured squares show each scheduled session in order (grey = not marked or upcoming).</p>
+  <div class="hd"><img id="av2logo" src="${esc(reportLogo())}" alt="GHz Academy" /><div class="r"><strong>ATTENDANCE REPORT</strong><small>${esc(subtitle)}</small></div></div>
+  <div class="accent"></div>
+  <table class="info"><tr>
+    <td><span>Student</span><b>${esc(student.name || "Student")}</b></td>
+    <td><span>Email</span><b>${esc(student.email || "—")}</b></td>
+    <td><span>Date issued</span><b>${esc(when)}</b></td>
+    <td><span>Reference</span><b>${esc(ref)}</b></td>
+  </tr></table>
+  <h2 class="ttl">Summary</h2>
+  ${sumRow}
+  <h2 class="ttl">${sc.kind === "course" ? "Session record" : "Attendance by course"}</h2>
+  ${body || `<p class="empty">No ${sc.kind === "done" ? "completed" : "active"} courses to show.</p>`}
+  <p class="notes">Attendance = (Present + Late) ÷ marked sessions. Excused sessions are not counted. Only sessions that have taken place are listed; cancelled sessions are excluded.</p>
   <div class="ft"><span>GHz Academy · www.ghzacademy.com</span><span>Generated ${esc(when)} · For information purposes</span></div>
   </div>
   <script>
@@ -271,8 +262,8 @@ function printDoc(opts) {
 </body></html>`;
 }
 
-function openPrint(opts) {
-  const html = printDoc(opts);
+function openPrint(opts, scope) {
+  const html = printDoc(opts, scope);
   const w = window.open("", "_blank");
   if (!w) {
     state.popup = "Allow popups to print your attendance";
@@ -288,7 +279,7 @@ function openPrint(opts) {
 // ---- Modern layout ("sat"): tabs, overall ring, per-course cards with session strip ----
 function ensureCss() {
   if (document.getElementById("sat-css")) return;
-  const l = document.createElement("link"); l.id = "sat-css"; l.rel = "stylesheet"; l.href = "./StudentAttendance.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "sat-css"; l.rel = "stylesheet"; l.href = "./StudentAttendance.css?v=r2"; document.head.appendChild(l);
 }
 function usDay(s) {
   if (!validDate(s)) return "Date not set";
@@ -357,7 +348,7 @@ function satCard(course, uid, isDone) {
       <span class="sat-ct"><b>${esc(course.title || "Course")}</b><small>${esc(sub)}</small></span>
       <span class="sat-cr">${tag}<span class="sat-chev" aria-hidden="true">${open ? "▾" : "▸"}</span></span>
     </button>
-    ${chrono.length ? `<div class="sat-strip">${strip}</div>` : ""}
+    <div class="sat-crow">${chrono.length ? `<div class="sat-strip">${strip}</div>` : "<span></span>"}<button type="button" class="sat-cprint" data-av2-cprint="${esc(key)}" title="Print this course's attendance">${printIcon()}<span>Print</span></button></div>
     ${open ? (rows ? `<table class="sat-table"><thead><tr><th>Session</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="sat-empty1">No sessions held yet.</div>`)
       + `<div class="sat-tip">${next ? `Next: Session ${nextIdx} · ${esc(usDay(next))} · ${esc(clock12(next.startTime || next.time) || "")} · ` : ""}Late counts as present; excused sessions are not counted.</div>` : ""}
   </section>`;
@@ -395,7 +386,7 @@ export function renderAttendanceV2(opts) {
     wrap.className = "av2-wrap sat";
     wrap.innerHTML = `
       <div class="sat-head"><div><h2>Attendance</h2><p>Your presence in every class.</p></div>
-        <button type="button" class="sat-print" data-av2-print>🖨 Print report</button></div>
+        <button type="button" class="sat-print" data-av2-print="${page === "done" ? "done" : "active"}"${list.length ? "" : " disabled"}>${printIcon()}<span>${page === "done" ? "Print completed courses report" : "Print active courses report"}</span></button></div>
       ${state.popup ? `<p class="sat-popup">${esc(state.popup)}</p>` : ""}
       <div class="sat-tabs" role="tablist">
         <button type="button" role="tab" class="sat-tab${page === "inprog" ? " on" : ""}" data-av2-page="inprog">📘 In-progress courses<b>${active.length}</b></button>
@@ -407,10 +398,11 @@ export function renderAttendanceV2(opts) {
       : `<div class="sat-emptyall"><div>${page === "done" ? "🎓" : "📭"}</div><p>${page === "done" ? "No completed courses yet" : "No courses in progress"}</p><span>${page === "done" ? "Attendance from finished courses will appear here." : "Attendance appears here once you are enrolled in a course."}</span></div>`}
     `;
     wrap.addEventListener("click", (e) => {
-      const t = e.target?.closest?.("[data-av2-page],[data-av2-print],[data-av2-tog]");
+      const t = e.target?.closest?.("[data-av2-page],[data-av2-print],[data-av2-cprint],[data-av2-tog]");
       if (!t) return;
       if (t.hasAttribute("data-av2-page")) { state.page = t.getAttribute("data-av2-page"); renderAttendanceV2(opts); return; }
-      if (t.hasAttribute("data-av2-print")) { openPrint(opts); return; }
+      if (t.hasAttribute("data-av2-print")) { openPrint(opts, { kind: t.getAttribute("data-av2-print") === "done" ? "done" : "active" }); return; }
+      if (t.hasAttribute("data-av2-cprint")) { openPrint(opts, { kind: "course", id: t.getAttribute("data-av2-cprint") }); return; }
       const id = t.getAttribute("data-av2-tog");
       const course = courses.find((c) => c.id === id);
       const cur = state.open[id] != null ? !!state.open[id] : (String(course?.status) !== "Completed" && (course?.recs || []).some((r) => markOf(r)));
