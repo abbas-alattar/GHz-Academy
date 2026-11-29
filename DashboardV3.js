@@ -5,7 +5,7 @@ import { getFirstName } from "./displayName.js";
 import { getReadSet, unreadCount, onAnnouncementReads, loadAnnouncementReads, annTimeAgo } from "./announcementReads.js?v=stu7";
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { attendancePct, gradeCalc } from "./gradeCalc.js?v=r4";
+import { attendancePct, gradeCalc, formatScore } from "./gradeCalc.js?v=r4";
 import { sessionStatus } from "./sessionStatus.js";
 
 class Boundary extends Component {
@@ -158,13 +158,46 @@ function Count({ value, suffix }) {
   return e("strong", null, n == null || n === "—" ? n : String(n) + (suffix || ""));
 }
 
+async function freshResult(uid, courseId, course) {
+  try {
+    const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+    const [sc, gs] = await Promise.all([
+      getDoc(doc(db, "gradeSchemes", courseId)),
+      getDoc(doc(db, "gradeScores", uid + "_" + courseId))
+    ]);
+    if (!sc.exists()) return null;
+    const res = resultFromStored(sc.data() || {}, gs.exists() ? gs.data() : null, course?.status || "Completed");
+    const avg = Number(res.avg);
+    if (res.unpublished || res.missing || !Number.isFinite(avg)) return { status: "unpublished", unpublished: true };
+    return { status: res.passed ? "passed" : "failed", avg, passed: res.passed === true };
+  } catch (_) { return null; }
+}
+function sdbIco(d) {
+  return e("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", width: "20", height: "20", "aria-hidden": "true" },
+    e("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+}
+function ensureCss() {
+  if (document.getElementById("sdb-css")) return;
+  const link = document.createElement("link");
+  link.id = "sdb-css";
+  link.rel = "stylesheet";
+  link.href = "./StudentDashboard.css?v=r1";
+  document.head.appendChild(link);
+}
+const shortDay = (ymd) => {
+  const p = String(ymd || "").slice(0, 10).split("-").map(Number);
+  if (p.length < 3 || !p[0]) return "";
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+};
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
 function Dash({ onClassic }) {
   const [data, setData] = useState(null);
   const [now, setNow] = useState(() => new Date());
   const [avg, setAvg] = useState({ pct: null, n: 0, byId: {} });
   const [certs, setCerts] = useState([]);
   const [, setReadTick] = useState(0);
-  useEffect(() => onDashData(setData), []);
+  useEffect(() => { ensureCss(); return onDashData(setData); }, []);
   useEffect(() => { ensureSectionData(["enrollments", "registrations", "catalog", "sessions", "assignments", "quizzes", "attendance", "submissions", "quizAttempts"]).catch(() => loadStudentDash(false)); }, []);
   useEffect(() => {
     const uid0 = data?.user?.uid || data?.user?.id;
@@ -184,31 +217,34 @@ function Dash({ onClassic }) {
       } catch (_) {}
     });
   });
+  const doneKey = data?.user ? Object.values(data.courses || {}).filter((c) => c.status === "Completed").map((c) => c.id).sort().join(",") : "";
+  const readyNow = !!(data?.user && data.status === "ready");
   useEffect(() => {
-    if (!data?.user || data.status !== "ready") return;
+    if (!readyNow) return;
+    let live = true;
     (async () => {
       const uid = data.user.uid;
       try {
         const snap = await getDocs(query(collection(db, "certificates"), where("uid", "==", uid)));
-        setCerts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      } catch (_) { setCerts([]); }
+        if (live) setCerts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      } catch (_) { if (live) setCerts([]); }
       const avgs = [];
       const byId = {};
       const courses = data.courses || {};
-      for (const id of Object.keys(courses)) {
-        const c = courses[id];
-        if (c.status !== "Completed") continue;
-        try {
-          const rec = await getCourseResult(id);
-          if (rec.status === "loading") { byId[id] = { pending: true }; continue; }
-          if (rec.status === "unpublished") { byId[id] = { pending: true, unpublished: true }; continue; }
-          byId[id] = { pending: false, avg: rec.avg, passed: rec.passed };
-          if (Number.isFinite(Number(rec.avg))) avgs.push(Number(rec.avg));
-        } catch (_) { byId[id] = { pending: true }; }
-      }
+      // Read each completed course's grades fresh (same as the Grades page), not from older saved data.
+      await Promise.all(Object.keys(courses).filter((id) => courses[id].status === "Completed").map(async (id) => {
+        let rec = await freshResult(uid, id, courses[id]);
+        if (!rec) { try { rec = await getCourseResult(id); } catch (_) { rec = { status: "loading" }; } }
+        if (rec.status === "loading") { byId[id] = { pending: true }; return; }
+        if (rec.status === "unpublished" || rec.unpublished) { byId[id] = { pending: true, unpublished: true }; return; }
+        byId[id] = { pending: false, avg: rec.avg, passed: rec.passed };
+        if (Number.isFinite(Number(rec.avg))) avgs.push(Number(rec.avg));
+      }));
+      if (!live) return;
       setAvg({ pct: avgs.length ? Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 10) / 10 : null, n: avgs.length, byId });
     })();
-  }, [data]);
+    return () => { live = false; };
+  }, [readyNow, doneKey, data?.user?.uid]);
 
   const enrolledList = getEnrolledCourses(data || {});
   const enSt = datasetStatus("enrollments");
@@ -280,235 +316,155 @@ function Dash({ onClassic }) {
 
   const spark = recs.slice(-8).map((r, i) => e("i", { key: i, style: { height: (r.status === "present" ? 20 : r.status === "late" ? 12 : 6) + "px" } }));
 
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  // ---- Next 7 days (today first) ----
   const todayKey = localYmd(now);
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    const key = localYmd(d);
-    const cl = sessionsList.some((s) => String(s.date || "").slice(0, 10) === key && s.status !== "Cancelled");
-    const hwDot = hw.pending.some((a) => dueLocal(a.dueDate) === key);
-    const qz = quizzes.some((q) => String(q.dueDate || "").slice(0, 10) === key);
-    return { d, key, cl, hw: hwDot, qz, on: key === todayKey };
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return { d, key: localYmd(d), on: i === 0 };
   });
+  const lastKey = days[6].key;
+  const inWeek = (k) => k && k >= todayKey && k <= lastKey;
+  const events = [];
+  sessionsList.forEach((s) => {
+    const k = String(s.date || "").slice(0, 10);
+    if (!inWeek(k) || s.status === "Cancelled" || (s.courseId && !activeIdsNext.has(s.courseId))) return;
+    const st = sessionStatus(s, now, data);
+    if (st === "Completed") return;
+    const t = String(s.title || "").trim();
+    events.push({ key: k, kind: "cl", sort: k + "T" + (colonTime(s.startTime) || "00:00"), title: (titleOf(data, s.courseId) || "Class") + (t && !/^session$/i.test(t) ? " · " + t : ""), side: s.startTime ? colonTime(s.startTime) : "", href: "#schedule" });
+  });
+  hw.pending.forEach((a) => {
+    const k = dueLocal(a.dueDate);
+    if (!inWeek(k)) return;
+    events.push({ key: k, kind: "hw", sort: k + "T23:58", title: (a.title || "Homework") + " due", side: titleOf(data, a.courseId), href: "#homework/" + a.id });
+  });
+  qzOpen.forEach((q) => {
+    const k = dueLocal(q.closeDate || q.dueDate || q.closesAt);
+    if (!inWeek(k)) return;
+    events.push({ key: k, kind: "qz", sort: k + "T23:59", title: (q.title || "Quiz") + " closes", side: titleOf(data, q.courseId), href: "#quiz/" + q.id });
+  });
+  events.sort((x, y) => x.sort.localeCompare(y.sort));
+  const dayHas = (k, kind) => events.some((ev) => ev.key === k && ev.kind === kind);
 
-  const clock = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const c = 2 * Math.PI * 54;
-  const dash = avg.pct == null ? 0 : (Math.min(100, Math.max(0, avg.pct)) / 100) * c;
+  // ---- To do ----
+  const thisWeekTodo = events.filter((ev) => ev.kind !== "cl").length + hw.overdue.length;
+  const subtitle = fmtDate(now) + " · " + (thisWeekTodo ? plural(thisWeekTodo, "thing", "things") + " to do this week" : (hwOpen.length || qzOpen.length ? plural(hwOpen.length + qzOpen.length, "item", "items") + " open" : "You're all caught up"));
+  const nextHwDue = nextHw ? shortDay(dueLocal(nextHw.dueDate)) : "";
+  const firstQz = qzOpen[0];
+  const qzClose = firstQz ? shortDay(dueLocal(firstQz.closeDate || firstQz.dueDate || firstQz.closesAt)) : "";
+  const tiles = [];
+  if (hwOpen.length || hw.overdue.length) tiles.push({ k: "hw", n: hwOpen.length + hw.overdue.length, l: "Homework due" + (nextHwDue ? " · " + nextHwDue : ""), warn: hw.overdue.length ? plural(hw.overdue.length, "overdue", "overdue") : "", href: "#homework", go: "Open" });
+  if (qzOpen.length) tiles.push({ k: "qz", n: qzOpen.length, l: (qzOpen.length === 1 ? "Quiz open" : "Quizzes open") + (qzClose ? " · closes " + qzClose : ""), href: "#quizzes", go: "Start" });
+  if (unreadN) tiles.push({ k: "an", n: unreadN, l: "Unread announcement" + (unreadN === 1 ? "" : "s") + (latestAgo ? " · latest " + latestAgo : ""), href: "#announcements", go: "Read" });
+  const showAtt = attPct !== "—" && activeForAtt.length > 0;
+  if (tiles.length && showAtt) tiles.push({ k: "at", n: attPct + "%", l: "Attendance", href: "#attendance" });
+  const tileIco = { hw: "M14 3H6v18h12V8l-4-5z M14 3v5h5", qz: "M12 17h.01 M9.1 9a3 3 0 115.8 1c0 2-3 2-3 4 M12 21a9 9 0 110-18 9 9 0 010 18z", an: "M3 11v2h2l8 5V6L5 11H3z M18 8a4 4 0 010 8", at: "M9 12l2 2 4-4 M12 21a9 9 0 110-18 9 9 0 010 18z" };
 
-  return e("div", { className: "dv3" },
-    dashFresh ? null : e("p", { className: "dv3-sub", style: { opacity: 0.7, margin: "0 0 8px" } }, "Updating dashboard…"),
-    e("section", { className: "dv3-hero" },
-      e("span", { className: "dv3-orb dv3-orb-a", "aria-hidden": "true" }),
-      e("span", { className: "dv3-orb dv3-orb-b", "aria-hidden": "true" }),
-      e("span", { className: "dv3-wave", "aria-hidden": "true" }),
-      e("div", { className: "dv3-hero-l" },
-        e("p", { className: "dv3-live" }, e("i"), " Live ", clock),
-        e("h2", { style: { color: "#FFFFFF", fontSize: "38px", fontWeight: 700 } }, firstName(data) ? greet(now) + ", " + firstName(data) : greet(now)),
-        e("p", { className: "dv3-sub" }, fmtDate(now) + " · " + (weekDue ? weekDue + " homework" + (weekDue === 1 ? "" : "s") + " due this week" : (hwOpen.length ? hwOpen.length + " homework" + (hwOpen.length === 1 ? "" : "s") + " to submit" : "You're all caught up"))),
-        e("div", { className: "dv3-chips" },
-          att100 ? e("span", { className: "dv3-chip" }, "100% attendance") : null,
-          firstDone ? e("span", { className: "dv3-chip" }, "First course completed") : null,
-          onTime ? e("span", { className: "dv3-chip" }, "All homework on time") : null
-        )
+  // ---- Grades summary ----
+  const gradeVals = Object.values(avg.byId || {});
+  const passedN = gradeVals.filter((g) => !g.pending && g.passed === true).length;
+  const failedN = gradeVals.filter((g) => !g.pending && g.passed === false).length;
+
+  const nextTitle = nextClass ? titleOf(data, nextClass.s.courseId) || "Class session" : "";
+  const nextSessLabel = (() => {
+    if (!nextClass) return "";
+    const list = sessionsList.filter((s) => s.courseId === nextClass.s.courseId && s.status !== "Cancelled")
+      .map((s) => ({ s, t: localPartsMs(s.date, s.startTime) })).filter((x) => Number.isFinite(x.t)).sort((x, y) => x.t - y.t);
+    const idx = list.findIndex((x) => x.s === nextClass.s);
+    return idx >= 0 && list.length > 1 ? "Session " + (idx + 1) + " of " + list.length : "";
+  })();
+
+  return e("div", { className: "sdb" },
+    dashFresh ? null : e("p", { className: "sdb-note" }, "Updating dashboard…"),
+    e("section", { className: "sdb-hero" },
+      e("div", { className: "sdb-hero-l" },
+        e("h2", null, firstName(data) ? greet(now) + ", " + firstName(data) : greet(now)),
+        e("p", null, subtitle),
+        (att100 || firstDone || onTime) ? e("div", { className: "sdb-badges" },
+          att100 ? e("span", null, "✅ 100% attendance") : null,
+          firstDone ? e("span", null, "🏅 First course completed") : null,
+          onTime ? e("span", null, "⏱ All homework on time") : null) : null
       ),
-      e("div", { className: "dv3-hero-r" },
-        e("div", { className: "dv3-glass" },
-          e("p", null, "Next class"),
-          nextClass
-            ? e("div", null,
-                e("h3", null, (() => { const t = String(nextClass.s.title || "").trim(); return t && !/^session$/i.test(t) ? t : (titleOf(data, nextClass.s.courseId) || "Class session"); })()),
-                e("div", { className: "when" }, fmtClassWhen(nextClass.s.date, nextClass.s.startTime) + (nextClass.s.endTime ? " – " + colonTime(nextClass.s.endTime) : "")),
-                e(ClockCd, { startMs: nextClass.t, endMs: localPartsMs(nextClass.s.date, nextClass.s.endTime), nowMs: now.getTime() }),
-                e("a", { className: "dv3-btn", href: "#schedule", onClick: goHash("#schedule") }, "View schedule")
-              )
-            : e("h3", null, "No upcoming classes")
-        )
-      )
+      nextClass ? e("a", { className: "sdb-next", href: "#schedule", onClick: goHash("#schedule") },
+        e("small", null, "Next class"),
+        e("strong", null, nextTitle),
+        e("span", null, fmtClassWhen(nextClass.s.date, nextClass.s.startTime) + (nextSessLabel ? " · " + nextSessLabel : ""))) : null
     ),
-    e("div", { className: "dv3-stats" },
-      e(CardBound, null, e("a", { className: "dv3-stat", href: "#homework", onClick: goHash("#homework") },
-        e("div", { className: "dv3-ico hw" }, ico("M14 3H6v18h12V8l-4-5z M14 3v5h5") ),
-        e("div", null, e("span", null, "Homework due"), e(Count, { value: hwOpen.length }), nextHw ? e("em", null, "Next: " + nextHwDay) : null, hw.overdue.length ? e("em", { style: { color: "#DC2626" } }, hw.overdue.length + " overdue") : null)
+    tiles.length
+      ? e("div", { className: "sdb-todo" }, tiles.map((t) => e("a", { key: t.k, className: "sdb-tile", href: t.href, onClick: goHash(t.href) },
+          e("div", { className: "sdb-ico " + t.k }, sdbIco(tileIco[t.k])),
+          e("div", { className: "sdb-tt" }, e("b", null, String(t.n)), e("span", null, t.l), t.warn ? e("em", null, t.warn) : null),
+          t.go ? e("span", { className: "sdb-go" }, t.go + " ›") : null)))
+      : e("div", { className: "sdb-clear" }, e("span", null, "🎉"), e("b", null, "You're all caught up"), e("span", { className: "sdb-mut" }, "No homework, quizzes or unread announcements right now." + (showAtt ? " Attendance " + attPct + "%." : ""))),
+    e("div", { className: "sdb-grid" },
+      e(CardBound, null, e("div", { className: "sdb-box" },
+        e("div", { className: "sdb-h" }, e("h3", null, "Continue learning"), e("a", { href: "#courses", onClick: goHash("#courses") }, "All my courses")),
+        active.length ? active.map((c) => {
+          const cid = c.id;
+          const cs = sessionsList.filter((s) => s.courseId === cid && s.status !== "Cancelled");
+          const past = cs.filter((s) => sessionStatus(s, now, data) === "Completed").length;
+          const nextSess = cs.filter((s) => { const st = sessionStatus(s, now, data); return st === "Upcoming" || st === "In progress"; })
+            .map((s) => ({ s, t: localPartsMs(s.date, s.startTime) })).filter((x) => Number.isFinite(x.t)).sort((x, y) => x.t - y.t)[0];
+          const nextHwItem = hw.pending.filter((a) => a.courseId === cid)[0];
+          const nextQzItem = qzOpen.filter((q) => q.courseId === cid)[0];
+          const cand = [];
+          if (nextSess) cand.push({ t: nextSess.t, txt: "Class " + fmtClassWhen(nextSess.s.date, nextSess.s.startTime) });
+          if (nextHwItem) cand.push({ t: localPartsMs(dueLocal(nextHwItem.dueDate), "23:58"), txt: (nextHwItem.title || "Homework") + " due " + shortDay(dueLocal(nextHwItem.dueDate)) });
+          if (nextQzItem) { const k = dueLocal(nextQzItem.closeDate || nextQzItem.dueDate || nextQzItem.closesAt); cand.push({ t: k ? localPartsMs(k, "23:59") : Infinity, txt: (nextQzItem.title || "Quiz") + (k ? " closes " + shortDay(k) : " is open") }); }
+          cand.sort((x, y) => (x.t || Infinity) - (y.t || Infinity));
+          const pct = cs.length ? Math.round((past / cs.length) * 100) : null;
+          return e("div", { className: "sdb-course", key: cid },
+            e("div", { className: "sdb-cmain" },
+              e("div", { className: "sdb-cn" }, c.title || "Course"),
+              pct != null ? e("div", { className: "sdb-prog" }, e("span", { className: "sdb-bar" }, e("i", { style: { width: Math.max(pct, 3) + "%" } })), "Session " + Math.min(past, cs.length) + " of " + cs.length) : null,
+              e("div", { className: "sdb-nextup" }, cand.length ? ["Next: ", e("b", { key: "b" }, cand[0].txt)] : e("span", { className: "sdb-mut" }, "Nothing scheduled yet"))),
+            e("a", { className: "sdb-btn", href: "#course/" + cid, onClick: goHash("#course/" + cid) }, "Open course"));
+        }) : e("p", { className: "sdb-mut" }, "No active courses yet. ", e("a", { href: "#browse", onClick: goHash("#browse") }, "Browse courses")),
+        done.length ? e("p", { className: "sdb-sec" }, "Completed") : null,
+        done.map((c) => {
+          const cert = certs.find((x) => x.courseId === c.id || x.id === (data.user.uid + "_" + c.id));
+          const revoked = cert && (String(cert.status) === "revoked" || cert.revoked === true);
+          const g = avg.byId[c.id] || { pending: true };
+          let tag = e("span", { className: "sdb-res wait" }, g.unpublished ? "NOT PUBLISHED" : "RESULT PENDING");
+          let link = e("a", { href: "#grades", onClick: goHash("#grades") }, "View grades");
+          if (!g.pending) tag = e("span", { className: "sdb-res " + (g.passed ? "ok" : "bad") }, g.passed ? "PASSED" : "FAILED");
+          if (!g.pending && g.passed && cert && !revoked) link = e("a", { href: "#certificates", onClick: goHash("#certificates") }, "Certificate");
+          if (revoked) tag = e("span", { className: "sdb-res bad" }, "CERTIFICATE REVOKED");
+          return e("div", { className: "sdb-done", key: c.id }, e("span", { className: "sdb-dn" }, c.title || "Course"), tag, link);
+        })
       )),
-      e(CardBound, null, e("a", { className: "dv3-stat", href: "#quizzes", onClick: goHash("#quizzes") },
-        e("div", { className: "dv3-ico qz" }, ico("M12 17h.01 M9.1 9a3 3 0 115.8 1c0 2-3 2-3 4 M12 21a9 9 0 110-18 9 9 0 010 18z")),
-        e("div", null, e("span", null, "Quizzes to take"), e(Count, { value: qzOpen.length }), e("em", null, qzDays == null ? "No open quiz" : "Closes in " + qzDays + " days"))
-      )),
-      e(CardBound, null, e("a", { className: "dv3-stat", href: "#attendance", onClick: goHash("#attendance") },
-        e("div", { className: "dv3-ico at" }, ico("M9 12l2 2 4-4 M12 21a9 9 0 110-18 9 9 0 010 18z")),
-        e("div", null, e("span", null, "Attendance"), e(Count, { value: attPct, suffix: attPct === "—" ? "" : "%" }), e("em", null, "Overall attendance"), den >= 3 ? e("div", { className: "dv3-spark" }, spark) : null)
-      )),
-      e(CardBound, null, e("a", { className: "dv3-stat", href: "#announcements", onClick: goHash("#announcements") },
-        e("div", { className: "dv3-ico an" }, ico("M3 11v2h2l8 5V6L5 11H3z M18 8a4 4 0 010 8")),
-        e("div", null, e("span", { className: "dv3-annlab" }, "Unread announcements"), e(Count, { value: unreadN }), e("em", null, unreadN ? (latestAgo ? "Latest " + latestAgo : "") : "You're all caught up"))
-      ))
-    ),
-    e("div", { className: "dv3-grid" },
-      e(CardBound, null, e("div", { className: "dv3-card" },
-        e("div", { className: "dv3-h" }, e("h3", null, "Continue learning"), e("a", { href: "#courses", onClick: goHash("#courses") }, "All my courses")),
-        e("div", { className: "dv3-learn" },
-          active.length ? active.map((c) => {
-            const cid = c.id;
-            const pubHw = assignments.filter((a) => a.courseId === cid && String(a.status || "Published") === "Published");
-            const pubQz = quizzes.filter((q) => q.courseId === cid && String(q.status || "Published") === "Published");
-            const totalItems = pubHw.length + pubQz.length;
-            const doneHw = pubHw.filter((a) => subIds.has(a.id)).length;
-            const doneQz = pubQz.filter((q) => attIds.has(q.id)).length;
-            const doneItems = doneHw + doneQz;
-            const emptyWork = totalItems === 0;
-            const prog = emptyWork ? null : Math.round((doneItems / totalItems) * 100);
-            const ringLen = 2 * Math.PI * 28;
-            const attC = attendanceList.filter((a) => a.courseId === cid && a.status);
-            const attDen = attC.filter((a) => a.status !== "excused").length;
-            const attG = attC.filter((a) => a.status === "present" || a.status === "late").length;
-            const attCourse = attDen ? Math.round((attG / attDen) * 100) : null;
-            const nowMs = now.getTime();
-            const nextSess = sessionsList.filter((s) => s.courseId === cid && (sessionStatus(s, now, data) === "Upcoming" || sessionStatus(s, now, data) === "In progress"))
-              .map((s) => ({ s, t: localPartsMs(s.date, s.startTime) }))
-              .filter((x) => Number.isFinite(x.t))
-              .sort((a, b) => a.t - b.t)[0];
-            const nextHwItem = hw.pending.filter((a) => a.courseId === cid).sort((a, b) => dueLocal(a.dueDate).localeCompare(dueLocal(b.dueDate)))[0];
-            const nextQzItem = quizzes.filter((q) => q.courseId === cid && !attIds.has(q.id) && String(q.status || "Published") === "Published").sort((a, b) => dueLocal(a.dueDate || a.closeDate).localeCompare(dueLocal(b.dueDate || b.closeDate)))[0];
-            let nextLine = "No upcoming item";
-            let phoneNext = "";
-            const sessMs = nextSess ? nextSess.t : Infinity;
-            const hwMs = nextHwItem ? localPartsMs(dueLocal(nextHwItem.dueDate), "23:59") : Infinity;
-            const qzMs = nextQzItem ? localPartsMs(dueLocal(nextQzItem.dueDate || nextQzItem.closeDate), "23:59") : Infinity;
-            const soon = Math.min(sessMs, hwMs, qzMs);
-            const dueMon = (dstr) => {
-              try {
-                const p = String(dstr || "").split("-").map(Number);
-                if (p.length < 3) return "";
-                return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US", { weekday: "short" });
-              } catch (_) { return ""; }
-            };
-            if (Number.isFinite(soon) && soon < Infinity) {
-              if (soon === sessMs) {
-                const sessTitle = String(nextSess.s.title || "").trim();
-                const label = !sessTitle || /^session$/i.test(sessTitle) ? "Class session" : sessTitle;
-                nextLine = "Next class: " + fmtClassWhen(nextSess.s.date, nextSess.s.startTime) + " · " + label;
-                phoneNext = "Next: " + label + " · " + dueMon(nextSess.s.date);
-              } else if (soon === hwMs) {
-                const dd = dueLocal(nextHwItem.dueDate);
-                nextLine = (nextHwItem.title || "Homework") + " due " + (dd ? fmtClassWhen(dd, "") : "");
-                phoneNext = "Next: " + (nextHwItem.title || "Homework") + (dd ? " · Due " + dueMon(dd) : "");
-              } else {
-                const dd = dueLocal(nextQzItem.dueDate || nextQzItem.closeDate);
-                nextLine = (nextQzItem.title || "Quiz") + " due " + (dd ? fmtClassWhen(dd, "") : "");
-                phoneNext = "Next: " + (nextQzItem.title || "Quiz") + (dd ? " · Due " + dueMon(dd) : "");
-              }
-            }
-            const caption = emptyWork ? "No homework or quizzes yet" : ("Work completed: " + doneItems + " of " + totalItems + " items");
-            const workPhone = "Work " + doneItems + " of " + totalItems + (attCourse != null ? " · Attendance " + attCourse + "%" : "");
-            const endMs = localPartsMs(c.endDate || c.end || "", "23:59");
-            const courseEnded = Number.isFinite(endMs) && nowMs > endMs;
-            const workDone = !emptyWork && doneItems === totalItems;
-            const isComplete = String(c.status || "") === "Completed" || (workDone && courseEnded);
-            return e("div", { className: "dv3-course", key: cid },
-              e("div", { className: "dv3-course-top" },
-                e("div", { className: "dv3-cover", style: { background: hue(c.title) } },
-                  e("span", { className: isComplete ? "dv3-badge-done" : "" }, isComplete ? "Completed" : "In progress"),
-                  e("div", { className: "dv3-ringwrap", title: "Homework submitted and quizzes taken in this course" },
-                    e("svg", { className: "dv3-ring", viewBox: "0 0 72 72" },
-                      e("circle", { cx: "36", cy: "36", r: "28", fill: "none", stroke: "rgba(255,255,255,.25)", "stroke-width": "6" }),
-                      e("circle", { cx: "36", cy: "36", r: "28", fill: "none", stroke: "#FFFFFF", "stroke-width": "6", "stroke-linecap": "round",
-                        "stroke-dasharray": (emptyWork ? 0 : (prog / 100) * ringLen) + " " + ringLen, transform: "rotate(-90 36 36)" }),
-                      e("text", { x: "36", y: "41", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "14", "font-weight": "700" }, emptyWork ? "–" : (prog + "%"))
-                    ),
-                    e("i", { className: "dv3-ringinfo", "aria-label": "Homework submitted and quizzes taken in this course" }, "i")
-                  )
-                ),
-                e("div", { className: "dv3-course-meta" },
-                  e("h4", null, c.title || "Course"),
-                  e("span", { className: "dv3-stchip " + (isComplete ? "done" : "prog") }, isComplete ? "Completed" : "In progress"),
-                  e("p", { className: "dv3-workcap" }, caption),
-                  attCourse != null ? e("span", { className: "dv3-mini" }, "Attendance " + attCourse + "%") : null,
-                  e("p", { className: "dv3-nextlap" }, nextLine)
-                )
-              ),
-              e("p", { className: "dv3-workline" }, workPhone),
-              phoneNext ? e("p", { className: "dv3-nextphone" }, phoneNext) : null,
-              e("a", { className: "dv3-btn", href: "#course/" + cid, onClick: goHash("#course/" + cid) }, "Open course")
-            );
-          }) : e("div", { className: "dv3-empty" }, e("i"), e("p", null, "No active courses yet.")),
-          done.length ? e("p", { className: "dv3-seclabel" }, "Completed") : null,
-          done.map((c) => {
-            const cert = certs.find((x) => x.courseId === c.id || x.id === (data.user.uid + "_" + c.id));
-            const revoked = cert && (String(cert.status) === "revoked" || cert.revoked === true);
-            const issued = cert && !revoked;
-            const grade = avg.byId[c.id] || { pending: true };
-            let badge = "Result pending";
-            let kind = "pend";
-            let note = "";
-            let btn = null;
-            if (revoked) {
-              badge = "Certificate revoked"; kind = "no"; note = "This certificate was revoked by the academy";
-            } else if (grade.pending) {
-              badge = "Result pending"; kind = "pend";
-            } else if (!issued) {
-              badge = "Awaiting certificate"; kind = "pend";
-            } else if (grade.passed) {
-              badge = "Course passed"; kind = "ok";
-              btn = e("a", { className: "dv3-btn", href: "#certificates", onClick: goHash("#certificates") }, "View certificate");
-            } else {
-              badge = "Course failed"; kind = "no";
-              btn = e("a", { className: "dv3-btn", href: "#certificates", onClick: goHash("#certificates") }, "View certificate");
-            }
-            return e("div", { className: "dv3-done", key: c.id, role: "link", tabIndex: 0, onClick: (ev) => {
-                if (window.matchMedia("(max-width: 767px)").matches) goHash("#course/" + c.id)(ev);
-              } },
-              e("i", { className: "dv3-doneico " + (revoked ? "bad" : "ok") }, revoked ? "!" : "✓"),
-              e("div", { className: "dv3-donetxt" },
-                e("h4", null, c.title || "Course"),
-                e("span", { className: "dv3-badge dv3-badge-phone " + kind }, badge),
-                note ? e("p", null, note) : null
-              ),
-              e("span", { className: "dv3-badge dv3-badge-lap " + kind }, badge),
-              btn
-            );
-          })
-        )
-      )),
-      e("div", { style: { display: "grid", gap: "16px" } },
-        e(CardBound, null, e("div", { className: "dv3-card" },
-          e("div", { className: "dv3-h" }, e("h3", null, "This week"), e("span", { style: { fontSize: "13px", color: "#64748B" } }, days[0].d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " – " + days[6].d.toLocaleDateString(undefined, { day: "numeric", month: "short" }))),
-          e("div", { className: "dv3-week" }, days.map((d) => e("div", { className: "dv3-day" + (d.on ? " on" : ""), key: d.key, onClick: goHash("#schedule"), role: "button" },
-            e("b", null, d.d.toLocaleDateString(undefined, { weekday: "short" })),
-            e("strong", null, d.d.getDate()),
-            e("div", { className: "dv3-dots" },
-              d.cl ? e("i", { className: "cl" }) : null,
-              d.hw ? e("i", { className: "hw" }) : null,
-              d.qz ? e("i", { className: "qz" }) : null
-            )
-          ))),
-          e("div", { className: "dv3-leg" },
-            e("span", null, e("i", { className: "cl", style: { background: "#2563EB" } }), " Class"),
-            e("span", null, e("i", { className: "hw", style: { background: "#D97706" } }), " Homework"),
-            e("span", null, e("i", { className: "qz", style: { background: "#7C3AED" } }), " Quiz")
-          )
+      e("div", { className: "sdb-stack" },
+        e(CardBound, null, e("div", { className: "sdb-box" },
+          e("div", { className: "sdb-h" }, e("h3", null, "Next 7 days"), e("span", { className: "sdb-mut" }, days[0].d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " – " + days[6].d.toLocaleDateString(undefined, { day: "numeric", month: "short" }))),
+          e("div", { className: "sdb-days" }, days.map((d) => e("a", { className: "sdb-day" + (d.on ? " on" : ""), key: d.key, href: "#schedule", onClick: goHash("#schedule") },
+            e("span", null, d.on ? "Today" : d.d.toLocaleDateString(undefined, { weekday: "short" })),
+            e("b", null, d.d.getDate()),
+            e("i", { className: "sdb-dots" }, dayHas(d.key, "cl") ? e("u", { className: "cl" }) : null, dayHas(d.key, "hw") ? e("u", { className: "hw" }) : null, dayHas(d.key, "qz") ? e("u", { className: "qz" }) : null)))),
+          events.length
+            ? events.slice(0, 6).map((ev, i) => e("a", { className: "sdb-ev", key: i, href: ev.href, onClick: goHash(ev.href) },
+                e("span", { className: "sdb-evd" }, ev.key === todayKey ? "Today" : shortDay(ev.key).replace(/,.*$/, "")),
+                e("u", { className: ev.kind }),
+                e("span", { className: "sdb-evt" }, ev.title),
+                e("span", { className: "sdb-evs" }, ev.side)))
+            : e("p", { className: "sdb-mut", style: { margin: "6px 0 0" } }, "Nothing scheduled in the next 7 days."),
+          events.length > 6 ? e("a", { className: "sdb-more", href: "#schedule", onClick: goHash("#schedule") }, "+" + (events.length - 6) + " more in Schedule") : null
         )),
-        e(CardBound, null, e("div", { className: "dv3-card dv3-avg" },
-          e("div", { className: "dv3-h" }, e("h3", null, "Overall average"), e("a", { href: "#grades", onClick: goHash("#grades") }, "Open grades")),
-          e("svg", { viewBox: "0 0 140 140" },
-            e("circle", { cx: "70", cy: "70", r: "54", fill: "none", stroke: "#E5EAF1", "stroke-width": "12" }),
-            e("circle", { cx: "70", cy: "70", r: "54", fill: "none", stroke: "#2563EB", "stroke-width": "12", "stroke-linecap": "round",
-              "stroke-dasharray": dash + " " + c, transform: "rotate(-90 70 70)" }),
-            e("text", { x: "70", y: "76", "text-anchor": "middle", "font-size": "22", "font-weight": "700", fill: "#0F2747" }, avg.pct == null ? "–" : String(avg.pct))
-          ),
-          e("p", { style: { color: "#64748B", fontSize: "13px" } }, avg.n ? ("From " + avg.n + " completed course" + (avg.n === 1 ? "" : "s") + ", same as Grades.") : "Shows after a course is completed.")
+        e(CardBound, null, e("div", { className: "sdb-box" },
+          e("div", { className: "sdb-h" }, e("h3", null, "Academic record"), e("a", { href: "#grades", onClick: goHash("#grades") }, "View grades")),
+          e("div", { className: "sdb-rec" },
+            e("div", null, "Overall average", e("b", null, avg.pct == null ? "—" : formatScore(avg.pct))),
+            e("div", null, "Passed", e("b", { className: "ok" }, String(passedN))),
+            e("div", null, "Failed", e("b", { className: "bad" }, String(failedN)))),
+          e("p", { className: "sdb-mut", style: { margin: "10px 0 0" } }, avg.n ? "Based on " + plural(avg.n, "completed course", "completed courses") + "." : "Shows after a course is completed.")
         )),
-        e(CardBound, null, e("div", { className: "dv3-card" },
-          e("div", { className: "dv3-h" }, e("h3", null, "Announcements"), e("a", { href: "#announcements", onClick: goHash("#announcements") }, "See all")),
-          e("div", { className: "dv3-ann" },
-            announcements.length ? [...announcements].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).slice(0, 4).map((a) =>
-              e("div", { className: "dv3-ann-row", key: a.id, onClick: goHash("#announcements"), role: "button" },
-                e("div", { className: "dv3-ann-ico" }, ico("M3 11v2h2l8 5V6L5 11H3z")),
-                e("div", null, e("p", null, a.title || "Announcement"), e("span", null, (a.authorName || a.authorRole || "Admin") + " · " + (a.createdAt?.toMillis ? annTimeAgo(a.createdAt.toMillis()) : ""))),
-                getReadSet(uid).has(String(a.id)) ? null : e("i", { className: "dv3-dot" })
-              )
-            ) : e("div", { className: "dv3-empty" }, e("i"), e("p", null, "No announcements yet."))
-          )
-        ))
+        announcements.length ? e(CardBound, null, e("div", { className: "sdb-box" },
+          e("div", { className: "sdb-h" }, e("h3", null, "Announcements"), e("a", { href: "#announcements", onClick: goHash("#announcements") }, "See all")),
+          [...announcements].sort((x, y) => (y.createdAt?.toMillis?.() || 0) - (x.createdAt?.toMillis?.() || 0)).slice(0, 3).map((a) =>
+            e("a", { className: "sdb-ann", key: a.id, href: "#announcements", onClick: goHash("#announcements") },
+              getReadSet(uid).has(String(a.id)) ? e("i", { className: "sdb-read" }) : e("i", { className: "sdb-unread" }),
+              e("span", { className: "sdb-annt" }, a.title || "Announcement"),
+              e("span", { className: "sdb-mut" }, a.createdAt?.toMillis ? annTimeAgo(a.createdAt.toMillis()) : "")))
+        )) : null
       )
     )
   );
