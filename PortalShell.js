@@ -83,25 +83,38 @@ function collect(role, q) {
   const n = String(q || "").trim().toLowerCase();
   if (n.length < 1) return [];
   const out = [];
+  const arr = (x) => (Array.isArray(x) ? x : (x && typeof x === "object" ? Object.values(x) : [])).filter((v) => v && typeof v === "object");
   const push = (group, t, h) => {
-    if (String(t || "").toLowerCase().includes(n)) out.push({ group, t, h });
+    const s = typeof t === "string" ? t : (t == null ? "" : String(t));
+    if (s && s.toLowerCase().includes(n)) out.push({ group, t: s, h });
   };
   sectionsFor(role).forEach((s) => push("Sections", s.t, s.h));
-  const d = dashCache() || {};
-  const courses = d.courses ? Object.values(d.courses) : (d.courseList || []);
-  courses.forEach((c) => push("Courses", c.title || c.name, role === "student" ? "./student.html#courses" : (role === "trainer" ? "./trainer.html#courses" : "./admin.html#courses")));
-  (d.assignments || []).forEach((a) => push("Homework", a.title, role === "student" ? "./student.html#homework" : "./trainer.html#homework"));
-  (d.quizzes || []).forEach((qz) => push("Quizzes", qz.title, role === "student" ? "./student.html#quizzes" : (role === "trainer" ? "#quizzes" : "./admin.html#grades")));
-  (d.announcements || []).forEach((a) => push("Announcements", a.title, role === "student" ? "./student.html#announcements" : (role === "trainer" ? "#announcements" : "./admin.html#announcements")));
-  (d.students || []).forEach((s) => push("Students", s.name || s.email, "./admin.html#students"));
-  (d.trainers || []).forEach((s) => push("Trainers", s.name || s.email, "./admin.html#trainers"));
+  let d = {};
+  try { d = (role === "student" && window.__ghzDash && typeof window.__ghzDash === "object") ? window.__ghzDash : (dashCache() || {}); } catch (_) { d = {}; }
+  if (!d || typeof d !== "object") d = {};
+  try {
+    const enrolledIds = new Set(arr(d.enrollments).map((en) => en.courseId).filter(Boolean));
+    const courses = d.courses ? arr(d.courses) : arr(d.courseList);
+    courses.forEach((c) => {
+      let h = role === "trainer" ? "./trainer.html#courses" : "./admin.html#courses";
+      if (role === "student") h = c.id && enrolledIds.has(c.id) ? "./student.html#course/" + encodeURIComponent(c.id) : "./student.html#courses";
+      push("Courses", c.title || c.name, h);
+    });
+    arr(d.assignments).forEach((a) => push("Homework", a.title, role === "student" ? "./student.html#homework" : "./trainer.html#homework"));
+    arr(d.quizzes).forEach((qz) => push("Quizzes", qz.title, role === "student" ? "./student.html#quizzes" : (role === "trainer" ? "#quizzes" : "./admin.html#grades")));
+    arr(d.announcements).forEach((a) => push("Announcements", a.title, role === "student" ? "./student.html#announcements" : (role === "trainer" ? "#announcements" : "./admin.html#announcements")));
+    if (role === "admin") {
+      arr(d.students).forEach((s) => push("Students", s.name || s.email, "./admin.html#students"));
+      arr(d.trainers).forEach((s) => push("Trainers", s.name || s.email, "./admin.html#trainers"));
+    }
+  } catch (_) {}
   const seen = new Set();
   return out.filter((x) => {
     const k = x.group + x.t + x.h;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
-  }).slice(0, 8);
+  }).slice(0, 10);
 }
 
 const SS_ICO = {
@@ -351,13 +364,14 @@ export function bootPortalShell() {
     inp.placeholder = el.getBoundingClientRect().width < 300 ? "Search\u2026" : searchPh();
   };
   const existing = actions?.querySelector(".ghz-search");
-  if (existing) {
-    fitSearchPh(existing);
-    window.addEventListener("resize", () => fitSearchPh(existing));
-    return;
-  }
   if (!actions) return;
-  const wrap = document.createElement("div");
+  let wrap = existing;
+  if (wrap) {
+    fitSearchPh(wrap);
+    window.addEventListener("resize", () => fitSearchPh(wrap));
+    if (!wrap.querySelector(".ghz-search-drop")) { const dd = document.createElement("div"); dd.className = "ghz-search-drop"; dd.hidden = true; wrap.appendChild(dd); }
+  } else {
+  wrap = document.createElement("div");
   wrap.className = "ghz-search";
   if (role === "student") wrap.classList.add("ss-modern");
   wrap.innerHTML = `${role === "student" ? '<svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' : ""}<label class="sr-only" for="ghzSearch" style="position:absolute;left:-9999px">Search</label>
@@ -369,41 +383,55 @@ export function bootPortalShell() {
   const first = actions.firstChild;
   if (first) actions.insertBefore(wrap, first);
   else actions.appendChild(wrap);
-  const input = wrap.querySelector("input");
-  const drop = wrap.querySelector(".ghz-search-drop");
+  }
   let hits = [];
   let idx = 0;
-  const close = () => { drop.hidden = true; hits = []; };
+  const box = () => document.querySelector(".top-actions .ghz-search") || wrap;
+  const inp = () => box().querySelector("input");
+  const dropEl = () => box().querySelector(".ghz-search-drop");
+  const close = () => { const d = dropEl(); if (d) d.hidden = true; hits = []; };
+  const paint = () => { const d = dropEl(); if (d) paintHits(d, hits, idx, role, inp()?.value || ""); };
   const open = () => {
-    hits = collect(role, input.value);
+    const q = inp()?.value || "";
+    try { hits = collect(role, q); } catch (_) { hits = []; }
     idx = 0;
-    drop.hidden = false;
-    paintHits(drop, hits, idx, role, input.value);
+    const d = dropEl(); if (!d) return;
+    d.hidden = false;
+    try { paint(); } catch (_) { d.innerHTML = '<p class="ghz-snone">No results</p>'; }
   };
-  input.addEventListener("input", () => {
-    if (String(input.value).trim().length < 1) { close(); return; }
+  if (window.__ghzSearchWired) return;
+  window.__ghzSearchWired = true;
+  document.addEventListener("input", (e) => {
+    if (!e.target || e.target.id !== "ghzSearch") return;
+    if (String(e.target.value).trim().length < 1) { close(); return; }
     open();
   });
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { input.value = ""; close(); e.preventDefault(); return; }
-    if (e.key === "ArrowDown") { idx = Math.min(hits.length - 1, idx + 1); paintHits(drop, hits, idx, role, input.value); e.preventDefault(); }
-    if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); paintHits(drop, hits, idx, role, input.value); e.preventDefault(); }
-    if (e.key === "Enter" && hits[idx]) { goHit(hits[idx].h); }
-  });
-  drop.addEventListener("mousedown", (e) => {
-    const b = e.target.closest(".ghz-si");
-    if (!b) return;
-    const i = Number(b.getAttribute("data-i"));
-    if (hits[i]) goHit(hits[i].h);
+  document.addEventListener("focusin", (e) => {
+    if (e.target && e.target.id === "ghzSearch" && String(e.target.value).trim()) open();
   });
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "k") {
       e.preventDefault();
-      input.focus();
+      inp()?.focus();
+      return;
     }
+    if (!e.target || e.target.id !== "ghzSearch") return;
+    if (e.key === "Escape") { e.target.value = ""; close(); e.preventDefault(); return; }
+    if (e.key === "ArrowDown") { idx = Math.min(hits.length - 1, idx + 1); paint(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); paint(); e.preventDefault(); }
+    if (e.key === "Enter" && hits[idx]) { e.preventDefault(); const h = hits[idx].h; close(); e.target.blur(); goHit(h); }
+  });
+  document.addEventListener("mousedown", (e) => {
+    const b = e.target.closest && e.target.closest(".ghz-search-drop .ghz-si");
+    if (!b) return;
+    e.preventDefault();
+    const i = Number(b.getAttribute("data-i"));
+    const h = hits[i] && hits[i].h;
+    close();
+    if (h) goHit(h);
   });
   document.addEventListener("click", (e) => {
-    if (!wrap.contains(e.target)) close();
+    if (!box().contains(e.target)) close();
   });
 }
 
