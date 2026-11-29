@@ -1,4 +1,4 @@
-import { parseScore, computeAverage, computeStatus, gradeCalc, formatGrade, isLockedAuto } from "./gradeCalc.js";
+import { parseScore, computeAverage, computeStatus, gradeCalc, formatGrade, isLockedAuto } from "./gradeCalc.js?v=r4";
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 const state = { popup: "" };

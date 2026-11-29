@@ -7,7 +7,7 @@ import { addDoc, collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc 
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
 import { isCourseLocked } from "./course-lock.js";
-import { attendancePct, fmt1 } from "./gradeCalc.js";
+import { attendancePct, fmt1 } from "./gradeCalc.js?v=r4";
 import { exportAttendanceSessionPdf, exportAttendanceMatrixPdf, nameWithId } from "./AdminPdfExport.js";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { RowMenu } from "./TrainerRowMenu.js";

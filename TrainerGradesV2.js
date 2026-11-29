@@ -7,7 +7,7 @@ import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
 import { isCourseLocked } from "./course-lock.js";
-import { parseScore, homeworkFinal, quizFinal, attendancePct, fmt1, formatGrade, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js";
+import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { formatCourseDate } from "./courseDates.js";
@@ -34,7 +34,7 @@ function scoresTrainerSees(en, comps, draftMap, pack, scheme, courseId) {
     }
   });
   const scoresMap = numericScores(vals);
-  const avg = computeAverage(scheme, scoresMap);
+  const avg = hasAnyScore(scoresMap, scheme) ? computeAverage(scheme, scoresMap) : null;
   const pass = passMarkOf(scheme);
   const completed = String(en.courseStatus || en.status || "").toLowerCase() === "completed";
   return {
@@ -354,9 +354,11 @@ function CourseSheet({ pack, course, uid, go }) {
       setInvalid((p) => ({ ...p, [uidS + "_" + cid]: false }));
       return;
     }
-    if (/\.\d{2,}/.test(t)) {
-      const r = roundGradeInput(t);
-      t = r == null ? t : formatGrade(r);
+    t = cleanGradeTyping(t);
+    if (t === "" || t === ".") {
+      setDraft((prev) => ({ ...prev, [uidS]: { ...(prev[uidS] || {}), [cid]: t === "." ? "." : null } }));
+      setInvalid((p) => ({ ...p, [uidS + "_" + cid]: false }));
+      return;
     }
     setDraft((prev) => ({ ...prev, [uidS]: { ...(prev[uidS] || {}), [cid]: t } }));
     const n = Number(t);
@@ -379,7 +381,7 @@ function CourseSheet({ pack, course, uid, go }) {
   const rows = vis.map((en) => {
     const vals = mergedFor(en);
     const info = statusOf(scheme, manualsOnly(draft[en.uid] || {}, comps), locked, gradePack, en);
-    info.avg = computeAverage(scheme, vals);
+    info.avg = hasAnyScore(vals, scheme) ? computeAverage(scheme, vals) : null;
     info.tip = averageTip(scheme, vals);
     info.values = vals;
     info.coverageNote = gradeCoverage(scheme, vals).note || "";
@@ -580,7 +582,7 @@ function CourseSheet({ pack, course, uid, go }) {
               const bad = invalid[r.en.uid + "_" + c.id];
               return e("td", { key: c.id, className: "th2-numh" },
                 e("div", { className: "th2-gline" + (isProjected(c) ? " th2-gstack" : "") },
-                  e("input", { type: "number", min: 0, max: 100, step: 0.1, inputMode: "decimal", className: "th2-gin " + (bad ? "th2-badin " : "") + (dirtyCell ? "th2-dirtyin" : ""), disabled: locked || !schemeOk, value: v == null || v === "" ? "" : formatGrade(v), onChange: (ev) => setCell(r.en.uid, c.id, ev.target.value), onFocus: (ev) => { const n = parseScore(ev.target.value); if (n != null) ev.target.value = formatGrade(n); } }),
+                  e("input", { type: "text", inputMode: "decimal", placeholder: "", maxLength: 5, "aria-label": "Grade out of 100", className: "th2-gin " + (bad ? "th2-badin " : "") + (dirtyCell ? "th2-dirtyin" : ""), disabled: locked || !schemeOk, value: (() => { const typed = (draft[r.en.uid] || {})[c.id]; if (typeof typed === "string") return typed; if (typed === null) return ""; return v == null || v === "" ? "" : formatGrade(v); })(), onChange: (ev) => setCell(r.en.uid, c.id, ev.target.value), onFocus: (ev) => { const n = parseScore(ev.target.value); if (n != null) ev.target.value = formatGrade(n); } }),
                   isProjected(c) ? e(ProjChip, { autoV, failed: projMeta.failed, emptyTip: projMeta.tip || "No data", disabled: locked, onApply: (n) => setCell(r.en.uid, c.id, n) }) : null
                 ),
                 bad ? e("div", { className: "th2-badmsg" }, "0–100") : null
@@ -814,11 +816,8 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
   };
   const setCell = (uidS, cid, raw) => {
     let t = String(raw ?? "").trim();
-    if (t === "") { setDraft((prev) => ({ ...prev, [uidS]: { ...(prev[uidS] || {}), [cid]: null } })); return; }
-    if (/\.\d{2,}/.test(t)) {
-      const r = roundGradeInput(t);
-      t = r == null ? t : formatGrade(r);
-    }
+    t = cleanGradeTyping(t);
+    if (t === "" ) { setDraft((prev) => ({ ...prev, [uidS]: { ...(prev[uidS] || {}), [cid]: null } })); return; }
     setDraft((prev) => ({ ...prev, [uidS]: { ...(prev[uidS] || {}), [cid]: t } }));
   };
   const vis = ens.filter((en) => ((en.studentName || "") + " " + id7(en)).toLowerCase().includes(q.toLowerCase()));
@@ -837,7 +836,7 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
     const vals = { ...(g.values || {}) };
     const auto = autoFor(en);
     comps.forEach((c) => { if (isLockedAuto(c)) vals[c.id] = auto[kindFrom(c)]; });
-    return computeAverage(scheme, vals);
+    return hasAnyScore(vals, scheme) ? computeAverage(scheme, vals) : null;
   };
   const avgs = vis.map(avgOf).filter((n) => n != null);
   const classAvg = avgs.length ? fmt1(avgs.reduce((a, b) => a + b, 0) / avgs.length) : "—";
@@ -905,10 +904,9 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
     const changed = !lockCat && !sameVal((draft[en.uid] || {})[c.id], base);
     return e("label", { className: "gb-inwrap" + (changed ? " ch" : "") + (lockCat ? " lock" : "") },
       e("input", {
-        className: "gb-in", type: "text", inputMode: "decimal", step: "0.1", value: cur == null || cur === "" ? "" : formatGrade(cur),
+        className: "gb-in", type: "text", inputMode: "decimal", step: "0.1", value: cur == null || cur === "" ? "" : (typeof cur === "string" ? cur : formatGrade(cur)), maxLength: 5,
         disabled: lockCat, readOnly: lockCat, "data-gb": en.uid + "_" + c.id, enterKeyHint: "next",
         onChange: (ev) => { if (!lockCat) setCell(en.uid, c.id, ev.target.value); },
-        onFocus: (ev) => { const n = parseScore(ev.target.value); if (n != null) ev.target.value = formatGrade(n); },
         onKeyDown: (ev) => { if (ev.key === "Enter") { ev.preventDefault(); focusNext(si, ci); } }
       }),
       e("span", null, lockCat ? "Locked" : "/100")

@@ -242,7 +242,9 @@ export function scoresFromDoc(docData) {
   const out = {};
   Object.keys(raw || {}).forEach((k) => {
     if (k === "uid" || k === "courseId" || k === "updatedAt" || k === "updatedBy" || k === "parts" || k === "finalGrade" || k === "status" || k === "basedOnPercent" || k === "coverageNote" || k === "passMark") return;
-    const n = Number(raw[k]);
+    const v = raw[k];
+    if (v == null || String(v).trim() === "") return; // empty = not graded (not 0)
+    const n = Number(v);
     if (Number.isFinite(n)) out[k] = n;
   });
   return out;
@@ -250,10 +252,33 @@ export function scoresFromDoc(docData) {
 export function numericScores(map) {
   const out = {};
   Object.keys(map || {}).forEach((k) => {
-    const n = Number(map[k]);
+    const v = map[k];
+    if (v == null || String(v).trim() === "") return; // empty box = not graded (not 0)
+    const n = Number(v);
     if (Number.isFinite(n)) out[k] = n;
   });
   return out;
+}
+/** Display a score with at most one decimal and no trailing ".0" (87, 87.5). */
+export function formatScore(value) {
+  if (value == null || value === "") return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  const r = round1(n);
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+/** Clean what is typed into a grade box: digits and one decimal place only. */
+export function cleanGradeTyping(raw) {
+  let t = String(raw ?? "").replace(",", ".").replace(/[^0-9.]/g, "");
+  const i = t.indexOf(".");
+  if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, "").slice(0, 1);
+  return t;
+}
+/** True when at least one section has a score. With a scheme, only sections that carry weight count. */
+export function hasAnyScore(map, scheme) {
+  const comps = Array.isArray(scheme?.components) ? scheme.components : null;
+  if (comps) return comps.some((c) => (Number(c.weight) || 0) > 0 && parseScore(map?.[c.id]) != null);
+  return Object.keys(map || {}).some((k) => parseScore(map[k]) != null);
 }
 
 export function mergedSectionValues(components, manualScores, autoPack, uid, scheme) {

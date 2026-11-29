@@ -601,7 +601,7 @@ export async function getCourseResult(courseId) {
   if (unpublished) {
     return { status: "unpublished", course, title: course?.title || "this course", pass, unpublished: true, avg: null, passed: null };
   }
-  const { resultFromStored, formatGrade } = await import("./gradeCalc.js");
+  const { resultFromStored, formatGrade } = await import("./gradeCalc.js?v=r4");
   const res = resultFromStored(scheme, raw, course?.status);
   if (res.unpublished || res.missing) {
     return { status: "unpublished", course, title: course?.title || "this course", pass, unpublished: true, avg: null, passed: null };

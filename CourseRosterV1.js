@@ -4,7 +4,7 @@ import { createElement as e, useEffect, useMemo, useRef, useState, Component } f
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { storedCourseResult } from "./gradeCalc.js";
+import { storedCourseResult } from "./gradeCalc.js?v=r4";
 import { loadGradePack } from "./AdminGradesV2.js";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js";
 import { startsEndsLine, formatCourseDate } from "./courseDates.js";

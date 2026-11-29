@@ -2,7 +2,7 @@ import { createElement as e, useMemo, useState, useEffect, Component } from "htt
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { attendancePct, homeworkAuto, formatGrade, storedCourseResult } from "./gradeCalc.js";
+import { attendancePct, homeworkAuto, formatGrade, storedCourseResult } from "./gradeCalc.js?v=r4";
 import { AdminPdfButton } from "./AdminPdfExport.js";
 import { csvDown } from "./grades-shell.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";

@@ -5,7 +5,7 @@ import { getFirstName } from "./displayName.js";
 import { getReadSet, unreadCount, onAnnouncementReads, loadAnnouncementReads, annTimeAgo } from "./announcementReads.js?v=stu7";
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { attendancePct, gradeCalc } from "./gradeCalc.js";
+import { attendancePct, gradeCalc } from "./gradeCalc.js?v=r4";
 import { sessionStatus } from "./sessionStatus.js";
 
 class Boundary extends Component {
