@@ -1,6 +1,6 @@
 import { friendlyError } from "./friendlyError.js?v=r2";
 import { bootUniDash } from "./student-uni-dash.js";
-import { bootDashboardV3 } from "./DashboardV3.js?v=stu11-r3";
+import { bootDashboardV3 } from "./DashboardV3.js?v=stu11-r4";
 
 export function bootStudentDash() {
   const host = document.getElementById("studentDashRoot");

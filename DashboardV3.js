@@ -181,7 +181,7 @@ function ensureCss() {
   const link = document.createElement("link");
   link.id = "sdb-css";
   link.rel = "stylesheet";
-  link.href = "./StudentDashboard.css?v=r2";
+  link.href = "./StudentDashboard.css?v=r4";
   document.head.appendChild(link);
 }
 const shortDayOld = (ymd) => {
@@ -483,11 +483,34 @@ function Dash({ onClassic }) {
         )),
         e(CardBound, null, e("div", { className: "sdb-box" },
           e("div", { className: "sdb-h" }, e("h3", null, "Academic record"), e("a", { href: "#grades", onClick: goHash("#grades") }, "View grades")),
-          e("div", { className: "sdb-rec" },
-            e("div", null, "Overall average", e("b", null, avg.pct == null ? "—" : formatScore(avg.pct))),
-            e("div", null, "Passed", e("b", { className: "ok" }, String(passedN))),
-            e("div", null, "Failed", e("b", { className: "bad" }, String(failedN)))),
-          e("p", { className: "sdb-mut", style: { margin: "10px 0 0" } }, avg.n ? "Based on " + plural(avg.n, "completed course", "completed courses") + "." : "Shows after a course is completed.")
+          avg.n ? (() => {
+            const pct = Math.max(0, Math.min(100, Number(avg.pct) || 0));
+            const R = 30, C = 2 * Math.PI * R;
+            const graded = passedN + failedN;
+            const rate = graded ? Math.round((passedN / graded) * 100) : 0;
+            const ranked = Object.entries(avg.byId || {}).filter(([, g]) => !g.pending && Number.isFinite(Number(g.avg))).sort((x, y) => Number(y[1].avg) - Number(x[1].avg));
+            const best = ranked[0];
+            const bestTitle = best ? ((data.courses || {})[best[0]]?.title || "") : "";
+            const pending = done.length - graded;
+            return e("div", { className: "sdb-ar" },
+              e("div", { className: "sdb-ar-top" },
+                e("svg", { className: "sdb-ar-ring", viewBox: "0 0 72 72", "aria-hidden": "true" },
+                  e("circle", { cx: 36, cy: 36, r: R, fill: "none", stroke: "#E8EEF6", strokeWidth: 7 }),
+                  e("circle", { cx: 36, cy: 36, r: R, fill: "none", stroke: "#2563EB", strokeWidth: 7, strokeLinecap: "round", strokeDasharray: (pct / 100) * C + " " + C, transform: "rotate(-90 36 36)" }),
+                  e("text", { x: 36, y: 44, textAnchor: "middle", fontSize: 22 }, "🎓")),
+                e("div", null,
+                  e("div", { className: "sdb-ar-big" }, formatScore(avg.pct), e("small", null, " / 100")),
+                  e("div", { className: "sdb-mut" }, "Overall average · " + plural(avg.n, "course", "courses")))),
+              e("div", { className: "sdb-ar-split", role: "img", "aria-label": passedN + " passed, " + failedN + " failed" },
+                passedN ? e("i", { className: "ok", style: { flexGrow: passedN } }) : null,
+                failedN ? e("i", { className: "bad", style: { flexGrow: failedN } }) : null),
+              e("div", { className: "sdb-ar-legend" },
+                e("span", null, e("u", { className: "ok" }), e("b", null, String(passedN)), " passed"),
+                e("span", null, e("u", { className: "bad" }), e("b", null, String(failedN)), " failed"),
+                e("span", { className: "sdb-ar-rate" }, rate + "% pass rate")),
+              best ? e("div", { className: "sdb-ar-best" }, e("span", null, "🏆 Best result"), e("b", { title: bestTitle }, bestTitle), e("strong", null, formatScore(best[1].avg))) : null,
+              pending > 0 ? e("p", { className: "sdb-mut", style: { margin: "8px 0 0" } }, plural(pending, "result", "results") + " not published yet.") : null);
+          })() : e("p", { className: "sdb-mut", style: { margin: 0 } }, "Your results will appear here once a course is completed.")
         ))
       )
     )

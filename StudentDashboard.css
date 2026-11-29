@@ -98,3 +98,21 @@ body.portal-student .nv2-bell:hover { background:#F8FAFC; border-color:#BFD3F2; 
 body.portal-student .nv2-bell svg { display:none !important; }
 body.portal-student .nv2-bell::before { content:"🔔"; font-size:18px; line-height:1; }
 body.portal-student .nv2-bell .nv2-badge { top:-5px; right:-5px; min-width:18px; height:18px; line-height:14px; font-size:10.5px; padding:0 4px; }
+
+/* Academic record card */
+.sdb-ar-top { display:flex; align-items:center; gap:14px; }
+.sdb-ar-ring { width:64px; height:64px; flex:0 0 64px; }
+.sdb-ar-big { font:700 28px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--sd-navy); line-height:1.1; white-space:nowrap; }
+.sdb-ar-big small { font:500 13px "IBM Plex Sans", sans-serif; color:var(--sd-mut); }
+.sdb-ar-split { display:flex; gap:3px; height:10px; border-radius:999px; overflow:hidden; background:#EEF2F7; margin:16px 0 8px; }
+.sdb-ar-split i { display:block; min-width:6px; }
+.sdb-ar-split i.ok { background:#22C55E; } .sdb-ar-split i.bad { background:#EF4444; }
+.sdb-ar-legend { display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--sd-mut); }
+.sdb-ar-legend span { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.sdb-ar-legend b { color:var(--sd-navy); }
+.sdb-ar-legend u { width:8px; height:8px; } .sdb-ar-legend u.ok { background:#22C55E; } .sdb-ar-legend u.bad { background:#EF4444; }
+.sdb-ar-rate { margin-left:auto; font-weight:600; color:var(--sd-navy) !important; }
+.sdb-ar-best { display:flex; align-items:center; gap:10px; margin-top:14px; padding:10px 12px; background:#F8FAFC; border:1px solid var(--sd-line); border-radius:12px; font-size:13px; }
+.sdb-ar-best span { color:var(--sd-mut); white-space:nowrap; }
+.sdb-ar-best b { flex:1; min-width:0; color:var(--sd-navy); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sdb-ar-best strong { color:var(--sd-ok); font:700 15px "Space Grotesk", "IBM Plex Sans", sans-serif; }
