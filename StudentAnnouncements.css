@@ -1,0 +1,57 @@
+/* Student portal: Announcements ("san" feed in StudentAnnouncementsV2.js) */
+.san { --sn-navy:#0F2747; --sn-mut:#5B6B80; --sn-line:#E2E8F0; --sn-blue:#2563EB; font-family:"IBM Plex Sans", system-ui, sans-serif; color:#0F172A; max-width:980px; padding-bottom:40px; }
+.san * { box-sizing:border-box; }
+.aanv2.san { display:block; background:transparent; min-width:0; }
+.san-main, .san-meta { min-width:0; }
+.san-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.san-head h2 { margin:0 !important; font:700 24px "Space Grotesk", "IBM Plex Sans", sans-serif !important; color:var(--sn-navy) !important; }
+.san-head p { margin:4px 0 0; color:var(--sn-mut); font-size:14px; }
+.san-markall { appearance:none; width:auto !important; margin:0 !important; background:#fff !important; border:1px solid var(--sn-line) !important; border-radius:10px !important; padding:9px 14px !important; font:600 13.5px "IBM Plex Sans", sans-serif; color:var(--sn-navy) !important; cursor:pointer; }
+.san-markall:hover { border-color:#BFD3F2 !important; }
+.san-tabs { display:flex; gap:22px; border-bottom:1px solid var(--sn-line); margin-bottom:12px; overflow-x:auto; scrollbar-width:none; }
+.san-tab { flex:0 0 auto; appearance:none; border:0; background:none; margin:0; width:auto; padding:10px 0; border-radius:0; font:600 14px "IBM Plex Sans", sans-serif; color:var(--sn-mut); border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; }
+.san-tab b { font-weight:600; color:#94A3B8; margin-left:6px; }
+.san-tab.on { color:var(--sn-navy); border-bottom-color:var(--sn-navy); }
+.san-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+.san-in { flex:1 1 260px; display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--sn-line); border-radius:12px; padding:0 12px; min-width:0; }
+.san-in:focus-within { border-color:var(--sn-blue); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+.san-in input { flex:1; min-width:0; border:0 !important; outline:0; background:transparent; padding:10px 0 !important; margin:0 !important; font:inherit; font-size:14px; box-shadow:none !important; }
+.san-dd { height:42px !important; min-height:0 !important; padding:0 12px !important; width:auto !important; max-width:280px; min-width:0; margin:0 !important; background:#fff; border:1px solid var(--sn-line); border-radius:12px; font:500 14px "IBM Plex Sans", sans-serif; color:var(--sn-navy); }
+.san-grp h4 { margin:18px 2px 8px; font:600 12px "IBM Plex Sans", sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--sn-mut); }
+.san-card { display:flex; gap:14px; background:#fff; border:1px solid var(--sn-line); border-radius:16px; padding:16px 18px; margin-bottom:10px; cursor:default; transition:box-shadow .15s ease; position:relative; }
+.san-card:hover { box-shadow:0 6px 20px rgba(15,39,71,.07); }
+.san-card.unread { border-color:#BFD3F2; background:#FBFDFF; }
+.san-card.unread::before { content:""; position:absolute; left:-1px; top:14px; bottom:14px; width:3px; border-radius:0 3px 3px 0; background:var(--sn-blue); }
+.san-card.pinned { border-color:#FCD34D; background:#FFFDF5; }
+.san-av { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; flex:0 0 auto; font:700 14px "Space Grotesk", "IBM Plex Sans", sans-serif; color:#fff; font-size:18px; }
+.san-av.tr { background:linear-gradient(135deg,#0891B2,#0D9488); font-size:14px; }
+.san-av.ad { background:linear-gradient(135deg,#0F2747,#2563EB); }
+.san-main { flex:1; min-width:0; }
+.san-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.san-top h3 { margin:0; font:600 16px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--sn-navy); overflow-wrap:break-word; }
+.san-card.unread .san-top h3 { font-weight:700; }
+.san-dot { width:8px; height:8px; border-radius:50%; background:var(--sn-blue); flex:0 0 auto; }
+.san-pin { font-size:12px; font-weight:700; color:#B45309; background:#FEF3C7; border-radius:999px; padding:2px 9px; }
+.san-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; font-size:13px; color:var(--sn-mut); }
+.san-by { color:var(--sn-navy); font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+.san-by i { font-style:normal; font-weight:600; font-size:11.5px; color:var(--sn-mut); background:#F1F5F9; border-radius:6px; padding:1px 7px; }
+.san-ago::before { content:"·"; margin-right:8px; color:#CBD5E1; }
+.san-tag { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; border-radius:999px; padding:3px 10px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.san-tag u { width:7px; height:7px; border-radius:50%; text-decoration:none; flex:0 0 auto; }
+.san-tag.all { background:#EEF2FF; color:#4338CA; }
+.san-body { margin:10px 0 0; font-size:14.5px; line-height:1.55; color:#1E293B; white-space:pre-wrap; overflow-wrap:break-word; }
+.san-body.clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.san-more { appearance:none; border:0; background:none; padding:0; margin:6px 0 0; width:auto; color:var(--sn-blue); font:600 13px "IBM Plex Sans", sans-serif; cursor:pointer; }
+.san-empty { background:#fff; border:1px dashed #CBD5E1; border-radius:16px; padding:32px; text-align:center; color:var(--sn-mut); margin-top:12px; }
+.san-empty div { font-size:30px; } .san-empty p { margin:8px 0 4px; font-weight:600; color:var(--sn-navy); }
+.san-empty .san-markall { margin-top:10px !important; }
+.san-err { background:#FEF3C7; color:#92400E; border-radius:10px; padding:10px 12px; font-size:13.5px; }
+.san-err button { border:0; background:none; color:#1D4ED8; font-weight:600; cursor:pointer; padding:0; width:auto; margin:0; }
+.san-sk { height:96px; border-radius:16px; margin-top:12px; background:linear-gradient(90deg,#EEF2F7 0%,#F7F9FC 50%,#EEF2F7 100%); background-size:200% 100%; animation:san-sh 1.2s infinite linear; }
+@keyframes san-sh { to { background-position:-200% 0; } }
+@media (max-width: 767px) {
+  .san-head h2 { font-size:20px !important; }
+  .san-dd { max-width:100%; width:100% !important; min-width:0 !important; flex:1 1 100%; }
+  .san-card { padding:14px; gap:12px; }
+  .san-av { width:34px; height:34px; border-radius:10px; }
+}
