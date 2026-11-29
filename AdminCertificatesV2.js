@@ -3,7 +3,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db, auth } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, writeBatch, serverTimestamp, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { parseScore, formatGrade, storedCourseResult } from "./gradeCalc.js?v=r4";
-import { loadGradeCourses, loadGradePack } from "./AdminGradesV2.js";
+import { loadGradeCourses, loadGradePack } from "./AdminGradesV2.js?v=r6";
 import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";

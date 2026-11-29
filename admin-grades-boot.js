@@ -19,7 +19,7 @@ if (classicWanted) {
   const onClassic = () => { location.href = "./admin-grades.html?classic=1"; };
   (async () => {
     try {
-      const mod = await import("./AdminGradesV2.js");
+      const mod = await import("./AdminGradesV2.js?v=r6");
       mod.renderAdminGradesV2(v2, { onRetry: () => location.reload() });
     } catch (e) {
       console.error("AdminGradesV2.js", e);

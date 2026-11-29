@@ -167,26 +167,22 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
   const trainerCsv = trainerNames.length ? trainerNames.join(", ") : "No trainer assigned";
   const classAvgLabel = classAvg == null ? "—" : fmt1(classAvg);
   const pdfData = () => ({
-    page: "Grades",
+    page: (course?.title || "Course") + " · Grades",
+    centered: true,
+    grid: true,
+    foot: ["", "Class average", "", ...footParts, footAvg, ""],
     filters: (course?.title || "Course") + " · " + trainerLine + (q ? " · Search " + q : "") + (stF !== "All" ? " · " + stF : ""),
-    summary: trainerLine + " · Class overall average " + classAvgLabel,
+    summary: "Class overall average " + classAvgLabel,
     columns: [
       { key: "n", label: "#" }, { key: "student", label: "Student" }, { key: "sid", label: "Student ID" },
       ...components.map((c) => ({ key: c.id, label: (c.title || "") + " (" + (Number(c.weight) || 0) + "%)" })),
       { key: "avg", label: "Average" }, { key: "result", label: "Status" }
     ],
-    rows: [
-      ...rows.map((r, i) => {
-        const o = { n: i + 1, student: r.name, sid: r.studentId || "—", avg: Number.isFinite(r.avg) ? fmt1(r.avg) : "—", result: r.info?.csv || "IP" };
-        components.forEach((c) => { const v = parseScore(r.vals[c.id]); o[c.id] = v == null ? "—" : fmt1(v); });
-        return o;
-      }),
-      (() => {
-        const o = { n: "", student: "Class average", sid: "", avg: footAvg, result: "" };
-        components.forEach((c, i) => { o[c.id] = footParts[i]; });
-        return o;
-      })()
-    ]
+    rows: rows.map((r, i) => {
+      const o = { n: i + 1, student: r.name, sid: r.studentId || "—", avg: Number.isFinite(r.avg) ? fmt1(r.avg) : "—", result: r.info?.csv || "IP" };
+      components.forEach((c) => { const v = parseScore(r.vals[c.id]); o[c.id] = v == null ? "—" : fmt1(v); });
+      return o;
+    })
   });
   const runRecalc = async (confirm) => {
     try {

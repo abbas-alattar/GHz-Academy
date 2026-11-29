@@ -249,7 +249,9 @@ export async function exportAdminPdf({
     return v == null || v === "" ? "—" : String(v);
   }));
 
-  const colAlign = centered ? Object.fromEntries(cols.map((c, i) => [i, { halign: i === 0 ? "left" : "center" }])) : {};
+  // Names stay left-aligned (the "Student" column, or the first column if there is none); everything else is centred.
+  const nameIdx = (() => { const i = cols.findIndex((c) => /^student( name)?$/i.test(String(c.label || "").trim())); return i >= 0 ? i : 0; })();
+  const colAlign = centered ? Object.fromEntries(cols.map((c, i) => [i, { halign: i === nameIdx ? "left" : "center" }])) : {};
   const footRow = Array.isArray(foot) && foot.length ? [cols.map((c, i) => (foot[i] == null || foot[i] === "" ? "" : String(foot[i])))] : null;
   doc.autoTable({
     head,
@@ -274,7 +276,7 @@ export async function exportAdminPdf({
       }
     },
     didParseCell: (data) => {
-      if (centered) data.cell.styles.halign = data.column.index === 0 ? "left" : "center";
+      if (centered) data.cell.styles.halign = data.column.index === nameIdx ? "left" : "center";
       if (data.section !== "body") return;
       const col = cols[data.column.index];
       if (!col) return;

@@ -4,7 +4,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { AdminPdfButton, fmtPdfDate, exportStudentProfilePdf } from "./AdminPdfExport.js?v=r5";
-import { loadGradePack } from "./AdminGradesV2.js";
+import { loadGradePack } from "./AdminGradesV2.js?v=r6";
 import { storedCourseResult, formatGrade } from "./gradeCalc.js?v=r4";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
