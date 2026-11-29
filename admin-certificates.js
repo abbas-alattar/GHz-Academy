@@ -1,5 +1,5 @@
 import { ask, askText } from "./dialogs.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r4";
+import { protect } from "./auth-guard.js?v=auth10-r5";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, setDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 

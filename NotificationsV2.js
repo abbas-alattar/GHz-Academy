@@ -3,8 +3,8 @@ import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r2";
 import { NotificationBell } from "./NotificationBell.js";
-import { NotificationPanel } from "./NotificationPanel.js?v=r2";
-import { NotificationToast, pushNotificationToast } from "./NotificationToast.js";
+import { NotificationPanel } from "./NotificationPanel.js?v=r3";
+import { NotificationToast, pushNotificationToast } from "./NotificationToast.js?v=r3";
 import { h, create } from "./nv2-h.js";
 export { h };
 
@@ -23,37 +23,56 @@ function pickId(n, key) {
   const m = String(n.link || "").match(/item=([^&]+)/);
   return m ? decodeURIComponent(m[1]) : "";
 }
+function fromLink(n, re) {
+  const m = String(n.link || "").match(re);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function hwIdOf(n) {
+  const link = String(n.link || "");
+  return n.assignmentId || fromLink(n, /homework\/([^?&#/]+)/) || (/homework/.test(link) ? fromLink(n, /item=([^&#]+)/) : "");
+}
+function quizIdOf(n) {
+  const link = String(n.link || "");
+  return n.quizId || fromLink(n, /quiz\/([^?&#/]+)/) || (/quiz/i.test(link) ? fromLink(n, /item=([^&#]+)/) : "");
+}
+function courseIdOf(n) {
+  return n.courseId || fromLink(n, /course=([^&#]+)/) || fromLink(n, /course\/([^?&#/]+)/);
+}
+// Where a notification should take the user. Students land on the exact item when possible.
 function routeFor(n, role) {
   const t = String(n.type || "");
-  const cid = n.courseId || "";
-  const title = String(n.title || "") + " " + String(n.message || "");
-  if (t === "ann" || /announcement/i.test(title)) return "#announcements";
-  if (t === "regReceived" || t === "payReview" || t === "enrolled" || t === "regRejected" || /registration/i.test(title)) {
-    return role === "admin" ? "#registrations" : "#regs";
-  }
-  if (t === "course_completed" || t === "courseDone") {
-    return cid ? "#grades/" + cid : "#grades";
-  }
-  if (t === "finalGrade" || t === "courseGrade" || t === "coursePass" || t === "courseFail" || t === "gradeDist" || /grade/i.test(title)) {
-    return cid ? "#grades?course=" + encodeURIComponent(cid) : "#grades";
-  }
-  if (t === "certIssued" || t === "certRevoked" || /certificate/i.test(title)) return "#certificates";
-  if (t === "hwGraded" || t === "hwPosted" || t === "hwSub") {
-    const hid = pickId(n, "assignmentId") || pickId(n, "id");
-    if (role === "student" && t === "hwGraded" && hid) return "#homework/" + hid;
-    if (role === "student" && t === "hwPosted" && hid) return "#homework/" + hid;
+  const cid = courseIdOf(n);
+  const text = String(n.title || "") + " " + String(n.message || "");
+  const stu = role === "student";
+  const adm = role === "admin";
+  // Homework
+  if (t === "hwPosted" || t === "hwGraded" || t === "hwSub" || (!t && /homework/i.test(text))) {
+    const id = hwIdOf(n);
+    if (stu && id) return "#homework/" + id;
     return "#homework";
   }
-  if (t === "quizGraded" || t === "quizPosted" || t === "quizSub") {
-    const qid = pickId(n, "quizId");
-    if (role === "student" && qid) return "#quiz/" + qid;
+  // Quizzes: a new quiz opens the list (never auto-starts); a graded quiz opens its result
+  if (t === "quizPosted" || t === "quizGraded" || t === "quizSub" || (!t && /quiz/i.test(text))) {
+    const id = quizIdOf(n);
+    if (stu && t === "quizGraded" && id) return "#quiz/" + id;
     return "#quizzes";
   }
-  if (/material/i.test(title) && cid) return "#course/" + cid + "/materials";
-  if ((t === "assigned" || t === "course_assigned" || t === "course_reopened") && cid) return "#course/" + cid;
-  if (role === "admin" && /message/i.test(title)) return "#messages";
-  if (t === "enrolled" && cid) return "#course/" + cid;
-  return role === "admin" ? "#dash" : "#dash";
+  if (t === "ann" || /announcement/i.test(text)) return "#announcements";
+  if (t === "certIssued" || t === "certRevoked" || /certificate/i.test(text)) return "#certificates";
+  // Enrollment confirmed -> the course itself
+  if (t === "enrolled") return stu && cid ? "#course/" + cid : (adm ? "#registrations" : "#courses");
+  if (t === "regReceived" || t === "payReview" || t === "regRejected" || /registration|payment/i.test(text)) {
+    return adm ? "#registrations" : "#regs";
+  }
+  if (t === "course_completed" || t === "courseDone") return cid ? "#grades/" + cid : "#grades";
+  if (t === "finalGrade" || t === "courseGrade" || t === "coursePass" || t === "courseFail" || t === "gradeDist" || /grade/i.test(text)) {
+    return cid ? "#grades?course=" + encodeURIComponent(cid) : "#grades";
+  }
+  if (/material/i.test(text) && cid) return "#course/" + cid + "/materials";
+  if ((t === "assigned" || t === "course_assigned" || t === "course_reopened") && cid) return stu ? "#course/" + cid : "#courses";
+  if (adm && /message/i.test(text)) return "#messages";
+  if (cid && stu) return "#course/" + cid;
+  return "#dash";
 }
 function visibleBadge(items, seenAt, hidden, muted, readIds) {
   const hid = new Set(hidden || []);

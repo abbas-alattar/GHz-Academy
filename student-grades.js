@@ -1,5 +1,5 @@
 import { bootStudentNav } from "./student-nav.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r4";
+import { protect } from "./auth-guard.js?v=auth10-r5";
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { loadStudentDash, whenStudentStore } from "./student-dash-data.js?v=stu11-r2";

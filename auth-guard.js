@@ -4,7 +4,7 @@ import { getDisplayName, getFirstName, getInitials, writeNameCache, readNameCach
 import { auth, db, roleHome } from "./firebase-config.js?v=auth10";
 import { setAuthReady } from "./RouteLoader.js";
 import { healStudentIdIfMissing } from "./studentId.js";
-import { ensureLocalPersistence, leaveToLogin, bindLogoutButton, watchCrossTab, broadcastLogin, performLogout } from "./auth-sync.js?v=auth9";
+import { ensureLocalPersistence, leaveToLogin, bindLogoutButton, watchCrossTab, broadcastLogin, performLogout } from "./auth-sync.js?v=auth9-r2";
 import { bootPending, bootOk, bootFail } from "./bootTrace.js";
 import { ghzPerf, timedQuery } from "./ghz-perf.js";
 

@@ -143,6 +143,27 @@ function tile(n, page) {
   return h("span", { className: page ? "nt2-ico nt2-ico-lg" : "nt2-ico", style: { background: t.bg, color: t.fg } }, svg(t.d, t.fg, page ? 18 : 16));
 }
 
+export function goLabel(n) {
+  const t = String(n?.type || ""), c = n?.category || "";
+  if (t === "hwGraded") return "See your grade";
+  if (t === "hwPosted" || t === "hwSub" || c === "Homework") return "View homework";
+  if (t === "quizGraded") return "See quiz result";
+  if (t === "quizPosted" || t === "quizSub" || c === "Quizzes") return "Go to quizzes";
+  if (t === "ann" || c === "Announcements") return "Read announcement";
+  if (t === "certIssued" || t === "certRevoked") return "View certificate";
+  if (t === "enrolled" || t === "assigned" || t === "course_assigned" || t === "course_reopened") return "Open course";
+  if (t === "regReceived" || t === "payReview" || t === "regRejected") return "View registration";
+  if (t === "course_completed" || t === "courseDone") return "View results";
+  if (c === "Grades") return "View grades";
+  return "Open";
+}
+const ARROW = "M5 12h14 M13 6l6 6-6 6";
+function ensureNt3Css() {
+  if (typeof document === "undefined" || document.getElementById("nt3-css")) return;
+  const l = document.createElement("link");
+  l.id = "nt3-css"; l.rel = "stylesheet"; l.href = "./NotificationsModern.css?v=r1";
+  document.head.appendChild(l);
+}
 function typeLabel(cat) {
   return cat === "Announcements" ? "News" : (cat || "");
 }
@@ -151,24 +172,22 @@ function row(n, unreadItem, onOpen, onRead, page) {
   const course = prettyCourse(n);
   const type = typeLabel(n.category);
   return h("div", {
-    className: "nt2-row" + (unreadItem ? " nt2-unread" : "") + (page ? " nt2-row-page" : ""),
+    className: "nt2-row nt3-row" + (unreadItem ? " nt2-unread" : "") + (page ? " nt2-row-page" : ""),
     key: n.id
   },
-    h("button", { type: "button", className: "nt2-main", onClick: () => onOpen(n) },
-      tile(n, page),
+    h("button", { type: "button", className: "nt2-main", onClick: () => onOpen(n), title: goLabel(n) },
+      h("span", { className: "nt3-tilewrap" }, tile(n, page), unreadItem ? h("span", { className: "nt3-dot", "aria-label": "Unread" }) : null),
       h("span", { className: "nt2-body" },
         h("span", { className: "nt2-line1" },
           h("strong", null, n.title),
-          unreadItem ? h("span", { className: "nt2-udot", "aria-hidden": "true" }) : null
+          h("span", { className: "nt2-time" }, n.rel)
         ),
         n.message ? h("span", { className: "nt2-msg" }, n.message) : null,
         h("span", { className: "nt2-pills" },
           course ? h("span", { className: "nt2-chip" }, course) : null,
-          page && type ? h("span", { className: "nt2-chip nt2-chip-type" }, type) : null
+          page && type ? h("span", { className: "nt2-chip nt2-chip-type" }, type) : null,
+          h("span", { className: "nt3-go" }, goLabel(n), svg(ARROW, "currentColor", 13))
         )
-      ),
-      h("span", { className: "nt2-meta" },
-        h("span", { className: "nt2-time" }, n.rel)
       )
     ),
     unreadItem ? h("button", {
@@ -239,6 +258,7 @@ function skel() {
 
 export function NotificationPanel(p) {
   if (!p.open && !p.page) return null;
+  ensureNt3Css();
   const { items, seenAt, readIds, tab, muted, hidden, loading, query } = p;
   const page = !!p.page;
   const limit = p.limit || 30;

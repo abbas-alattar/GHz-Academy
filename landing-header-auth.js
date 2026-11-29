@@ -1,7 +1,8 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { auth, db, roleHome } from "./firebase-config.js?v=auth10";
-import { ensureLocalPersistence, broadcastLogout, watchCrossTab, performLogout } from "./auth-sync.js?v=auth8";
+import { ensureLocalPersistence, broadcastLogout, watchCrossTab, performLogout } from "./auth-sync.js?v=auth9-r2";
+import { showLogoutWave } from "./logout-wave.js?v=r1";
 
 const PORTALS = {
   student: roleHome.student || "./student.html",
@@ -106,8 +107,12 @@ function bindOut(slot) {
   if (!out) return;
   out.addEventListener("click", async () => {
     out.disabled = true;
+    let wave = null;
+    try { wave = showLogoutWave("Signing you out"); } catch (_) {}
     broadcastLogout();
     try { await signOut(auth); } catch { out.disabled = false; }
+    try { await wave?.minTime(1200); } catch (_) {}
+    wave?.hide();
     paint(slot, guestHtml());
     setMobileGuest(true);
     setFaqRegCta(false);

@@ -1,5 +1,6 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { auth, roleHome } from "./firebase-config.js?v=auth10";
+import { showLogoutWave } from "./logout-wave.js?v=r1";
 
 const CH = "ghz-auth";
 const LS = "ghz-logout";
@@ -85,9 +86,12 @@ export function broadcastLogin(uid) {
 }
 
 export async function performLogout() {
+  let wave = null;
+  try { wave = showLogoutWave("Signing you out"); } catch (_) {}
   broadcastLogout();
   clearPortalCaches();
   try { await signOut(auth); } catch (_) {}
+  try { await wave?.minTime(1200); } catch (_) {}
   location.replace("./login.html");
 }
 
