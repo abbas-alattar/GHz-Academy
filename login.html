@@ -90,6 +90,7 @@
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
     import { auth, db, roleHome } from "./firebase-config.js?v=auth10";
+    import { showLogoutWave } from "./logout-wave.js?v=r1";
     import { ensureLocalPersistence, broadcastLogin, watchCrossTab } from "./auth-sync.js?v=auth9-r2";
     import { markLoginActivity } from "./lastActive.js";
     import { assignStudentIdTx } from "./studentId.js";
@@ -136,6 +137,9 @@
     tabSignup.onclick = showSignup;
 
     const goRole = async (user) => {
+      let wave = null;
+      try { wave = showLogoutWave("Signing you in"); } catch (_) {}
+      const leave = async (url) => { try { await wave?.minTime(1300); } catch (_) {} location.replace(url); };
       let data = { role: "student", active: true };
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
@@ -147,10 +151,12 @@
       if (data.active === false) {
         const { signOut } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js");
         await signOut(auth);
+        wave?.hide();
         showErr(err, "Your account is disabled.");
         return;
       }
       if (data.role === "student" && !user.emailVerified) {
+        wave?.hide();
         showVerify();
         return;
       }
@@ -159,11 +165,11 @@
       let courseId = qs.get("course") || "";
       try { if (!courseId) courseId = sessionStorage.getItem("ghz-reg-course") || ""; } catch {}
       if (data.role === "student" && courseId && (next === "register" || next === "1" || qs.get("tab") === "signup" || courseId)) {
-        location.replace("./student.html#register/" + encodeURIComponent(courseId));
+        await leave("./student.html#register/" + encodeURIComponent(courseId));
         return;
       }
       const safeNext = next && next.startsWith("./") && !next.startsWith("./login") ? next : null;
-      location.replace(safeNext || roleHome[data.role] || "./student.html");
+      await leave(safeNext || roleHome[data.role] || "./student.html");
     };
     const params = new URLSearchParams(location.search);
     if (params.get("disabled")) showErr(err, "Your account is disabled.");
