@@ -1,7 +1,7 @@
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
-const state = { tab: "active", q: "", status: "all", open: {} };
+const state = { tab: "", q: "", status: "all", open: {}, course: "all", sort: "due" };
 
 function courseGroup(c) {
   const s = String(c?.status ?? "");
@@ -16,17 +16,6 @@ function dueMs(a) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function dueLabel(a) {
-  const d = String(a?.dueDate ?? "").trim();
-  if (!d) return "Due —";
-  try {
-    const dt = new Date(d + (d.length <= 10 ? "T12:00:00" : ""));
-    if (Number.isNaN(dt.getTime())) return "Due " + esc(d);
-    return "Due " + dt.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  } catch {
-    return "Due " + d;
-  }
-}
 
 function subFor(a, subs) {
   const map = subs && typeof subs === "object" ? subs : {};
@@ -36,20 +25,13 @@ function subFor(a, subs) {
 function itemKind(a, sub) {
   if (sub?.status === "graded") return "graded";
   if (sub) return "submitted";
-  const due = dueMs(a);
+  const due = dueParts(a)?.ms || 0; // end of the due day (local), not midnight UTC
   const now = Date.now();
   if (due && due < now) return "overdue";
   if (due && due - now <= 3 * 86400000) return "soon";
   return "todo";
 }
 
-function kindLabel(k) {
-  if (k === "graded") return "Graded";
-  if (k === "submitted") return "Submitted";
-  if (k === "overdue") return "Overdue";
-  if (k === "soon") return "Due soon";
-  return "To do";
-}
 
 function gradePct(a, sub) {
   if (sub?.status !== "graded") return null;
@@ -59,31 +41,7 @@ function gradePct(a, sub) {
   return Math.round((g / max) * 100);
 }
 
-function filterItem(a, sub, q, status) {
-  const title = String(a?.title ?? "").toLowerCase();
-  if (q && !title.includes(q)) return false;
-  const k = itemKind(a, sub);
-  if (status === "all") return true;
-  if (status === "todo") return k === "todo" || k === "soon";
-  if (status === "submitted") return k === "submitted";
-  if (status === "graded") return k === "graded";
-  if (status === "overdue") return k === "overdue";
-  return true;
-}
 
-function chipCounts(assigns, subs, courses) {
-  const activeIds = new Set((courses || []).filter((c) => courseGroup(c) === "active").map((c) => c.id));
-  let todo = 0, submitted = 0, graded = 0, overdue = 0;
-  for (const a of assigns || []) {
-    if (!activeIds.has(a?.courseId)) continue;
-    const k = itemKind(a, subFor(a, subs));
-    if (k === "graded") graded++;
-    else if (k === "submitted") submitted++;
-    else if (k === "overdue") overdue++;
-    else todo++;
-  }
-  return { todo, submitted, graded, overdue };
-}
 
 function unseenFeedback(a, sub) {
   if (sub?.status !== "graded") return false;
@@ -93,170 +51,188 @@ function unseenFeedback(a, sub) {
     return t && t > seen;
   } catch { return !!sub.feedback; }
 }
-function cardHtml(a, sub, readonly, courseTitle) {
-  const k = itemKind(a, sub);
-  const pct = gradePct(a, sub);
-  const label = readonly || k === "submitted" || k === "graded" ? "Open" : k === "todo" || k === "soon" || k === "overdue" ? "Submit" : "Open";
-  const max = Number(a?.maxPoints);
-  const earned = Number(sub?.grade);
-  const dot = unseenFeedback(a, sub) ? `<span class="hs2-newdot" title="New feedback"></span>` : "";
-  const g = (sub?.status === "graded" && Number.isFinite(max) && max > 0 && Number.isFinite(earned))
-    ? `<div class="hw2-g"><p>${earned} / ${max}${dot}</p><div class="hw2-bar"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i></div></div>` : "";
-  const cal = `<svg class="hw2-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-  return `<article class="hw2-card">
-    <div style="flex:1;min-width:0">
-      <p class="hw2-course">${esc(courseTitle || "")}</p>
-      <h4>${esc(a?.title || "Homework")}</h4>
-      <p class="due">${cal}<span>${esc(dueLabel(a))}</span></p>
-      <span class="hw2-st ${k==="soon"?"soon":k==="overdue"?"over":k==="submitted"?"sub":k==="graded"?"grad":"todo"}">${esc(kindLabel(k))}</span>
-    </div>
-    ${g}
-    <button class="btn btn-sm" type="button" data-hw2-open="${esc(a?.id ?? "")}">${esc(label)}</button>
-  </article>`;
-}
 
-function sectionHtml(c, assigns, subs, q, status) {
-  const cid = c?.id ?? "";
-  const list = (assigns || []).filter((a) => (a?.courseId ?? "") === cid).sort((a, b) => dueMs(a) - dueMs(b));
-  const shown = list.filter((a) => filterItem(a, subFor(a, subs), q, status));
-  const submittedN = list.filter((a) => !!subFor(a, subs)).length;
-  const group = courseGroup(c);
-  const open = state.open[cid] !== undefined ? !!state.open[cid] : group === "active";
-  const readonly = group === "completed";
-  const body = shown.length
-    ? shown.map((a) => cardHtml(a, subFor(a, subs), readonly, c?.title)).join("")
-    : `<p class="hw2-none">No homework yet<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Your trainer will post assignments here.</span></p>`;
-  const w = list.length ? Math.round((submittedN / list.length) * 100) : 0;
-  return `<section class="hw2-sec">
-    <button type="button" class="hw2-sec-h" data-hw2-tog="${esc(cid)}">
-      <strong>${esc(c?.title || "Course")}</strong>
-      <span class="hw2-cbadge ${group==="completed"?"done":"act"}">${group==="completed"?"Completed":"Active"}</span>
-      <div class="hw2-prog"><p>${submittedN} of ${list.length} submitted</p><div class="hw2-bar"><i style="width:${w}%"></i></div></div>
-    </button>
-    <div class="hw2-body" ${open ? "" : "hidden"}>${body}</div>
-  </section>`;
+
+// ---- Modern table layout ("shw") ----
+const COLORS = ["#2563EB", "#7C3AED", "#0891B2", "#DB2777", "#0D9488", "#D97706", "#4F46E5"];
+function dueParts(a) {
+  const raw = String(a?.dueDate ?? "").trim();
+  if (!raw) return null;
+  const hasTime = /T\d{2}:\d{2}/.test(raw) || !!a?.dueTime;
+  const ymd = raw.slice(0, 10);
+  const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  let dt;
+  if (m) {
+    const t = String(a?.dueTime || (raw.match(/T(\d{2}:\d{2})/) || [])[1] || "23:59").split(":");
+    dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[0]) || 0, Number(t[1]) || 0);
+  } else {
+    dt = new Date(raw);
+  }
+  if (Number.isNaN(dt.getTime())) return null;
+  const day = dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const time = hasTime ? dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dd = new Date(dt); dd.setHours(0, 0, 0, 0);
+  const diff = Math.round((dd - today) / 86400000);
+  return { dt, ms: dt.getTime(), day, time, diff };
+}
+function relText(p, late) {
+  if (!p) return "";
+  if (late) { const n = Math.max(1, -p.diff); return p.diff === 0 ? "due today" : n + " day" + (n === 1 ? "" : "s") + " late"; }
+  if (p.diff === 0) return "due today";
+  if (p.diff === 1) return "tomorrow";
+  return "in " + p.diff + " days";
+}
+function tsMs(v) { try { if (v?.toMillis) return v.toMillis(); if (typeof v?.seconds === "number") return v.seconds * 1000; const n = Date.parse(v); return Number.isFinite(n) ? n : 0; } catch { return 0; } }
+function shortDay(ms) { return ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; }
+function ensureCss() {
+  if (document.getElementById("shw-css")) return;
+  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r1"; document.head.appendChild(l);
+}
+function rowHtml(a, sub, course, color, readonly) {
+  const k = itemKind(a, sub);
+  const p = dueParts(a);
+  const files = Array.isArray(a?.files) ? a.files.length : 0;
+  const max = Number(a?.maxPoints);
+  const metaBits = [];
+  if (k === "submitted" || k === "graded") {
+    const sAt = tsMs(sub?.submittedAt || sub?.createdAt);
+    const late = sAt && p && sAt > p.ms;
+    metaBits.push(k === "graded" && tsMs(sub?.gradedAt) ? "Graded " + shortDay(tsMs(sub.gradedAt)) : (sAt ? "Sent " + shortDay(sAt) + (late ? " · late" : " · on time") : "Submitted"));
+  } else {
+    if (files) metaBits.push("📎 " + files + " file" + (files === 1 ? "" : "s"));
+    if (Number.isFinite(max) && max > 0) metaBits.push(max + " points");
+  }
+  const icon = k === "overdue" ? "⏰" : k === "graded" ? "🎉" : k === "submitted" ? "📤" : "📝";
+  const icBg = k === "overdue" ? "#FEF2F2" : k === "graded" ? "#ECFDF5" : k === "submitted" ? "#F5F3FF" : "#EFF6FF";
+  const fb = unseenFeedback(a, sub) ? `<span class="shw-nf">New feedback</span>` : "";
+  let dueHtml = `<span class="shw-mut">No due date</span>`;
+  if (p) {
+    const when = p.day + (p.time ? " · " + p.time : "");
+    let rel = "", relCls = "";
+    if (k === "overdue") { rel = relText(p, true); relCls = "late"; }
+    else if (k === "todo" || k === "soon") { rel = relText(p, false); relCls = p.diff <= 3 ? "soon" : ""; }
+    else rel = k === "graded" ? "submitted" : "submitted";
+    dueHtml = `${esc(when)}<span class="shw-rel ${relCls}">${esc(rel)}</span>`;
+  }
+  const st = { overdue: ["Overdue", "over"], todo: ["To do", "todo"], soon: ["Due soon", "soon"], submitted: ["Awaiting grade", "sub"], graded: ["Graded", "gr"] }[k];
+  const pct = gradePct(a, sub);
+  const g = Number(sub?.grade);
+  const score = k === "graded" && Number.isFinite(g)
+    ? `<b>${esc(String(g))}</b>${Number.isFinite(max) && max > 0 ? ` <small>/ ${esc(String(max))}</small>` : ""}${pct != null ? `<span class="shw-mb"><i style="width:${Math.max(0, Math.min(100, pct))}%;background:${pct >= 70 ? "#22C55E" : pct >= 50 ? "#F59E0B" : "#EF4444"}"></i></span>` : ""}`
+    : `<span class="shw-dash">—</span>`;
+  const action = (k === "graded")
+    ? `<button type="button" class="shw-ab sec" data-hw2-open="${esc(a.id)}">View feedback</button>`
+    : (k === "submitted" || readonly)
+      ? `<button type="button" class="shw-ab sec" data-hw2-open="${esc(a.id)}">View</button>`
+      : `<button type="button" class="shw-ab pri" data-hw2-open="${esc(a.id)}">${k === "overdue" ? "Submit now" : "Submit"}</button>`;
+  return `<tr class="${k === "graded" ? "is-graded" : ""}">
+    <td class="c-as"><div class="shw-as"><span class="shw-ic" style="background:${icBg}">${icon}</span><div><b>${esc(a?.title || "Homework")}${fb}</b><small>${esc(metaBits.join(" · "))}</small></div></div></td>
+    <td class="c-crs"><span class="shw-crs"><i style="background:${color}"></i>${esc(course?.title || "Course")}</span></td>
+    <td class="c-due">${dueHtml}</td>
+    <td class="c-st"><span class="shw-pl ${st[1]}">${st[0]}</span></td>
+    <td class="c-sc${k === "graded" ? "" : " empty"}">${score}</td>
+    <td class="c-act">${action}</td>
+  </tr>`;
 }
 
 export function renderHomeworkV2(opts) {
   const host = opts?.host;
   if (!host) return false;
   try {
+    ensureCss();
     if (opts.loading) {
-      host.innerHTML = `<div class="hw2-wrap"><div class="hw2-skel"></div><div class="hw2-skel"></div></div>`;
+      host.innerHTML = `<div class="hw2-wrap shw"><div class="shw-head"><div><h2>Homework</h2><p>All your assignments in one place.</p></div></div><div class="shw-card"><div class="shw-sk"></div><div class="shw-sk"></div><div class="shw-sk"></div></div></div>`;
       return true;
     }
     const courses = asArray(opts.courses);
-    const assigns = asArray(opts.assigns);
+    const assigns = asArray(opts.assigns).filter((a) => String(a?.status || "Published") === "Published" && courses.some((c) => c.id === a.courseId));
     const subs = opts.subs && typeof opts.subs === "object" ? opts.subs : {};
-    const q = String(state.q || "").toLowerCase();
-    const status = state.status || "all";
-    const tab = state.tab === "completed" ? "completed" : "active";
-    const chips = chipCounts(assigns, subs, courses);
-    const list = courses.filter((c) => courseGroup(c) === tab).sort((a, b) => {
-      const an = (assigns || []).filter((x) => (x?.courseId ?? "") === (a?.id ?? "")).length;
-      const bn = (assigns || []).filter((x) => (x?.courseId ?? "") === (b?.id ?? "")).length;
-      return (bn > 0) - (an > 0);
+    const byId = {}; courses.forEach((c, i) => { byId[c.id] = { c, color: COLORS[i % COLORS.length] }; });
+    const isActive = (a) => courseGroup(byId[a.courseId]?.c) === "active";
+    const kindOf = (a) => itemKind(a, subFor(a, subs));
+    const groups = { todo: [], submitted: [], graded: [], all: [] };
+    assigns.forEach((a) => {
+      const k = kindOf(a);
+      groups.all.push(a);
+      if (k === "graded") groups.graded.push(a);
+      else if (k === "submitted") groups.submitted.push(a);
+      else if (isActive(a)) groups.todo.push(a);
     });
-    const nAct = courses.filter((c) => courseGroup(c) === "active").length;
-    const nDone = courses.filter((c) => courseGroup(c) === "completed").length;
-
-    const emptyTab = tab === "active"
-      ? `<div class="hw2-empty"><div class="ico">📡</div><p>No active courses<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Homework appears here once you are enrolled in a course.</span></p></div>`
-      : `<div class="hw2-empty"><div class="ico">🎓</div><p>No completed courses</p></div>`;
-
-    host.innerHTML = `<div class="hw2-wrap${opts.stale ? " is-stale" : ""}">
-      ${opts.stale ? `<p class="hw2-sub" style="opacity:.7">Updating homework…</p>` : ""}
-      <div class="hw2-head">
-        <div>
-          <h2>Homework</h2>
-          <p class="hw2-sub">Your assignments, grouped by course</p>
+    const overdueN = groups.todo.filter((a) => kindOf(a) === "overdue").length;
+    const pcts = groups.graded.map((a) => gradePct(a, subFor(a, subs))).filter((x) => x != null);
+    const avg = pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null;
+    if (!["todo", "submitted", "graded", "all"].includes(state.tab)) state.tab = groups.todo.length || !assigns.length ? "todo" : "all";
+    const tab = state.tab;
+    const q = String(state.q || "").trim().toLowerCase();
+    const cf = state.course || "all";
+    const sort = state.sort || "due";
+    const rank = { overdue: 0, soon: 1, todo: 2, submitted: 3, graded: 4 };
+    let rows = groups[tab].filter((a) => (cf === "all" || a.courseId === cf) && (!q || String(a.title || "").toLowerCase().includes(q) || String(byId[a.courseId]?.c?.title || "").toLowerCase().includes(q)));
+    const dms = (a) => dueParts(a)?.ms ?? Infinity;
+    rows = rows.slice().sort((x, y) => {
+      if (sort === "course") return String(byId[x.courseId]?.c?.title || "").localeCompare(String(byId[y.courseId]?.c?.title || "")) || dms(x) - dms(y);
+      if (sort === "status") return rank[kindOf(x)] - rank[kindOf(y)] || dms(x) - dms(y);
+      if (tab === "graded" || tab === "submitted") return dms(y) - dms(x);
+      return rank[kindOf(x)] - rank[kindOf(y)] || dms(x) - dms(y);
+    });
+    const courseOpts = courses.filter((c) => assigns.some((a) => a.courseId === c.id));
+    const tabBtn = (id, label) => `<button type="button" class="shw-sg${tab === id ? " on" : ""}" data-shw-tab="${id}">${label}<b>${groups[id].length}</b></button>`;
+    const emptyMsg = !assigns.length
+      ? `<div class="shw-empty"><div>📭</div><p>No homework yet</p><span>Your trainers will post assignments here.</span></div>`
+      : (q || cf !== "all")
+        ? `<div class="shw-empty"><div>🔍</div><p>No assignments match your filters</p><button type="button" class="shw-ab sec" data-shw-clear>Clear filters</button></div>`
+        : tab === "todo"
+          ? `<div class="shw-empty"><div>🎉</div><p>You're all caught up</p><span>No homework waiting for you right now.</span></div>`
+          : `<div class="shw-empty"><div>📄</div><p>Nothing here yet</p></div>`;
+    const hadFocus = document.activeElement?.matches?.("[data-shw-q]");
+    host.innerHTML = `<div class="hw2-wrap shw${opts.stale ? " is-stale" : ""}">
+      <div class="shw-head"><div><h2>Homework</h2><p>${opts.stale ? "Updating homework…" : "All your assignments in one place."}</p></div></div>
+      <div class="shw-sum">
+        <span class="shw-sm">📝 <b>${groups.todo.length}</b> to do</span>
+        <span class="shw-sm">⏰ <b class="${overdueN ? "red" : ""}">${overdueN}</b> overdue</span>
+        <span class="shw-sm">📤 <b>${groups.submitted.length}</b> awaiting grade</span>
+        <span class="shw-sm">🏅 <b>${avg == null ? "—" : avg + "%"}</b> average</span>
+      </div>
+      <div class="shw-card">
+        <div class="shw-bar">
+          <div class="shw-seg" role="tablist">${tabBtn("todo", "To do")}${tabBtn("submitted", "Submitted")}${tabBtn("graded", "Graded")}${tabBtn("all", "All")}</div>
+          <div class="shw-ctl">
+            <label class="shw-in"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search assignments…" aria-label="Search assignments" data-shw-q value="${esc(state.q || "")}" /></label>
+            <select class="shw-dd" data-shw-course aria-label="Course"><option value="all">All courses</option>${courseOpts.map((c) => `<option value="${esc(c.id)}"${cf === c.id ? " selected" : ""}>${esc(c.title || "Course")}</option>`).join("")}</select>
+            <select class="shw-dd" data-shw-sort aria-label="Sort"><option value="due"${sort === "due" ? " selected" : ""}>Sort: Due date</option><option value="course"${sort === "course" ? " selected" : ""}>Sort: Course</option><option value="status"${sort === "status" ? " selected" : ""}>Sort: Status</option></select>
+          </div>
         </div>
+        ${rows.length ? `<table class="shw-table"><thead><tr><th>Assignment</th><th>Course</th><th>Due</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${rows.map((a) => rowHtml(a, subFor(a, subs), byId[a.courseId]?.c, byId[a.courseId]?.color || COLORS[0], !isActive(a))).join("")}</tbody></table>` : emptyMsg}
+        <div class="shw-foot"><span>Showing ${rows.length} of ${groups.all.length} assignment${groups.all.length === 1 ? "" : "s"}</span><span>Times are Beirut time</span></div>
       </div>
-      <div class="hw2-sum">
-        <div class="hw2-stat todo"><span class="ico">☐</span><div><div class="n">${chips.todo}</div><div class="l">To do</div></div></div>
-        <div class="hw2-stat sub"><span class="ico">↑</span><div><div class="n">${chips.submitted}</div><div class="l">Submitted</div></div></div>
-        <div class="hw2-stat grad"><span class="ico">✓</span><div><div class="n">${chips.graded}</div><div class="l">Graded</div></div></div>
-        <div class="hw2-stat over"><span class="ico">!</span><div><div class="n">${chips.overdue}</div><div class="l">Overdue</div></div></div>
-      </div>
-      <div class="hw2-tabs">
-        <button type="button" class="${tab==="active"?"on":""}" data-hw2-tab="active">Active (${nAct})</button>
-        <button type="button" class="${tab==="completed"?"on":""}" data-hw2-tab="completed">Completed (${nDone})</button>
-        <button type="button" class="${status==="todo"?"on":""}" data-hw2-stchip="todo">To do</button>
-        <button type="button" class="${status==="submitted"?"on":""}" data-hw2-stchip="submitted">Submitted</button>
-        <button type="button" class="${status==="graded"?"on":""}" data-hw2-stchip="graded">Graded</button>
-      </div>
-      <div class="hw2-filters">
-        <input type="search" data-hw2-q placeholder="Search by title" value="${esc(state.q)}" />
-        <label class="hw2-stlab">Status:
-          <select data-hw2-st>
-            <option value="all"${status==="all"?" selected":""}>All</option>
-            <option value="todo"${status==="todo"?" selected":""}>To do</option>
-            <option value="submitted"${status==="submitted"?" selected":""}>Submitted</option>
-            <option value="graded"${status==="graded"?" selected":""}>Graded</option>
-            <option value="overdue"${status==="overdue"?" selected":""}>Overdue</option>
-          </select>
-        </label>
-      </div>
-      <div data-hw2-list>${list.length ? list.map((c) => sectionHtml(c, assigns, subs, q, status)).join("") : emptyTab}</div>
     </div>`;
-
+    const qi = host.querySelector("[data-shw-q]");
+    if (qi) {
+      qi.addEventListener("input", () => { state.q = qi.value; renderHomeworkV2(opts); });
+      if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
+    }
     host.onclick = (e) => {
-      const t = e.target?.closest?.("[data-hw2-tab],[data-hw2-stchip],[data-hw2-tog],[data-hw2-open]");
+      const t = e.target?.closest?.("[data-shw-tab],[data-shw-clear],[data-hw2-open]");
       if (!t) return;
-      if (t.hasAttribute("data-hw2-tab")) {
-        state.tab = t.getAttribute("data-hw2-tab") === "completed" ? "completed" : "active";
-        renderHomeworkV2(opts);
-        return;
-      }
-      if (t.hasAttribute("data-hw2-stchip")) {
-        const v = t.getAttribute("data-hw2-stchip") || "all";
-        state.status = state.status === v ? "all" : v;
-        renderHomeworkV2(opts);
-        return;
-      }
-      if (t.hasAttribute("data-hw2-tog")) {
-        const id = t.getAttribute("data-hw2-tog");
-        const cur = state.open[id] !== undefined ? !!state.open[id] : courseGroup(courses.find((c) => c.id === id)) === "active";
-        state.open[id] = !cur;
-        renderHomeworkV2(opts);
-        return;
-      }
+      if (t.hasAttribute("data-shw-tab")) { state.tab = t.getAttribute("data-shw-tab"); renderHomeworkV2(opts); return; }
+      if (t.hasAttribute("data-shw-clear")) { state.q = ""; state.course = "all"; renderHomeworkV2(opts); return; }
       const id = t.getAttribute("data-hw2-open");
       if (id) opts.onOpen?.(id);
     };
-    host.oninput = (e) => {
-      const qel = e.target?.closest?.("[data-hw2-q]");
-      if (!qel) return;
-      state.q = qel.value || "";
-      const listEl = e.target?.closest?.(".hw2-wrap")?.lastElementChild;
-      if (listEl && listEl.hasAttribute("data-hw2-list")) {
-        const qq = String(state.q || "").toLowerCase();
-        const st = state.status || "all";
-        const tabNow = state.tab === "completed" ? "completed" : "active";
-        const rows = courses.filter((c) => courseGroup(c) === tabNow).sort((a, b) => {
-          const an = (assigns || []).filter((x) => (x?.courseId ?? "") === (a?.id ?? "")).length;
-          const bn = (assigns || []).filter((x) => (x?.courseId ?? "") === (b?.id ?? "")).length;
-          return (bn > 0) - (an > 0);
-        });
-        const emptyNow = tabNow === "active"
-          ? `<div class="hw2-empty"><div class="ico">📡</div><p>No active courses<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Homework appears here once you are enrolled in a course.</span></p></div>`
-          : `<div class="hw2-empty"><div class="ico">🎓</div><p>No completed courses</p></div>`;
-        listEl.innerHTML = rows.length ? rows.map((c) => sectionHtml(c, assigns, subs, qq, st)).join("") : emptyNow;
-      }
-    };
+    host.oninput = null;
     host.onchange = (e) => {
-      const qel = e.target?.closest?.("[data-hw2-q]");
-      const sel = e.target?.closest?.("[data-hw2-st]");
-      if (qel) state.q = qel.value || "";
-      if (sel) state.status = sel.value || "all";
-      if (qel || sel) renderHomeworkV2(opts);
+      const c = e.target?.closest?.("[data-shw-course]");
+      const so = e.target?.closest?.("[data-shw-sort]");
+      if (c) { state.course = c.value || "all"; renderHomeworkV2(opts); }
+      if (so) { state.sort = so.value || "due"; renderHomeworkV2(opts); }
     };
     opts.onReady?.();
     return true;
   } catch (e) {
-    const code = (e?.code || "error") + ": " + (e?.message || e);
-    host.innerHTML = `<div class="hw2-fail"><p>Could not load homework (${esc(code)})</p><button class="btn btn-sm" type="button" data-classic>Use classic view</button></div>`;
-    host.onclick = (ev) => { if (ev.target?.closest?.("[data-classic]")) opts.onClassic?.(); };
+    try { console.warn("[ghz-homework]", e?.code || e?.message || e); } catch (_) {}
+    host.innerHTML = `<div class="hw2-fail"><p>Homework could not load. Please refresh the page.</p><button class="btn btn-sm" type="button" data-classic>Try again</button></div>`;
+    host.onclick = (ev) => { if (ev.target?.closest?.("[data-classic]")) renderHomeworkV2(opts); };
     return false;
   }
 }

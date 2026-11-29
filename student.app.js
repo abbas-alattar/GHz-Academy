@@ -42,7 +42,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r2")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
     const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r2")).openCheckout(a);
-    const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r2")).renderHomeworkV2(a);
+    const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r3")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
     const renderHomeworkSubmitV2 = async (a) => (await L("./HomeworkSubmitV2.js?v=stu11-r2")).renderHomeworkSubmitV2(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11","QuizzesV2.js?v=stu11","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r3","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11","QuizzesV2.js?v=stu11","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -195,7 +195,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const paintSkel = (name) => {
       if (name === "homeworkv2") {
         const h = document.getElementById("hwV2Root");
-        if (h && !h.querySelector(".hw2-wrap, .hw2-skel")) h.innerHTML = `<h2>Homework</h2><div class="hw2-skel"></div><div class="hw2-skel"></div>`;
+        if (h && !h.querySelector(".hw2-wrap, .hw2-skel")) h.innerHTML = "";
         try { void renderHomeworkV2({ host: h, loading: true }); } catch (_) {}
       }
       if (name === "attendancev2") {
