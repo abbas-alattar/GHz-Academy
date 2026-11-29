@@ -46,12 +46,12 @@ function sectionsFor(role) {
     { t: "My courses", h: "./student.html#courses" },
     { t: "My registrations", h: "./student.html#regs" },
     { t: "Homework", h: "./student.html#homework" },
-    { t: "Quizzes", h: "./student-quizzes.html" },
-    { t: "Grades", h: "./student-grades.html" },
+    { t: "Quizzes", h: "./student.html#quizzes" },
+    { t: "Grades", h: "./student.html#grades" },
     { t: "Schedule", h: "./student.html#schedule" },
     { t: "Attendance", h: "./student.html#attendance" },
-    { t: "Announcements", h: "./student-announcements.html" },
-    { t: "Certificates", h: "./student-certificates.html" },
+    { t: "Announcements", h: "./student.html#announcements" },
+    { t: "Certificates", h: "./student.html#certificates" },
     { t: "Profile", h: "./student.html#profile" }
   ];
 }
@@ -66,6 +66,8 @@ function goHit(h) {
     location.hash = s;
     return;
   }
+  const m = s.match(/^\.\/([^#]+)(#.*)$/);
+  if (m && location.pathname.endsWith("/" + m[1])) { location.hash = m[2]; return; }
   location.href = s;
 }
 
@@ -89,8 +91,8 @@ function collect(role, q) {
   const courses = d.courses ? Object.values(d.courses) : (d.courseList || []);
   courses.forEach((c) => push("Courses", c.title || c.name, role === "student" ? "./student.html#courses" : (role === "trainer" ? "./trainer.html#courses" : "./admin.html#courses")));
   (d.assignments || []).forEach((a) => push("Homework", a.title, role === "student" ? "./student.html#homework" : "./trainer.html#homework"));
-  (d.quizzes || []).forEach((qz) => push("Quizzes", qz.title, role === "student" ? "./student-quizzes.html" : (role === "trainer" ? "#quizzes" : "./admin.html#grades")));
-  (d.announcements || []).forEach((a) => push("Announcements", a.title, role === "student" ? "./student-announcements.html" : (role === "trainer" ? "#announcements" : "./admin.html#announcements")));
+  (d.quizzes || []).forEach((qz) => push("Quizzes", qz.title, role === "student" ? "./student.html#quizzes" : (role === "trainer" ? "#quizzes" : "./admin.html#grades")));
+  (d.announcements || []).forEach((a) => push("Announcements", a.title, role === "student" ? "./student.html#announcements" : (role === "trainer" ? "#announcements" : "./admin.html#announcements")));
   (d.students || []).forEach((s) => push("Students", s.name || s.email, "./admin.html#students"));
   (d.trainers || []).forEach((s) => push("Trainers", s.name || s.email, "./admin.html#trainers"));
   const seen = new Set();
@@ -102,7 +104,39 @@ function collect(role, q) {
   }).slice(0, 8);
 }
 
-function paintHits(box, hits, idx) {
+const SS_ICO = {
+  Sections: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  Courses: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/>',
+  Homework: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 18h5"/>',
+  Quizzes: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>',
+  Announcements: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>'
+};
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function paintStudentHits(box, hits, idx, q) {
+  const n = String(q || "").trim();
+  const mark = (t) => {
+    const s = String(t || ""); const i = s.toLowerCase().indexOf(n.toLowerCase());
+    if (!n || i < 0) return esc(s);
+    return esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + n.length)) + "</mark>" + esc(s.slice(i + n.length));
+  };
+  if (!hits.length) {
+    box.innerHTML = '<div class="ss-none"><b>No results for \u201c' + esc(n) + '\u201d</b><span>Try a course name, homework title or section</span></div>';
+    return;
+  }
+  let html = "", last = "";
+  hits.forEach((h, i) => {
+    if (h.group !== last) { html += '<div class="ghz-sg">' + esc(h.group) + "</div>"; last = h.group; }
+    const ico = SS_ICO[h.group] || SS_ICO.Sections;
+    html += '<button type="button" class="ghz-si ss-' + h.group.toLowerCase() + (i === idx ? " on" : "") + '" data-i="' + i + '">'
+      + '<span class="ss-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ico + "</svg></span>"
+      + '<span class="ss-t">' + mark(h.t) + "</span><span class=\"ss-go\">\u21b5</span></button>";
+  });
+  html += '<div class="ss-foot"><span><kbd>\u2191</kbd><kbd>\u2193</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>';
+  box.innerHTML = html;
+}
+
+function paintHits(box, hits, idx, role, q) {
+  if (role === "student") return paintStudentHits(box, hits, idx, q);
   if (!hits.length) {
     box.innerHTML = '<p class="ghz-snone">No results</p>';
     return;
@@ -243,6 +277,41 @@ function ensureContentScroller() {
   }
 }
 
+function ensureStudentSearchCss() {
+  if (document.getElementById("ss-css")) return;
+  const st = document.createElement("style");
+  st.id = "ss-css";
+  st.textContent = `
+  .ghz-search.ss-modern { width:min(440px, 40vw); }
+  .ghz-search.ss-modern .ss-mag { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:#64748B; pointer-events:none; transition:color .15s; }
+  .ghz-search.ss-modern input[type="text"] { height:42px; padding:0 70px 0 42px; background:#F1F5F9; border:1px solid transparent; border-radius:999px; transition:background .15s, border-color .15s, box-shadow .15s; }
+  .ghz-search.ss-modern input[type="text"]:hover { background:#E9EEF5; }
+  .ghz-search.ss-modern input[type="text"]:focus { background:#fff; border-color:#2563EB; box-shadow:0 0 0 4px rgba(37,99,235,.15); }
+  .ghz-search.ss-modern:focus-within .ss-mag { color:#2563EB; }
+  .ghz-search.ss-modern > kbd { right:12px; background:#fff; border-color:#E2E8F0; border-radius:999px; padding:2px 8px; font-family:inherit; font-weight:600; }
+  .ghz-search.ss-modern:focus-within > kbd { opacity:0; }
+  .ghz-search.ss-modern .ghz-search-drop { top:50px; border-radius:16px; padding:6px; box-shadow:0 18px 40px rgba(15,39,71,.16); border-color:#E2E8F0; max-height:420px; }
+  .ss-modern .ghz-sg { padding:10px 10px 4px; font-size:11px; letter-spacing:.06em; color:#94A3B8; }
+  .ss-modern .ghz-si { gap:12px; padding:8px 10px; border-radius:10px; font-size:14px; }
+  .ss-modern .ghz-si.on, .ss-modern .ghz-si:hover { background:#EFF6FF; }
+  .ss-modern .ss-ico { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 30px; background:#EEF2FF; color:#4F46E5; }
+  .ss-modern .ss-ico svg { width:16px; height:16px; }
+  .ss-modern .ss-courses .ss-ico { background:#E0F2FE; color:#0284C7; }
+  .ss-modern .ss-homework .ss-ico { background:#FEF3C7; color:#D97706; }
+  .ss-modern .ss-quizzes .ss-ico { background:#F3E8FF; color:#9333EA; }
+  .ss-modern .ss-announcements .ss-ico { background:#DCFCE7; color:#16A34A; }
+  .ss-modern .ss-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#0F2747; }
+  .ss-modern .ss-t mark { background:#FEF08A; color:inherit; border-radius:3px; padding:0 1px; }
+  .ss-modern .ss-go { color:#94A3B8; font-size:13px; opacity:0; }
+  .ss-modern .ghz-si.on .ss-go, .ss-modern .ghz-si:hover .ss-go { opacity:1; }
+  .ss-modern .ss-foot { display:flex; gap:14px; margin-top:6px; padding:8px 10px 4px; border-top:1px solid #F1F5F9; font-size:12px; color:#94A3B8; }
+  .ss-modern .ss-foot kbd { position:static; transform:none; display:inline-block; margin-right:3px; padding:0 5px; font-size:11px; border:1px solid #E2E8F0; border-radius:5px; background:#F8FAFC; color:#64748B; opacity:1; }
+  .ss-modern .ss-none { padding:18px 12px; text-align:center; display:grid; gap:4px; }
+  .ss-modern .ss-none b { color:#0F2747; font-size:14px; } .ss-modern .ss-none span { color:#64748B; font-size:13px; }
+  `;
+  document.head.appendChild(st);
+}
+
 export function bootPortalShell() {
   ensureSideBrandRow();
   ensureContentScroller();
@@ -270,6 +339,7 @@ export function bootPortalShell() {
     top.insertBefore(mb, top.firstChild);
   }
   const actions = document.querySelector(".top-actions");
+  if (role === "student") ensureStudentSearchCss();
   const searchPh = () => {
     if (role === "admin") return "Search students, courses, registrations\u2026";
     if (role === "trainer") return "Search courses, students, homework\u2026";
@@ -289,7 +359,8 @@ export function bootPortalShell() {
   if (!actions) return;
   const wrap = document.createElement("div");
   wrap.className = "ghz-search";
-  wrap.innerHTML = `<label class="sr-only" for="ghzSearch" style="position:absolute;left:-9999px">Search</label>
+  if (role === "student") wrap.classList.add("ss-modern");
+  wrap.innerHTML = `${role === "student" ? '<svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' : ""}<label class="sr-only" for="ghzSearch" style="position:absolute;left:-9999px">Search</label>
     <input id="ghzSearch" type="text" placeholder="Search courses, homework, grades\u2026" autocomplete="off" />
     <kbd>Ctrl K</kbd>
     <div class="ghz-search-drop" hidden></div>`;
@@ -307,7 +378,7 @@ export function bootPortalShell() {
     hits = collect(role, input.value);
     idx = 0;
     drop.hidden = false;
-    paintHits(drop, hits, idx);
+    paintHits(drop, hits, idx, role, input.value);
   };
   input.addEventListener("input", () => {
     if (String(input.value).trim().length < 1) { close(); return; }
@@ -315,8 +386,8 @@ export function bootPortalShell() {
   });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { input.value = ""; close(); e.preventDefault(); return; }
-    if (e.key === "ArrowDown") { idx = Math.min(hits.length - 1, idx + 1); paintHits(drop, hits, idx); e.preventDefault(); }
-    if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); paintHits(drop, hits, idx); e.preventDefault(); }
+    if (e.key === "ArrowDown") { idx = Math.min(hits.length - 1, idx + 1); paintHits(drop, hits, idx, role, input.value); e.preventDefault(); }
+    if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); paintHits(drop, hits, idx, role, input.value); e.preventDefault(); }
     if (e.key === "Enter" && hits[idx]) { goHit(hits[idx].h); }
   });
   drop.addEventListener("mousedown", (e) => {
