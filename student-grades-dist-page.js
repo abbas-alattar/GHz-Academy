@@ -9,7 +9,7 @@ import { bootPageMotion } from "./PageTransition.js";
 try { bootPageMotion(document.body); } catch (_) {}
 
 bootStudentNav("grades");
-import("./StudentTheme.js?v=stu11-r2").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
+import("./StudentTheme.js?v=stu11-r3").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
 const root = document.getElementById("root");
 const v2Host = document.getElementById("gradesV2Root");
 const gradeTimer = setTimeout(() => {

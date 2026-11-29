@@ -179,7 +179,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       const pt = document.getElementById("pageTitle"); if (pt) pt.textContent = titles0[raw0] || "Student";
       document.querySelectorAll(".side a").forEach((a) => a.classList.toggle("on", (a.dataset.view||"").replace(/v2$/,"") === raw0));
     } catch (_) {}
-    import("./StudentTheme.js?v=stu11-r2").then((m) => { try { m.bootStudentTheme(); } catch (err) { window.__ghzBootErr = fmtErr(err); } }).catch((err) => { window.__ghzBootErr = fmtErr(err); });
+    import("./StudentTheme.js?v=stu11-r3").then((m) => { try { m.bootStudentTheme(); } catch (err) { window.__ghzBootErr = fmtErr(err); } }).catch((err) => { window.__ghzBootErr = fmtErr(err); });
     const bootDash = () => import("./DashboardV3.js?v=stu11-r4").then((m) => {
       const host = document.getElementById("studentDashRoot");
       try {

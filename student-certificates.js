@@ -6,7 +6,7 @@ import { collection, query, where, getDocs, getDoc, doc } from "https://www.gsta
 import { renderCertificatesV2 } from "./CertificatesV2.js";
 
 bootStudentNav("certificates");
-import("./StudentTheme.js?v=stu11-r2").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
+import("./StudentTheme.js?v=stu11-r3").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
 const root = document.getElementById("root");
 const v2 = document.getElementById("certV2Root");
 const fail = (step, e) => {
