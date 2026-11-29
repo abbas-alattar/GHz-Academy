@@ -15,7 +15,8 @@ export function formatGrade(value) {
   if (value == null || value === "" || typeof value === "undefined") return "—";
   const n = Number(value);
   if (!Number.isFinite(n) || Number.isNaN(n)) return "—";
-  return round1(n).toFixed(1);
+  const r = round1(n);
+  return Number.isInteger(r) ? String(r) : r.toFixed(1); // 87 or 87.5 (never 87.0)
 }
 export const fmt1 = formatGrade;
 export function roundGradeInput(raw) {
