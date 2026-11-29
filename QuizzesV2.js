@@ -1,6 +1,6 @@
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
-const state = { tab: "active", q: "", status: "all", open: {} };
+const state = { page: "inprog", q: "", open: {} };
 
 function courseGroup(c) {
   const s = String(c?.status ?? "");
@@ -42,16 +42,6 @@ function fmtOpen(ms) {
   } catch { return ""; }
 }
 
-function dueLabel(q) {
-  const d = String(q?.dueDate ?? "").trim();
-  if (!d) return "Due —";
-  try {
-    const dt = new Date(d.length <= 10 ? d + "T12:00:00" : d);
-    if (Number.isNaN(dt.getTime())) return "Due " + d;
-    return "Due " + dt.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  } catch { return "Due " + d; }
-}
-
 function attFor(q, attempts) {
   const list = Array.isArray(attempts) ? attempts : [];
   return list.find((a) => (a?.quizId ?? "") === (q?.id ?? "")) || null;
@@ -72,217 +62,187 @@ function itemKind(q, att) {
   return "take";
 }
 
-function kindLabel(k) {
-  if (k === "graded") return "Graded";
-  if (k === "partial") return "In review";
-  if (k === "submitted") return "In review";
-  if (k === "missed") return "Missed";
-  if (k === "soon") return "Due soon";
-  return "Not started";
-}
 
-function filterKind(k, status) {
-  if (status === "all") return true;
-  if (status === "take") return k === "take" || k === "soon";
-  if (status === "review") return k === "submitted" || k === "partial";
-  if (status === "graded") return k === "graded";
-  if (status === "missed") return k === "missed";
-  return true;
-}
 
-function chipCounts(quizzes, attempts, courses) {
-  const activeIds = new Set((courses || []).filter((c) => courseGroup(c) === "active").map((c) => c.id));
-  let take = 0, review = 0, graded = 0, missed = 0;
-  for (const q of quizzes || []) {
-    if (!activeIds.has(q?.courseId)) continue;
-    const k = itemKind(q, attFor(q, attempts));
-    if (k === "graded") graded++;
-    else if (k === "submitted" || k === "partial") review++;
-    else if (k === "missed") missed++;
-    else take++;
-  }
-  return { take, review, graded, missed };
-}
 
-function scoreBlock(att) {
-  if (String(att?.status ?? "") !== "graded") return "";
-  const e = Number(att?.score);
-  const m = Number(att?.maxScore);
-  if (!Number.isFinite(e) || !Number.isFinite(m) || m <= 0) return "";
-  const pct = Math.round((e / m) * 100);
-  return `<div class="qz2-g"><p>${e} / ${m}</p><div class="qz2-bar"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div><p style="font-weight:500;color:#64748b">${pct}%</p></div>`;
-}
 
-function cardHtml(q, att, readonly) {
+
+
+
+// ---- Per-course layout (same look as Homework: StudentHomework.css "shw" classes) ----
+const COLORS = ["#2563EB", "#7C3AED", "#0891B2", "#DB2777", "#0D9488", "#D97706", "#4F46E5"];
+function ensureCss() {
+  if (document.getElementById("shw-css")) return;
+  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r3"; document.head.appendChild(l);
+}
+function usWhen(ms, withTime) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const day = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return withTime ? day + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : day;
+}
+function dayDiff(ms) { const t = new Date(); t.setHours(0, 0, 0, 0); const d = new Date(ms); d.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); }
+function relIn(ms) { const n = dayDiff(ms); return n <= 0 ? "closes today" : n === 1 ? "closes tomorrow" : "in " + n + " days"; }
+function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+function scoreOf(att) {
+  if (String(att?.status ?? "") !== "graded") return null;
+  const e = Number(att?.score), m = Number(att?.maxScore);
+  if (!Number.isFinite(e) || !Number.isFinite(m) || m <= 0) return null;
+  return { e, m, pct: Math.round((e / m) * 100) };
+}
+function rowHtml(q, att, readonly) {
   const k = itemKind(q, att);
-  const cal = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-  const clk = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6l4 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-  const lim = Number(q?.timeLimitMinutes);
-  const time = Number.isFinite(lim) && lim > 0 ? `<span>${clk} ${lim} min</span>` : "";
-  let btn = "";
-  if (readonly || k === "graded" || k === "submitted" || k === "partial") {
-    if (att) btn = `<button class="btn btn-sm" type="button" data-qz2-view="${esc(q?.id ?? "")}">View result</button>`;
-  } else if (!readonly && (k === "take" || k === "soon")) {
-    const pub = String(q?.status || "") === "Published";
-    const win = windowState(q);
-    const can = pub && win === "open";
-    btn = can
-      ? `<button class="btn btn-sm" type="button" data-qz2-start="${esc(q?.id ?? "")}">Start</button>`
-      : `<button class="btn btn-sm" type="button" disabled title="${win === "scheduled" ? "Opens later" : "This quiz is not available"}">Start</button>`;
-  }
   const win = windowState(q);
-  const when = win === "scheduled" && startMs(q) ? "Opens " + fmtOpen(startMs(q)) : (win === "closed" ? "Closed" : dueLabel(q));
-  const cls = win === "closed" || k === "missed" ? "miss" : k === "soon" || win === "scheduled" ? "soon" : k === "submitted" ? "sub" : k === "partial" ? "part" : k === "graded" ? "grad" : "take";
-  const stLab = win === "scheduled" ? "Opens " + fmtOpen(startMs(q)) : (win === "closed" && !att ? "Closed" : kindLabel(k));
-  return `<article class="qz2-card">
-    <div style="flex:1;min-width:0">
-      <h4>${esc(q?.title || "Quiz")}</h4>
-      <p class="qz2-meta"><span>${cal} ${esc(when)}</span>${time}</p>
-      <span class="qz2-st ${cls}">${esc(stLab)}</span>
-    </div>
-    ${scoreBlock(att)}
-    ${btn}
-  </article>`;
-}
-
-function sectionHtml(c, quizzes, attempts, q, status) {
-  const cid = c?.id ?? "";
-  const list = (quizzes || []).filter((x) => (x?.courseId ?? "") === cid).sort((a, b) => dueMs(a) - dueMs(b));
-  const shown = list.filter((x) => {
-    const k = itemKind(x, attFor(x, attempts));
-    const title = String(x?.title ?? "").toLowerCase();
-    if (q && !title.includes(q)) return false;
-    return filterKind(k, status);
-  });
-  const doneN = list.filter((x) => {
-    const k = itemKind(x, attFor(x, attempts));
-    return k === "graded" || k === "submitted" || k === "partial";
-  }).length;
-  const group = courseGroup(c);
-  const open = state.open[cid] !== undefined ? !!state.open[cid] : group === "active";
-  const readonly = group === "completed";
-  const body = shown.length
-    ? shown.map((x) => cardHtml(x, attFor(x, attempts), readonly)).join("")
-    : `<p class="qz2-none">No quizzes yet<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Quizzes appear here when your trainer publishes them.</span></p>`;
-  const w = list.length ? Math.round((doneN / list.length) * 100) : 0;
-  return `<section class="qz2-sec">
-    <button type="button" class="qz2-sec-h" data-qz2-tog="${esc(cid)}">
-      <strong>${esc(c?.title || "Course")}</strong>
-      <span class="qz2-cbadge ${group==="completed"?"done":"act"}">${group==="completed"?"Completed":"Active"}</span>
-      <div class="qz2-prog"><p>${doneN} of ${list.length} completed</p><div class="qz2-bar"><i style="width:${w}%"></i></div></div>
-    </button>
-    <div class="qz2-body" ${open ? "" : "hidden"}>${body}</div>
-  </section>`;
-}
-
-function sortCourses(courses, quizzes) {
-  return [...courses].sort((a, b) => {
-    const an = (quizzes || []).filter((x) => (x?.courseId ?? "") === (a?.id ?? "")).length;
-    const bn = (quizzes || []).filter((x) => (x?.courseId ?? "") === (b?.id ?? "")).length;
-    return (bn > 0) - (an > 0);
-  });
+  const lim = Number(q?.timeLimitMinutes);
+  const nq = Array.isArray(q?.questions) ? q.questions.length : Number(q?.questionCount) || 0;
+  const meta = [];
+  if (att && tsMs(att.submittedAt || att.createdAt)) meta.push("Taken " + usWhen(tsMs(att.submittedAt || att.createdAt)));
+  else { if (Number.isFinite(lim) && lim > 0) meta.push("⏱ " + lim + " min"); if (nq) meta.push(plural(nq, "question")); }
+  const icon = k === "graded" ? "🎉" : (k === "submitted" || k === "partial") ? "📤" : k === "missed" ? "⛔" : win === "scheduled" ? "🗓️" : "❓";
+  const icBg = k === "graded" ? "#ECFDF5" : (k === "submitted" || k === "partial") ? "#F5F3FF" : k === "missed" ? "#FEF2F2" : "#F5F3FF";
+  const e = dueMs(q);
+  let due = `<span class="shw-mut">No deadline</span>`;
+  if (win === "scheduled" && startMs(q)) due = `Opens ${esc(usWhen(startMs(q), true))}<span class="shw-rel">not open yet</span>`;
+  else if (e) {
+    const rel = att ? "taken" : (k === "missed" ? "closed" : relIn(e));
+    const cls = att ? "" : (k === "missed" ? "late" : dayDiff(e) <= 3 ? "soon" : "");
+    due = `${esc(usWhen(e, true))}<span class="shw-rel ${cls}">${esc(rel)}</span>`;
+  }
+  const st = k === "graded" ? ["Graded", "gr"] : (k === "submitted" || k === "partial") ? ["In review", "sub"] : k === "missed" ? ["Missed", "over"] : win === "scheduled" ? ["Opens later", "soon"] : k === "soon" ? ["Due soon", "soon"] : ["To take", "todo"];
+  const sc = scoreOf(att);
+  const score = sc ? `<b>${sc.e}</b> <small>/ ${sc.m}</small><span class="shw-mb"><i style="width:${Math.max(0, Math.min(100, sc.pct))}%;background:${sc.pct >= 70 ? "#22C55E" : sc.pct >= 50 ? "#F59E0B" : "#EF4444"}"></i></span>` : `<span class="shw-dash">—</span>`;
+  let action = "";
+  if (att) action = `<button type="button" class="shw-ab sec" data-qz2-view="${esc(q.id)}">View result</button>`;
+  else if (!readonly && (k === "take" || k === "soon")) {
+    const can = String(q?.status || "") === "Published" && win === "open";
+    action = can ? `<button type="button" class="shw-ab pri" data-qz2-start="${esc(q.id)}">Start quiz</button>`
+      : `<button type="button" class="shw-ab sec" disabled title="${win === "scheduled" ? "Opens later" : "Not available"}">${win === "scheduled" ? "Opens later" : "Not available"}</button>`;
+  } else action = `<span class="shw-dash">—</span>`;
+  return `<tr>
+    <td class="c-as"><div class="shw-as"><span class="shw-ic" style="background:${icBg}">${icon}</span><div><b>${esc(q?.title || "Quiz")}</b>${meta.length ? `<small>${esc(meta.join(" · "))}</small>` : ""}</div></div></td>
+    <td class="c-due">${due}</td>
+    <td class="c-st"><span class="shw-pl ${st[1]}">${st[0]}</span></td>
+    <td class="c-sc${sc ? "" : " empty"}">${score}</td>
+    <td class="c-act">${action}</td>
+  </tr>`;
 }
 
 export function renderQuizzesV2(opts) {
   const host = opts?.host;
   if (!host) return false;
   try {
+    ensureCss();
     if (opts.loading) {
-      host.innerHTML = `<div class="qz2-wrap"><div class="qz2-skel"></div><div class="qz2-skel"></div></div>`;
+      host.innerHTML = `<div class="qz2-wrap shw"><div class="shw-head"><div><h2>Quizzes</h2><p>Your quizzes, organised by course.</p></div></div><div class="shw-cc"><div class="shw-sk"></div><div class="shw-sk"></div></div></div>`;
       return true;
     }
     const courses = asArray(opts.courses);
-    const quizzes = asArray(opts.quizzes);
+    const quizzes = asArray(opts.quizzes).filter((x) => String(x?.status || "Published") !== "Draft" && courses.some((c) => c.id === x.courseId));
     const attempts = asArray(opts.attempts);
-    const q = String(state.q || "").toLowerCase();
-    const status = state.status || "all";
-    const tab = state.tab === "completed" ? "completed" : "active";
-    const chips = chipCounts(quizzes, attempts, courses);
-    const list = sortCourses(courses.filter((c) => courseGroup(c) === tab), quizzes);
-    const nAct = courses.filter((c) => courseGroup(c) === "active").length;
-    const nDone = courses.filter((c) => courseGroup(c) === "completed").length;
-    const emptyTab = tab === "active"
-      ? `<div class="qz2-empty"><div>📡</div><p>No active courses</p></div>`
-      : `<div class="qz2-empty"><div>🎓</div><p>No completed courses</p></div>`;
-
-    host.innerHTML = `<div class="qz2-wrap${opts.stale ? " is-stale" : ""}">
-      ${opts.stale ? `<p class="qz2-sub" style="opacity:.7">Updating quizzes…</p>` : ""}
-      <div class="qz2-head">
-        <h2>Quizzes</h2>
-        <p class="qz2-sub">Your quizzes, grouped by course</p>
-      </div>
-      <div class="qz2-sum">
-        <div class="qz2-stat take"><span class="ico">▶</span><div><div class="n">${chips.take}</div><div class="l">To take</div></div></div>
-        <div class="qz2-stat rev"><span class="ico">…</span><div><div class="n">${chips.review}</div><div class="l">In review</div></div></div>
-        <div class="qz2-stat grad"><span class="ico">✓</span><div><div class="n">${chips.graded}</div><div class="l">Graded</div></div></div>
-        <div class="qz2-stat miss"><span class="ico">!</span><div><div class="n">${chips.missed}</div><div class="l">Missed</div></div></div>
-      </div>
-      <div class="qz2-tabs">
-        <button type="button" class="${tab==="active"?"on":""}" data-qz2-tab="active">Active courses (${nAct})</button>
-        <button type="button" class="${tab==="completed"?"on":""}" data-qz2-tab="completed">Completed courses (${nDone})</button>
-      </div>
-      <div class="qz2-filters">
-        <input type="search" data-qz2-q placeholder="Search by title" value="${esc(state.q)}" />
-        <label class="qz2-stlab">Status:
-          <select data-qz2-st>
-            <option value="all"${status==="all"?" selected":""}>All</option>
-            <option value="take"${status==="take"?" selected":""}>To take</option>
-            <option value="review"${status==="review"?" selected":""}>In review</option>
-            <option value="graded"${status==="graded"?" selected":""}>Graded</option>
-            <option value="missed"${status==="missed"?" selected":""}>Missed</option>
-          </select>
-        </label>
-      </div>
-      <div data-qz2-list>${list.length ? list.map((c) => sectionHtml(c, quizzes, attempts, q, status)).join("") : emptyTab}</div>
-    </div>`;
-
-    host.onclick = (e) => {
-      const t = e.target?.closest?.("[data-qz2-tab],[data-qz2-tog],[data-qz2-start],[data-qz2-view]");
-      if (!t) return;
-      if (t.hasAttribute("data-qz2-tab")) {
-        state.tab = t.getAttribute("data-qz2-tab") === "completed" ? "completed" : "active";
-        renderQuizzesV2(opts);
-        return;
+    const byId = {}; courses.forEach((c, i) => { byId[c.id] = { c, color: COLORS[i % COLORS.length] }; });
+    const isActive = (x) => courseGroup(byId[x.courseId]?.c) === "active";
+    const kindOf = (x) => itemKind(x, attFor(x, attempts));
+    const act = quizzes.filter(isActive);
+    const toTake = act.filter((x) => ["take", "soon"].includes(kindOf(x))).length;
+    const missedN = act.filter((x) => kindOf(x) === "missed").length;
+    const reviewN = act.filter((x) => ["submitted", "partial"].includes(kindOf(x))).length;
+    const ps = act.map((x) => scoreOf(attFor(x, attempts))).filter(Boolean).map((x) => x.pct);
+    const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
+    const page = state.page === "done" ? "done" : "inprog";
+    const qq = String(state.q || "").trim().toLowerCase();
+    const rank = { take: 1, soon: 0, missed: 3, submitted: 2, partial: 2, graded: 4 };
+    const activeCourses = courses.filter((c) => courseGroup(c) === "active");
+    const doneCourses = courses.filter((c) => courseGroup(c) === "completed");
+    const initials = (t) => {
+      const w = String(t || "").replace(/[:,·\-–]/g, " ").trim().split(/\s+/).filter((x) => x && !/^(for|of|and|to|in|the|on|with|from|&)$/i.test(x));
+      if (!w.length) return "C";
+      if (/\d/.test(w[0]) && w[0].length <= 3) return w[0].toUpperCase();
+      return w.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+    };
+    const cardHtml = (c) => {
+      const meta = byId[c.id];
+      const all = quizzes.filter((x) => x.courseId === c.id);
+      const list = all.filter((x) => !qq || String(x.title || "").toLowerCase().includes(qq) || String(c.title || "").toLowerCase().includes(qq))
+        .sort((x, y) => page === "done" ? dueMs(x) - dueMs(y) : (rank[kindOf(x)] - rank[kindOf(y)] || (dueMs(x) || Infinity) - (dueMs(y) || Infinity)));
+      if (qq && !list.length) return "";
+      const taken = all.filter((x) => attFor(x, attempts)).length;
+      const open = state.open[c.id] !== undefined ? !!state.open[c.id] : (page === "inprog" || !!qq);
+      const trainers = Array.isArray(c.trainerNames) && c.trainerNames.length ? c.trainerNames.join(", ") : (c.trainerName || "");
+      let right = "", sub = "";
+      if (page === "done") {
+        const cps = all.map((x) => scoreOf(attFor(x, attempts))).filter(Boolean).map((x) => x.pct);
+        const av = cps.length ? Math.round(cps.reduce((a, b) => a + b, 0) / cps.length) : null;
+        const missed = all.length - taken;
+        right = all.length ? `<span class="shw-avl">Quiz average</span><span class="shw-av ${av == null ? "" : av >= 70 ? "ok" : av >= 50 ? "mid" : "bad"}">${av == null ? "—" : av + "%"}</span>` : "";
+        sub = all.length ? `${taken} of ${all.length} taken${missed ? " · " + missed + " missed" : ""}` : "No quizzes in this course";
+      } else {
+        const tt = all.filter((x) => ["take", "soon"].includes(kindOf(x))).length;
+        const ms = all.filter((x) => kindOf(x) === "missed").length;
+        const w = all.length ? Math.round((taken / all.length) * 100) : 0;
+        right = all.length ? `<span class="shw-pg"><span class="shw-bar2"><i style="width:${w}%"></i></span>${taken} of ${all.length} taken</span>${tt ? `<span class="shw-tg todo">${tt} to take</span>` : ms ? `<span class="shw-tg over">${ms} missed</span>` : `<span class="shw-tg ok">All done ✓</span>`}` : "";
+        sub = trainers || (all.length ? plural(all.length, "quiz").replace("quizs", "quizzes") : "No quizzes yet");
       }
+      const body = !all.length
+        ? `<div class="shw-cempty">${page === "done" ? "This course had no quizzes." : "No quizzes yet. They appear here when your trainer publishes them."}</div>`
+        : `<table class="shw-table"><colgroup><col class="w1"><col class="w2"><col class="w3"><col class="w4"><col class="w5"></colgroup><thead><tr><th>Quiz</th><th>Closes</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${list.map((x) => rowHtml(x, attFor(x, attempts), page === "done")).join("")}</tbody></table>`;
+      return `<section class="shw-cc${open ? " is-open" : ""}">
+        <button type="button" class="shw-ch" data-qz2-tog="${esc(c.id)}" aria-expanded="${open}">
+          <span class="shw-cav" style="background:${meta?.color || COLORS[0]}">${esc(initials(c.title))}</span>
+          <span class="shw-ct"><b>${esc(c.title || "Course")}</b><small>${esc(sub)}</small></span>
+          <span class="shw-cr">${right}<span class="shw-chev" aria-hidden="true">${open ? "▾" : "▸"}</span></span>
+        </button>
+        ${open ? body : ""}
+      </section>`;
+    };
+    const cards = (page === "done" ? doneCourses : activeCourses).map(cardHtml).filter(Boolean);
+    const empty = qq
+      ? `<div class="shw-empty"><div>🔍</div><p>No quizzes match “${esc(state.q)}”</p><button type="button" class="shw-ab sec" data-qz2-clear>Clear search</button></div>`
+      : page === "done"
+        ? `<div class="shw-empty"><div>🎓</div><p>No completed courses yet</p><span>Quizzes from finished courses will appear here.</span></div>`
+        : `<div class="shw-empty"><div>📭</div><p>No courses in progress</p><span>Quizzes appear here once you are enrolled in a course.</span></div>`;
+    const hadFocus = document.activeElement?.matches?.("[data-qz2-q]");
+    host.innerHTML = `<div class="qz2-wrap shw${opts.stale ? " is-stale" : ""}">
+      <div class="shw-head"><div><h2>Quizzes</h2><p>${opts.stale ? "Updating quizzes…" : (page === "done" ? "Quizzes from your finished courses." : "Your quizzes, organised by course.")}</p></div>
+        <label class="shw-in shw-hs"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search quizzes…" aria-label="Search quizzes" data-qz2-q value="${esc(state.q || "")}" /></label></div>
+      <div class="shw-ptabs" role="tablist">
+        <button type="button" role="tab" class="shw-ptab${page === "inprog" ? " on" : ""}" data-qz2-page="inprog">📘 In-progress courses<b>${activeCourses.length}</b></button>
+        <button type="button" role="tab" class="shw-ptab${page === "done" ? " on" : ""}" data-qz2-page="done">🎓 Completed courses<b>${doneCourses.length}</b></button>
+      </div>
+      ${page === "inprog" ? `<div class="shw-sum">
+        <span class="shw-sm">❓ <b>${toTake}</b> to take</span>
+        <span class="shw-sm">⛔ <b class="${missedN ? "red" : ""}">${missedN}</b> missed</span>
+        <span class="shw-sm">📤 <b>${reviewN}</b> in review</span>
+        <span class="shw-sm">🏅 <b>${avg == null ? "—" : avg + "%"}</b> average</span>
+      </div>` : ""}
+      ${cards.length ? cards.join("") : empty}
+      <p class="shw-note">Times are Beirut time.</p>
+    </div>`;
+    const qi = host.querySelector("[data-qz2-q]");
+    if (qi) {
+      qi.addEventListener("input", () => { state.q = qi.value; renderQuizzesV2(opts); });
+      if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
+    }
+    host.onclick = (e) => {
+      const t = e.target?.closest?.("[data-qz2-page],[data-qz2-tog],[data-qz2-clear],[data-qz2-start],[data-qz2-view]");
+      if (!t) return;
+      if (t.hasAttribute("data-qz2-page")) { state.page = t.getAttribute("data-qz2-page"); renderQuizzesV2(opts); return; }
       if (t.hasAttribute("data-qz2-tog")) {
         const id = t.getAttribute("data-qz2-tog");
-        const cur = state.open[id] !== undefined ? !!state.open[id] : courseGroup(courses.find((c) => c.id === id)) === "active";
-        state.open[id] = !cur;
-        renderQuizzesV2(opts);
-        return;
+        const cur = state.open[id] !== undefined ? !!state.open[id] : (state.page !== "done" || !!String(state.q || "").trim());
+        state.open[id] = !cur; renderQuizzesV2(opts); return;
       }
+      if (t.hasAttribute("data-qz2-clear")) { state.q = ""; renderQuizzesV2(opts); return; }
       if (t.hasAttribute("data-qz2-start")) { opts.onStart?.(t.getAttribute("data-qz2-start")); return; }
       if (t.hasAttribute("data-qz2-view")) { opts.onView?.(t.getAttribute("data-qz2-view")); return; }
     };
-    host.oninput = (e) => {
-      const qel = e.target?.closest?.("[data-qz2-q]");
-      if (!qel) return;
-      state.q = qel.value || "";
-      const listEl = e.target?.closest?.(".qz2-wrap")?.lastElementChild;
-      if (listEl && listEl.hasAttribute("data-qz2-list")) {
-        const qq = String(state.q || "").toLowerCase();
-        const st = state.status || "all";
-        const tabNow = state.tab === "completed" ? "completed" : "active";
-        const rows = sortCourses(courses.filter((c) => courseGroup(c) === tabNow), quizzes);
-        const emptyNow = tabNow === "active"
-          ? `<div class="qz2-empty"><div>📡</div><p>No active courses</p></div>`
-          : `<div class="qz2-empty"><div>🎓</div><p>No completed courses</p></div>`;
-        listEl.innerHTML = rows.length ? rows.map((c) => sectionHtml(c, quizzes, attempts, qq, st)).join("") : emptyNow;
-      }
-    };
-    host.onchange = (e) => {
-      const sel = e.target?.closest?.("[data-qz2-st]");
-      const qel = e.target?.closest?.("[data-qz2-q]");
-      if (qel) state.q = qel.value || "";
-      if (sel) state.status = sel.value || "all";
-      if (qel || sel) renderQuizzesV2(opts);
-    };
+    host.oninput = null;
+    host.onchange = null;
     opts.onReady?.();
     return true;
   } catch (e) {
-    const code = (e?.code || "error") + ": " + (e?.message || e);
-    host.innerHTML = `<div class="qz2-fail"><p>Could not load quizzes (${esc(code)})</p><button class="btn btn-sm" type="button" data-classic>Use classic view</button></div>`;
-    host.onclick = (ev) => { if (ev.target?.closest?.("[data-classic]")) opts.onClassic?.(); };
+    try { console.warn("[ghz-quizzes]", e?.code || e?.message || e); } catch (_) {}
+    host.innerHTML = `<div class="qz2-fail"><p>Quizzes could not load. Please refresh the page.</p><button class="btn btn-sm" type="button" data-retry>Try again</button></div>`;
+    host.onclick = (ev) => { if (ev.target?.closest?.("[data-retry]")) renderQuizzesV2(opts); };
     return false;
   }
 }
