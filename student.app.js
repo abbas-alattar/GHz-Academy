@@ -879,6 +879,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           quizV2Ready = !!(await renderQuizzesV2({ host, courses, quizzes: store.quizzes || [], attempts: store.quizAttempts || [], stale: !ready, onView: (id) => { location.hash = "quiz/" + id; }, onStart: (id) => { location.hash = "quiz/" + id + "/take"; } }));
         });
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (/^(quizzes|quizv2)$/.test(h0)) window.__bootQuizzes?.(navTok);
+      }
       window.__bootGrades = async (tok) => {
         const host = document.getElementById("gradesV2Root");
         const student = { name: window.__ghzLiveName || "", email: user.email || "", studentId: "" };
@@ -991,6 +996,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           hwV2Ready = !!(await renderHomeworkV2({ host, courses, assigns: store.assignments || [], subs, stale: !ready, onOpen: (id) => { location.hash = "homework/" + id; } }));
         });
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (/^(homework|homeworkv2)$/.test(h0)) window.__bootHomework?.(navTok);
+      }
       window.__bootAttendance = async (tok) => {
         const host = document.getElementById("attV2Root");
         const paintAtt = (store) => {
@@ -1022,6 +1032,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           document.getElementById("attRetry2")?.addEventListener("click", () => window.__bootAttendance?.(navTok));
         }
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (/^(attendance|attendancev2)$/.test(h0)) window.__bootAttendance?.(navTok);
+      }
       window.__bootSchedule = async (tok) => {
         const host = document.getElementById("schedV2Root");
         if (!(host && host.querySelector(".ss2-ready"))) {
