@@ -55,7 +55,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r6")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
-    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r5")).renderStudentGradesV4(a);
+    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r6")).renderStudentGradesV4(a);
     const renderAnnouncementsV2 = async (a) => (await L("./AnnouncementsV2.js?v=stu11")).renderAnnouncementsV2(a);
     const renderStudentAnnouncementsV2 = async (h, a) => (await L("./StudentAnnouncementsV2.js?v=stu11-r3")).renderStudentAnnouncementsV2(h, a);
     const renderCertificatesV2 = async (a) => (await L("./CertificatesV2.js?v=stu11-r4")).renderCertificatesV2(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r2","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r2","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };

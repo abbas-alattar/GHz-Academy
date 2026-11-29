@@ -228,14 +228,12 @@ function App({ opts }) {
   const courses = asArray(opts.courses);
   useEffect(() => { ensureCss(); }, []);
   const done = useMemo(() => {
-    const rank = (c) => {
-      const t = String(c.title || "").toLowerCase();
-      if (/antenna/.test(t)) return 0;
-      if (/fiber/.test(t)) return 1;
-      if (/microwave/.test(t)) return 2;
-      return 10;
+    // Most recently updated grades first (trainer save time), then the latest course end date.
+    const updated = (c) => {
+      const g = c.gradeDoc || {};
+      return dateMs(g.updatedAt) || dateMs(g.savedAt) || dateMs(g.publishedAt) || dateMs(g.gradedAt) || 0;
     };
-    return courses.filter(isCompleted).slice().sort((a, b) => rank(a) - rank(b) || dateMs(b.endDate || b.end || b.endOn) - dateMs(a.endDate || a.end || a.endOn));
+    return courses.filter(isCompleted).slice().sort((a, b) => updated(b) - updated(a) || dateMs(b.endDate || b.end || b.endOn) - dateMs(a.endDate || a.end || a.endOn));
   }, [courses]);
   const open = useMemo(() => courses.filter((c) => !isCompleted(c)).slice().sort((a, b) => dateMs(a.startDate || a.start || a.startOn) - dateMs(b.startDate || b.start || b.startOn)), [courses]);
   const avgs = done.map((c) => liveGrade(c).avg).filter((n) => n != null);
