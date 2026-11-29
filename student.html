@@ -21,6 +21,7 @@
     .sdash-skel{height:72px;border-radius:12px;background:linear-gradient(90deg,#e2e8f0,#f8fafc,#e2e8f0);background-size:200% 100%;margin:12px 0}
   </style>
   <link rel="stylesheet" href="./student.bundle.css?v=stu25-r2" />
+  <link rel="stylesheet" id="sgr-css" href="./StudentGradesRecord.css?v=r1" />
   <script src="./jspdf.umd.min.js"></script>
   <link rel="stylesheet" href="./CheckoutFlow.css?v=stu30-r2" />
   <link rel="modulepreload" href="./firebase-config.js?v=auth10" />
@@ -92,7 +93,7 @@
         <section id="view-quiztake" class="hidden"><div id="quizTakeRoot"></div></section>
         <section id="view-quizv2" class="hidden"><div id="quizV2Root"></div></section>
         <section id="view-quizzes" class="hidden"><div id="quizRoot" hidden></div></section>
-        <section id="view-gradesv2" class="hidden"><div id="gradesV2Root"><div class="sg4"><div class="sg4-head"><div><h2>Grades</h2><p class="sg4-sub">Your results per course</p></div></div><div class="sg4-kpis"><div class="sg4-kpi hero"></div><div class="sg4-kpi"></div><div class="sg4-kpi"></div><div class="sg4-kpi"></div></div><div class="sg4-grid"><div class="sg4-sk"></div><div class="sg4-sk"></div></div></div></div></section>
+        <section id="view-gradesv2" class="hidden"><div id="gradesV2Root"><div class="sgr"><div class="sgr-paper"><div class="sgr-hd"><div><h2>Academic Record</h2><p>Final results of completed courses</p></div></div><div class="sgr-sec"><div class="sgr-sk"></div><div class="sgr-sk"></div></div></div></div></div></section>
         <section id="view-grades" class="hidden"><div id="allGrades" hidden></div></section>
         <section id="view-announcements" class="hidden"><div id="annV2Root"></div></section>
         <section id="view-notifications" class="hidden"><div id="nt2PageRoot"></div></section>
@@ -155,7 +156,7 @@
     console.log("[ghz-perf] route painted", raw, Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - t0) + "ms");
   })();
   </script>
-  <script type="module" src="./student.app.js?v=stu11-r2"></script>
+  <script type="module" src="./student.app.js?v=stu11-r3"></script>
   <script src="./ghz-responsive.js"></script>
 
   <script src="./ghz-mobile.js"></script>

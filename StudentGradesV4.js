@@ -1,6 +1,6 @@
 import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { parseScore, computeAverage, fmt1, gradeCalc, averageTip, scoresFromDoc, resultFromStored } from "./gradeCalc.js?v=r4";
+import { parseScore, computeAverage, fmt1, formatScore as fmt, gradeCalc, averageTip, scoresFromDoc, resultFromStored } from "./gradeCalc.js?v=r4";
 import { getCourseResult } from "./student-dash-data.js?v=stu11-r2";
 import { exportStudentGradesPdf } from "./AdminPdfExport.js?v=r5-r7-r8";
 
@@ -54,11 +54,6 @@ function icoPrint() {
     e("path", { d: "M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" }),
     e("path", { d: "M6 14h12v8H6z" }));
 }
-function icoLock() {
-  return e("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", "aria-hidden": true },
-    e("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }),
-    e("path", { d: "M8 11V8a4 4 0 018 0v3" }));
-}
 function studentMeta(opts) {
   const s = opts.student || {};
   const id = s.studentId || s.id7 || "";
@@ -83,12 +78,6 @@ function componentLabel(title) {
   if (/home|hw/.test(t)) return "Homework";
   if (/quiz/.test(t)) return "Quizzes";
   return String(title || "Component");
-}
-function tone(v) {
-  if (v == null) return "na";
-  if (v >= 70) return "hi";
-  if (v >= 55) return "mid";
-  return "lo";
 }
 function liveGrade(course) {
   if (!isCompleted(course)) return { avg: null, passed: null, values: {}, unpublished: true, status: "In progress" };
@@ -154,85 +143,73 @@ async function printCourses(opts, list) {
   return true;
 }
 
-function Tile({ name, weight, score, locked }) {
-  const v = locked ? null : score;
-  return e("div", { className: "sg4-tile" },
-    e("div", { className: "t" }, e("span", null, name), e("span", null, weight + "%")),
-    e("div", { className: "s " + (locked ? "na" : tone(v)) }, locked || v == null ? "—" : fmt1(v))
-  );
+function ensureCss() {
+  if (document.getElementById("sgr-css")) return;
+  const link = document.createElement("link");
+  link.id = "sgr-css";
+  link.rel = "stylesheet";
+  link.href = "./StudentGradesRecord.css?v=r1";
+  document.head.appendChild(link);
 }
 
 class CardBound extends Component {
   constructor(p) { super(p); this.state = { err: null }; }
   static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err) { console.error("StudentGradesV4 card", this.props.title, err?.code || err?.message || err); }
+  componentDidCatch(err) { console.error("StudentGradesV4 row", this.props.title, err?.code || err?.message || err); }
   render() {
     if (this.state.err) {
-      return e("article", { className: "sg4-card" },
-        e("h3", null, this.props.title || "Course"),
-        e("p", { className: "sg4-err" }, "Could not load " + (this.state.err?.code || this.state.err?.message || String(this.state.err)))
-      );
+      return e("div", { className: "sgr-row" },
+        e("div", { className: "sgr-course" }, e("div", { className: "sgr-cn" }, this.props.title || "Course"),
+          e("div", { className: "sgr-cm sgr-bad" }, "This course could not be shown. Please refresh the page.")));
     }
     return this.props.children;
   }
 }
 
-function CompletedCard({ course, opts, onPopup }) {
+function CourseRow({ course, opts, onPopup }) {
   const [open, setOpen] = useState(false);
   const pack = rowsForCourse(course);
-  const avg = pack.avg;
-  const pass = pack.pass;
-  const ok = !!pack.passed;
+  const { avg, pass, comps } = pack;
+  const vals = pack.values || course.vals || {};
+  const result = pack.unpublished || pack.passed == null ? null : (pack.passed ? "ok" : "bad");
   const delta = avg == null ? null : Math.round((Number(avg) - pass) * 10) / 10;
-  const deltaTxt = delta == null ? "" : (delta >= 0 ? delta + " points above pass mark" : Math.abs(delta) + " points below pass mark");
-  const comps = pack.comps;
-  return e("article", { className: "sg4-card " + (ok ? "sg4-pass" : "sg4-fail") },
-    e("div", { className: "sg4-top" },
-      e("div", { style: { flex: 1, minWidth: 0 } },
-        e("h3", null, course.title || "Course"),
-        e("p", { className: "sg4-meta" }, "Completed · pass mark " + pass)
-      ),
-      e("span", { className: "sg4-pill " + (pack.passed == null ? "sg4-pill-mid" : (ok ? "sg4-pill-pass" : "sg4-pill-fail")) }, pack.passed == null ? "—" : (ok ? "Passed" : "Failed")),
-      e("button", { type: "button", className: "sg4-print", title: "Print", "aria-label": "Print this course", onClick: async () => { const okp = await printCourses(opts, [course]); onPopup(printState.popup); if (!okp) return; } }, icoPrint())
+  const deltaTxt = delta == null ? "" : (delta >= 0 ? fmt(delta) + " points above the pass mark" : fmt(Math.abs(delta)) + " points below the pass mark");
+  const canOpen = !pack.unpublished && comps.length > 0;
+  const id = "sgr-d-" + String(course.id || course.title || "").replace(/[^a-z0-9]/gi, "");
+  return e("div", { className: "sgr-item" + (open ? " is-open" : "") },
+    e("div", { className: "sgr-row" },
+      e("div", { className: "sgr-course" },
+        e("div", { className: "sgr-cn" }, course.title || "Course"),
+        e("div", { className: "sgr-cm" }, "Trainer(s): " + trainerLabel(course))),
+      e("div", { className: "sgr-c sgr-pm" }, e("span", { className: "sgr-lbl" }, "Pass mark"), fmt(pass)),
+      e("div", { className: "sgr-c sgr-avg " + (result || "") }, e("span", { className: "sgr-lbl" }, "Average"), pack.unpublished ? "—" : fmt(avg)),
+      e("div", { className: "sgr-c" }, result
+        ? e("span", { className: "sgr-res " + result }, result === "ok" ? "PASSED" : "FAILED")
+        : e("span", { className: "sgr-res wait" }, "NOT PUBLISHED")),
+      e("div", { className: "sgr-c sgr-act" }, canOpen
+        ? e("button", { type: "button", className: "sgr-more", "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) }, open ? "Hide ▴" : "Details ▾")
+        : null)
     ),
-    course.schemeErr ? e("p", { className: "sg4-err" }, "Could not load " + course.schemeErr) : null,
-    pack.unpublished ? e("p", { className: "sg4-sub" }, "Not published yet") : (avg != null ? e("div", { className: "sg4-avg " + (ok ? "sg4-pass" : "sg4-fail"), title: pack.tip || "" }, fmt1(avg), e("span", null, "/ 100" + (deltaTxt ? " · " + deltaTxt : ""))) : e("div", { className: "sg4-avg" }, "—")),
-    comps.length ? e("div", { className: "sg4-tiles" }, comps.map((c, i) => e(Tile, { key: String(c.id || c.title || i), name: c.title || "Section", weight: Number(c.weight) || 0, score: parseScore((pack.values || course.vals || {})[c.id]) }))) : null,
-    e("button", { type: "button", className: "sg4-more", onClick: () => setOpen(!open) }, open ? "Hide breakdown" : "View full breakdown ›"),
-    open ? e("table", { className: "sg4-table" },
-      e("thead", null, e("tr", null, e("th", null, "Section"), e("th", null, "Weight"), e("th", null, "Score"), e("th", null, "Points"), e("th", null, "Out of"))),
-      e("tbody", null, comps.map((c, i) => {
-        const w = Number(c.weight) || 0;
-        const v = parseScore((pack.values || course.vals || {})[c.id]);
-        const pts = ((v == null ? 0 : v) * w) / 100;
-        return e("tr", { key: String(c.id || c.title || i) }, e("td", null, c.title || "Section"), e("td", null, w + "%"), e("td", null, v == null ? "—" : fmt1(v)), e("td", null, fmt1(pts)), e("td", null, String(w)));
-      }))
+    course.schemeErr ? e("p", { className: "sgr-note sgr-bad" }, "Part of this course's grades could not load. Please refresh the page.") : null,
+    open && canOpen ? e("div", { className: "sgr-det", id },
+      e("div", { className: "sgr-parts" }, comps.map((c, i) => {
+        const v = parseScore(vals[c.id]);
+        return e("div", { className: "sgr-part", key: String(c.id || c.title || i) },
+          e("div", { className: "l" }, componentLabel(c.title)),
+          e("div", { className: "v" }, v == null ? "—" : fmt(v)),
+          e("div", { className: "w" }, "weight " + (Number(c.weight) || 0) + "%"));
+      })),
+      e("div", { className: "sgr-detfoot" },
+        e("span", null, deltaTxt),
+        e("button", { type: "button", className: "sgr-link", onClick: async () => { await printCourses(opts, [course]); onPopup(printState.popup); } }, icoPrint(), " Print this course"))
     ) : null
-  );
-}
-
-function ProgressCard({ course }) {
-  const comps = Array.isArray(course.scheme?.components) ? course.scheme.components : [];
-  const pass = passMarkOf(course.scheme);
-  return e("article", { className: "sg4-card sg4-dim" },
-    e("div", { className: "sg4-top" },
-      e("span", { style: { color: "#94A3B8", marginTop: 2 } }, icoLock()),
-      e("div", { style: { flex: 1, minWidth: 0 } },
-        e("h3", null, course.title || "Course"),
-        e("p", { className: "sg4-meta" }, course.scheme ? ("In progress · pass mark " + pass) : "In progress")
-      ),
-      e("span", { className: "sg4-pill sg4-pill-mid" }, "In progress"),
-      e("button", { type: "button", className: "sg4-print is-off", disabled: true, title: "Available when the course is completed" }, icoPrint())
-    ),
-    course.schemeErr ? e("p", { className: "sg4-err" }, "Could not load " + course.schemeErr) : null,
-    comps.length ? e("div", { className: "sg4-tiles", style: { marginTop: 12 } }, comps.map((c, i) => e(Tile, { key: String(c.id || c.title || i), name: c.title || "Section", weight: Number(c.weight) || 0, locked: true }))) : null,
-    e("p", { className: "sg4-lock" }, icoLock(), comps.length ? "Your results unlock when the course is completed." : "Grade distribution not set yet.")
   );
 }
 
 function App({ opts }) {
   const [popup, setPopup] = useState(printState.popup);
   const courses = asArray(opts.courses);
+  useEffect(() => { ensureCss(); }, []);
   const done = useMemo(() => {
     const rank = (c) => {
       const t = String(c.title || "").toLowerCase();
@@ -248,46 +225,43 @@ function App({ opts }) {
   const overall = avgs.length ? Math.round((avgs.reduce((s, n) => s + n, 0) / avgs.length) * 10) / 10 : null;
   const passedN = done.filter((c) => liveGrade(c).passed === true).length;
   const failedN = done.filter((c) => liveGrade(c).passed === false).length;
-  const mismatch = done.length !== passedN + failedN;
-  useEffect(() => {
-    courses.forEach((c) => {
-      const completed = isCompleted(c);
-      const avg = liveGrade(c).avg;
-      const result = !completed ? "in-progress" : (avg == null ? "no-average" : (avg >= passMarkOf(c.scheme) ? "Passed" : "Failed"));
-      console.log("[sg4]", c.id, c.title, c.status, "scheme=" + !!c.scheme, "scores=" + !!c.scoresLoaded, "avg=" + (avg == null ? "null" : avg), result, "card=" + true);
-    });
-    const antenna = courses.find((c) => /antenna/i.test(String(c.title || "")));
-    if (antenna) console.log("[sg4 antenna]", antenna.id, antenna.title, antenna.status, "completed=" + isCompleted(antenna), "scheme=" + !!antenna.scheme, "scores=" + !!antenna.scoresLoaded);
-    else console.log("[sg4 antenna] not in enrollments list");
-  }, [courses]);
+
+  const header = (busy) => e("div", { className: "sgr-hd" },
+    e("div", null, e("h2", null, "Academic Record"), e("p", null, "Final results of completed courses")),
+    e("button", { type: "button", className: "sgr-print", disabled: busy || !done.length, title: done.length ? "Print all grades" : "Available when a course is completed",
+      onClick: async () => { await printCourses(opts, done); setPopup(printState.popup); } }, icoPrint(), " Print record"));
+  const kpi = (label, value, cls) => e("div", { className: "sgr-num" }, label, e("b", { className: cls || "" }, value));
 
   if (opts.loading) {
-    return e("div", { className: "sg4" },
-      e("div", { className: "sg4-head" }, e("div", null, e("h2", null, "Grades"), e("p", { className: "sg4-sub" }, "Your results per course"))),
-      e("div", { className: "sg4-kpis" }, e("div", { className: "sg4-kpi hero" }), e("div", { className: "sg4-kpi" }), e("div", { className: "sg4-kpi" }), e("div", { className: "sg4-kpi" })),
-      e("div", { className: "sg4-card-grid" }, e("div", { className: "sg4-sk" }), e("div", { className: "sg4-sk" }))
-    );
+    return e("div", { className: "sgr" }, e("div", { className: "sgr-paper" }, header(true),
+      e("div", { className: "sgr-sum" }, kpi("Overall average", "…"), kpi("Completed", "…"), kpi("Passed", "…"), kpi("Failed", "…")),
+      e("div", { className: "sgr-sec" }, e("div", { className: "sgr-sk" }), e("div", { className: "sgr-sk" }), e("div", { className: "sgr-sk" }))));
   }
 
-  return e("div", { className: "sg4" },
-    opts.stale ? e("p", { className: "sg4-sub", style: { opacity: 0.7 } }, "Updating grades…") : null,
-    e("div", { className: "sg4-head" },
-      e("div", null, e("h2", null, "Grades"), e("p", { className: "sg4-sub" }, "Your results per course")),
-      e("div", { className: "sg4-head-actions" },
-        e("button", { type: "button", className: "sg4-print-all", disabled: !done.length, title: done.length ? "Print all grades" : "Available when a course is completed", onClick: async () => { const okp = await printCourses(opts, done); setPopup(printState.popup); if (!okp) return; } }, icoPrint(), " Print all grades"),)
-    ),
-    popup ? e("p", { className: "banner" }, popup) : null,
-    mismatch ? e("p", { className: "sg4-warn", role: "status" }, "Completed cards (" + done.length + ") do not match Passed + Failed (" + passedN + " + " + failedN + ").") : null,
-    e("div", { className: "sg4-kpis" },
-      e("div", { className: "sg4-kpi hero" }, e("div", { className: "n" }, overall == null ? "—" : fmt1(overall)), e("div", { className: "l" }, "Overall average · " + done.length + " completed course" + (done.length === 1 ? "" : "s"))),
-      e("div", { className: "sg4-kpi pass" }, e("div", { className: "n" }, String(passedN)), e("div", { className: "l" }, "Passed")),
-      e("div", { className: "sg4-kpi fail" }, e("div", { className: "n" }, String(failedN)), e("div", { className: "l" }, "Failed")),
-      e("div", { className: "sg4-kpi prog" }, e("div", { className: "n" }, String(open.length)), e("div", { className: "l" }, "In progress"))
-    ),
-    e("div", { className: "sg4-sec" }, "Completed courses", e("span", { className: "sg4-count" }, String(done.length))),
-    e("div", { className: "sg4-card-grid" }, done.length ? done.map((c, i) => e(CardBound, { key: "done-" + String(c.id || "") + "-" + i, title: c.title }, e(CompletedCard, { course: c, opts, onPopup: setPopup }))) : e("p", { className: "sg4-sub" }, "No completed courses yet.")),
-    e("div", { className: "sg4-sec" }, "In progress", e("span", { className: "sg4-count" }, String(open.length))),
-    e("div", { className: "sg4-card-grid" }, open.length ? open.map((c, i) => e(CardBound, { key: "open-" + i + "-" + (c.id || c.title || "x"), title: c.title }, e(ProgressCard, { course: c }))) : e("p", { className: "sg4-sub" }, "No courses in progress."))
+  return e("div", { className: "sgr" },
+    e("div", { className: "sgr-paper" },
+      header(false),
+      opts.stale ? e("p", { className: "sgr-note" }, "Updating grades…") : null,
+      popup ? e("p", { className: "sgr-note sgr-bad" }, popup) : null,
+      e("div", { className: "sgr-sum" },
+        kpi("Overall average", overall == null ? "—" : fmt(overall)),
+        kpi("Completed", String(done.length)),
+        kpi("Passed", String(passedN), "ok"),
+        kpi("Failed", String(failedN), "bad")),
+      e("div", { className: "sgr-sec" },
+        e("h3", null, "Completed courses"),
+        done.length ? e("div", { className: "sgr-table", role: "table" },
+          e("div", { className: "sgr-row sgr-th" },
+            e("div", null, "Course"), e("div", { className: "sgr-c sgr-pm" }, "Pass mark"), e("div", { className: "sgr-c" }, "Average"), e("div", { className: "sgr-c" }, "Result"), e("div", { className: "sgr-c sgr-act" }, "")),
+          done.map((c, i) => e(CardBound, { key: "d-" + String(c.id || "") + "-" + i, title: c.title }, e(CourseRow, { course: c, opts, onPopup: setPopup })))
+        ) : e("p", { className: "sgr-empty" }, "No completed courses yet. Your final results will appear here once a course is completed.")),
+      open.length ? e("div", { className: "sgr-sec" },
+        e("h3", null, "In progress"),
+        open.map((c, i) => e("div", { className: "sgr-ip", key: "o-" + i + "-" + (c.id || c.title || "x") },
+          e("div", null, e("div", { className: "sgr-cn" }, c.title || "Course"), e("div", { className: "sgr-cm" }, "Trainer(s): " + trainerLabel(c))),
+          e("span", { className: "sgr-tag" }, "Grades after completion")))) : null,
+      e("p", { className: "sgr-foot" }, "Grades appear here once a course is marked completed.")
+    )
   );
 }
 
