@@ -109,24 +109,59 @@ function packStats(uid, list) {
   const overall = attendancePct("", uid, { attendance: recs }).pct;
   return { tot, overall, recs };
 }
+function prSessions(course) {
+  const recs = course.recs || [];
+  const sessions = (Array.isArray(course.sessions) ? course.sessions : []).filter((x) => String(x?.status || "") !== "Cancelled");
+  const chrono = sessions.filter(validDate).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime || "").localeCompare(String(b.startTime || "")));
+  const now = Date.now();
+  const endMs = (x) => { const t = String(x.endTime || x.startTime || "23:59").slice(0, 5); return new Date(x.date + "T" + (/^\d{2}:\d{2}$/.test(t) ? t : "23:59") + ":00").getTime(); };
+  const held = chrono.filter((x) => endMs(x) <= now || recFor(x, recs));
+  return { recs, sessions, chrono, held, upcoming: chrono.length - held.length };
+}
+function prBadge(mark) {
+  const m = { present: ["Present", "ok"], late: ["Late", "late"], absent: ["Absent", "abs"], excused: ["Excused", "ex"] }[mark] || ["Not marked", "nm"];
+  return `<span class="bdg ${m[1]}">${m[0]}</span>`;
+}
+function prStatus(pct) {
+  if (pct == null) return ["Not marked yet", "nm"];
+  if (pct >= 80) return ["Good attendance", "ok"];
+  if (pct >= 60) return ["Needs attention", "late"];
+  return ["Low attendance", "abs"];
+}
+function prTrainers(c) {
+  const t = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames : [c?.trainerName || c?.instructor].filter(Boolean);
+  return t.join(", ");
+}
 function printBlocks(courses, uid) {
   return courses.map((course) => {
-    const recs = course.recs || [];
-    const pct = attendancePct(course.id, uid, { attendance: recs, sessions: course.sessions }).pct;
-    const { dated, nodate } = rowsForCourse(course);
-    const all = dated.concat(nodate);
-    const rows = all.map((s) => {
-      const rec = recFor(s, recs);
-      return `<tr><td>${esc(dateLabel(s))}</td><td>${esc(timeLabel(s))}</td><td>${esc(classTitle(s))}</td><td>${esc(markOf(rec) || "not marked")}</td><td>${esc(String(rec?.note ?? ""))}</td></tr>`;
+    const { recs, sessions, chrono, held, upcoming } = prSessions(course);
+    const pct = attendancePct(course.id, uid, { attendance: recs, sessions }).pct;
+    const c = counts(recs);
+    const st = prStatus(pct);
+    const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
+    const strip = chrono.map((x) => `<i style="background:${sqColor(markOf(recFor(x, recs)))}"></i>`).join("");
+    const rows = held.map((x, i) => {
+      const rec = recFor(x, recs);
+      const note = String(rec?.note ?? "").trim();
+      return `<tr><td class="n">${i + 1}</td><td>${esc(dateLabel(x))}</td><td>${esc(time12(x))}</td><td>${esc(classTitle(x))}</td><td>${prBadge(markOf(rec))}</td><td class="note">${esc(note || "—")}</td></tr>`;
     }).join("");
-    return `<section class="blk"><h2>${esc(course.title || "Course")} <span>${pct == null ? "" : Math.round(pct) + "%"}</span></h2>
-      <table><thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows || `<tr><td colspan="5">No sessions.</td></tr>`}</tbody></table></section>`;
+    const tr = prTrainers(course);
+    return `<section class="crs">
+      <div class="ch">
+        <div class="ct"><h3>${esc(course.title || "Course")}</h3>
+          <p>${tr ? esc(tr) + " · " : ""}${held.length} of ${chrono.length} session${chrono.length === 1 ? "" : "s"} held${upcoming > 0 ? " · " + upcoming + " upcoming" : ""}</p></div>
+        <div class="cp"><b style="color:${pctColor(pct)}">${pct == null ? "—" : Math.round(pct) + "%"}</b><span class="bdg ${st[1]}">${st[0]}</span></div>
+      </div>
+      <div class="bar"><i style="width:${p}%;background:${pctColor(pct)}"></i></div>
+      <div class="mini"><span><i class="d ok"></i>Present <b>${c.present}</b></span><span><i class="d late"></i>Late <b>${c.late}</b></span><span><i class="d abs"></i>Absent <b>${c.absent}</b></span><span><i class="d ex"></i>Excused <b>${c.excused}</b></span>${strip ? `<span class="strip" title="Sessions in order">${strip}</span>` : ""}</div>
+      ${rows ? `<table><thead><tr><th class="n">#</th><th>Date</th><th>Time</th><th>Class</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<p class="empty">No sessions held yet${chrono.length ? " · first class " + esc(dateLabel(chrono[0])) : ""}.</p>`}
+    </section>`;
   }).join("");
 }
 function printTotals(label, uid, list) {
   const s = packStats(uid, list);
-  const pct = s.overall == null ? "–" : Math.round(s.overall) + "%";
-  return `<p class="tot"><strong>${esc(label)}</strong> · ${pct} · Present ${s.tot.present} · Late ${s.tot.late} · Absent ${s.tot.absent} · Excused ${s.tot.excused}</p>`;
+  return `<div class="sec"><h2>${esc(label)}</h2><span>${list.length} course${list.length === 1 ? "" : "s"}${s.overall == null ? "" : " · " + Math.round(s.overall) + "% attendance"}</span></div>`;
 }
 function printDoc(opts) {
   const student = opts.student || {};
@@ -136,54 +171,100 @@ function printDoc(opts) {
   const active = courses.filter((c) => String(c.status) !== "Completed");
   const done = courses.filter((c) => String(c.status) === "Completed");
   const logo = logoAbs();
-  const blocks = `
-    <h2 class="part">Active courses</h2>
-    ${printTotals("Active courses", uid, active)}
-    ${printBlocks(active, uid) || "<p>No active courses.</p>"}
-    <h2 class="part">Completed courses</h2>
-    ${printTotals("Completed courses", uid, done)}
-    ${printBlocks(done, uid) || "<p>No completed courses.</p>"}`;
+  const all = packStats(uid, courses);
+  const sessionsHeld = courses.reduce((n, c) => n + prSessions(c).held.length, 0);
+  const op = all.overall;
+  const opP = op == null ? 0 : Math.max(0, Math.min(100, op));
+  const st = prStatus(op);
+  const kpi = (label, val, cls) => `<div class="k ${cls || ""}"><b>${val}</b><span>${label}</span></div>`;
+  const ref = "ATT-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(uid || "").slice(0, 5).toUpperCase();
+  const part = (label, list) => {
+    if (!list.length) return "";
+    const first = printBlocks(list.slice(0, 1), uid), rest = printBlocks(list.slice(1), uid);
+    return `<div class="keep">${printTotals(label, uid, list)}${first}</div>${rest}`;
+  };
+  const blocks = part("Active courses", active) + part("Completed courses", done);
 
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Student Attendance Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Attendance Report — ${esc(student.name || "Student")}</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
 <style>
-  @page { size: A4 portrait; margin: 18mm; @bottom-center { content: "GHz Academy · Generated on ${esc(when)} · This report is for information purposes  ·  " counter(page); } }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: Inter, "Segoe UI", Arial, sans-serif; font-size: 11pt; color: #1E293B; background: #fff; }
-  h1,h2 { font-weight: 600; color: #0F2747; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-  .brand { display: flex; gap: 10px; align-items: center; }
-  .brand img { width: 40px; height: 40px; object-fit: contain; }
-  .tag { font-size: 10pt; color: #64748B; margin: 0; }
-  .right { text-align: right; color: #0F2747; }
-  .box { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #CBD5E1; padding: 10px 12px; margin: 12px 0 18px; }
-  .blk { border: 1px solid #CBD5E1; padding: 12px; margin: 16px 0; page-break-inside: avoid; }
-  .part { margin: 22px 0 6px; font-size: 14pt; }
-  .tot { color: #64748B; font-size: 10pt; margin: 0 0 10px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; }
-  th { background: #F1F5F9; text-align: left; font-weight: 600; color: #0F2747; }
-</style></head><body>
-  <div class="top">
-    <div class="brand">
-      <img id="av2logo" src="${esc(logo)}" alt="GHz Academy logo" />
-      <div><strong>GHz Academy</strong><p class="tag">Telecom Engineering Academy</p></div>
-    </div>
-    <div class="right"><strong>Student Attendance Report</strong><p class="tag">${esc(when)}</p></div>
+  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #0F172A; background: #fff; }
+  .page { max-width: 190mm; margin: 0 auto; }
+  .hd { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg,#0F2747,#1D4ED8); color: #fff; border-radius: 12px; padding: 14px 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 42px; height: 42px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+  .brand strong { display: block; font: 700 15pt "Space Grotesk", sans-serif; letter-spacing: .2px; }
+  .brand small { color: #BFDBFE; font-size: 9pt; }
+  .hd .r { text-align: right; }
+  .hd .r strong { display: block; font: 700 13pt "Space Grotesk", sans-serif; }
+  .hd .r small { color: #BFDBFE; font-size: 8.5pt; }
+  .who { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 10px; margin: 12px 0; }
+  .who div { border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; }
+  .who span { display: block; color: #64748B; font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .who b { font-size: 10.5pt; color: #0F2747; word-break: break-word; }
+  .sum { display: grid; grid-template-columns: 2.5fr repeat(5, 1fr); gap: 8px; margin-bottom: 6px; align-items: stretch; }
+  .ov { display: flex; align-items: center; gap: 12px; background: #F1F5F9; border-radius: 12px; padding: 10px 12px; }
+  .ring { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 60px; }
+  .ring b { width: 46px; height: 46px; border-radius: 50%; background: #F1F5F9; display: grid; place-items: center; font: 700 12pt "Space Grotesk", sans-serif; color: #0F2747; }
+  .ov small { display: block; color: #64748B; font-size: 8.5pt; white-space: nowrap; } .ov strong { display: block; font-size: 11pt; color: #0F2747; margin: 1px 0; white-space: nowrap; }
+  .k { border: 1px solid #E2E8F0; border-radius: 12px; padding: 8px 6px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .k b { display: block; font: 700 16pt "Space Grotesk", sans-serif; color: #0F2747; } .k span { color: #64748B; font-size: 8.5pt; }
+  .k.ok b { color: #16A34A; } .k.late b { color: #D97706; } .k.abs b { color: #DC2626; } .k.ex b { color: #64748B; }
+  .sec { break-after: avoid; page-break-after: avoid; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0F2747; margin: 16px 0 8px; padding-bottom: 4px; }
+  .sec h2 { margin: 0; font: 700 12pt "Space Grotesk", sans-serif; color: #0F2747; } .sec span { color: #64748B; font-size: 9pt; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+  .crs { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; break-inside: avoid; page-break-inside: avoid; }
+  .ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ct h3 { margin: 0; font: 700 11.5pt "Space Grotesk", sans-serif; color: #0F2747; } .ct p { margin: 2px 0 0; color: #64748B; font-size: 9pt; }
+  .cp { text-align: right; white-space: nowrap; } .cp b { display: block; font: 700 17pt "Space Grotesk", sans-serif; line-height: 1; margin-bottom: 4px; }
+  .bar { height: 6px; background: #EEF2F7; border-radius: 99px; overflow: hidden; margin: 8px 0; } .bar i { display: block; height: 100%; border-radius: 99px; }
+  .mini { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 9pt; color: #475569; margin-bottom: 8px; }
+  .mini b { color: #0F172A; } .d { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+  .d.ok { background: #16A34A; } .d.late { background: #D97706; } .d.abs { background: #DC2626; } .d.ex { background: #64748B; }
+  .strip { margin-left: auto; display: inline-flex; gap: 2px; flex-wrap: wrap; max-width: 60mm; justify-content: flex-end; }
+  .strip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { background: #0F2747; color: #fff; font-weight: 600; text-align: left; padding: 5px 8px; }
+  th:first-child { border-radius: 6px 0 0 6px; } th:last-child { border-radius: 0 6px 6px 0; }
+  td { padding: 5px 8px; border-bottom: 1px solid #EEF2F7; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  td.n, th.n { width: 22px; color: #94A3B8; text-align: center; } th.n { color: #fff; }
+  td.note { color: #475569; max-width: 50mm; }
+  .bdg { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
+  .bdg.ok { background: #DCFCE7; color: #15803D; } .bdg.late { background: #FEF3C7; color: #B45309; } .bdg.abs { background: #FEE2E2; color: #B91C1C; }
+  .bdg.ex { background: #E2E8F0; color: #475569; } .bdg.nm { background: #F1F5F9; color: #64748B; }
+  .empty { margin: 0; color: #64748B; font-size: 9pt; font-style: italic; }
+  .legend { margin-top: 12px; color: #64748B; font-size: 8.5pt; }
+  .ft { margin-top: 14px; padding-top: 8px; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; color: #94A3B8; font-size: 8pt; }
+  @media screen { body { background: #E2E8F0; } .page { background: #fff; padding: 14mm; margin: 16px auto; box-shadow: 0 6px 24px rgba(15,39,71,.15); border-radius: 6px; } }
+</style></head><body><div class="page">
+  <div class="hd">
+    <div class="brand"><img id="av2logo" src="${esc(logo)}" alt="GHz Academy logo" /><div><strong>GHz Academy</strong><small>Telecom Engineering Academy</small></div></div>
+    <div class="r"><strong>Attendance Report</strong><small>Ref ${esc(ref)}</small></div>
   </div>
-  <div class="box">
-    <div>Name<br><strong>${esc(student.name || "Student")}</strong></div>
-    <div>Email<br><strong>${esc(student.email || "")}</strong><br>Date printed<br><strong>${esc(when)}</strong></div>
+  <div class="who">
+    <div><span>Student</span><b>${esc(student.name || "Student")}</b></div>
+    <div><span>Email</span><b>${esc(student.email || "—")}</b></div>
+    <div><span>Printed</span><b>${esc(when)}</b></div>
   </div>
-  ${blocks || "<p>No attendance records yet.</p>"}
-  <footer style="margin-top:24px;font-size:9pt;color:#64748B">GHz Academy · Generated on ${esc(when)} · This report is for information purposes</footer>
+  <div class="sum">
+    <div class="ov"><span class="ring" style="background:conic-gradient(${pctColor(op)} 0 ${opP}%,#DCE3EC 0)"><b>${op == null ? "—" : Math.round(op) + "%"}</b></span>
+      <div><small>Overall attendance</small><strong>${st[0]}</strong><small>${courses.length} course${courses.length === 1 ? "" : "s"} · ${sessionsHeld} sessions held</small></div></div>
+    ${kpi("Present", all.tot.present, "ok")}${kpi("Late", all.tot.late, "late")}${kpi("Absent", all.tot.absent, "abs")}${kpi("Excused", all.tot.excused, "ex")}${kpi("Courses", courses.length, "")}
+  </div>
+  ${blocks || `<p class="empty" style="margin-top:16px">No attendance records yet.</p>`}
+  <p class="legend">Attendance % = (Present + Late) ÷ marked sessions; Excused sessions are not counted. Coloured squares show each scheduled session in order (grey = not marked or upcoming).</p>
+  <div class="ft"><span>GHz Academy · www.ghzacademy.com</span><span>Generated ${esc(when)} · For information purposes</span></div>
+  </div>
   <script>
     function go(){ try { window.print(); } catch(e) {} }
     function wait(){
       var img = document.getElementById("av2logo");
       var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
       var pic = (!img || img.complete) ? Promise.resolve() : new Promise(function(r){ img.onload = r; img.onerror = r; });
-      Promise.all([fonts, pic]).then(function(){ setTimeout(go, 50); });
+      Promise.all([fonts, pic]).then(function(){ setTimeout(go, 150); });
     }
     window.onload = wait;
   <\/script>
