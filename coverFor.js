@@ -148,13 +148,31 @@ function recFromData(id, data, mime, updatedAt) {
   return { data: url, mimeType: m, updatedAt: updatedAt || Date.now(), courseId: id };
 }
 function cacheKey(id, thumb) { return thumb ? String(id) + "__thumb" : String(id); }
+const LS1 = "ghz-cover1:";
+function readOne(k) {
+  try { const v = localStorage.getItem(LS1 + k); if (v) return JSON.parse(v); } catch (_) {}
+  return readLs()[k];
+}
+function writeOne(k, rec) {
+  const val = JSON.stringify(rec);
+  for (let tries = 0; tries < 4; tries++) {
+    try { localStorage.setItem(LS1 + k, val); return; } catch (_) {
+      // storage full: drop the oldest cached covers and retry
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); if (kk && kk.indexOf(LS1) === 0 && kk !== LS1 + k) keys.push(kk); }
+        keys.sort((a, b) => (Number(JSON.parse(localStorage.getItem(a) || "{}").savedAt) || 0) - (Number(JSON.parse(localStorage.getItem(b) || "{}").savedAt) || 0));
+        if (!keys.length) { localStorage.removeItem(LS); if (tries > 1) return; }
+        keys.slice(0, 2).forEach((kk) => localStorage.removeItem(kk));
+      } catch (_) { return; }
+    }
+  }
+}
 function cacheRec(id, rec, thumb) {
   const k = cacheKey(id, thumb);
   mem.set(k, rec);
   if (!rec) return rec;
-  const all = readLs();
-  all[k] = rec;
-  writeLs(all);
+  writeOne(k, { ...rec, savedAt: Date.now() });
   return rec;
 }
 export function rememberCover(id, rec, thumb) {
@@ -191,7 +209,7 @@ export async function loadCourseCover(courseId, course, opts) {
   const wantAt = course?.coverUpdatedAt || course?.updatedAt || "";
   const freshEnough = (rec) => rec?.data && (!wantAt || String(rec.updatedAt) === String(wantAt) || Number(rec.updatedAt) >= Number(wantAt));
   if (mem.has(k) && freshEnough(mem.get(k))) return mem.get(k);
-  const cached = readLs()[k];
+  const cached = readOne(k);
   if (freshEnough(cached)) {
     mem.set(k, cached);
     return cached;
@@ -239,6 +257,16 @@ export async function loadCourseCover(courseId, course, opts) {
       window.__ghzCoverDiag[id] = diag;
       if (rec) return cacheRec(id, rec, false);
     }
+    try {
+      const t = await getDoc(doc(db, "courseCovers", id + "_thumb"));
+      if (t && t.exists()) {
+        const d = t.data() || {};
+        const rec = recFromData(id, d.data, d.mimeType, d.updatedAt);
+        diag.source = "courseCovers_thumb_fallback";
+        window.__ghzCoverDiag[id] = diag;
+        if (rec) { mem.set(k, rec); return rec; }
+      }
+    } catch (_) {}
     window.__ghzCoverDiag[id] = diag;
     mem.set(k, null);
     return null;
@@ -254,7 +282,8 @@ export async function loadCourseCover(courseId, course, opts) {
 export function hydrateCovers(root, opts) {
   const host = root && root.querySelectorAll ? root : document;
   const nodes = [...host.querySelectorAll("[data-cover-id]")];
-  const useThumb = opts?.thumb !== false;
+  // Always show the full-quality cover so every card looks the same everywhere.
+  const useThumb = false;
   const eager = Number(opts?.eager != null ? opts.eager : 3);
   const run = (el, i) => {
     const id = el.getAttribute("data-cover-id");
@@ -339,14 +368,14 @@ export function cropCoverFile(file) {
         };
         return tryType("image/webp") || tryType("image/jpeg");
       };
-      const full = encode(canvas, 250 * 1024, 0.78);
-      const tw2 = 800, th2 = 450;
+      const full = encode(canvas, 145 * 1024, 0.92);
+      const tw2 = 1000, th2 = 563;
       const c2 = document.createElement("canvas");
       c2.width = tw2; c2.height = th2;
       c2.getContext("2d").drawImage(canvas, 0, 0, tw2, th2);
-      const thumb = encode(c2, 150 * 1024, 0.72);
+      const thumb = encode(c2, 140 * 1024, 0.88);
       URL.revokeObjectURL(url);
-      if (!full || full.bytes > 250 * 1024) reject(new Error("too large"));
+      if (!full || full.bytes > 146 * 1024) reject(new Error("too large"));
       else resolve({ dataUrl: full.data, thumbUrl: thumb.data, bytes: full.bytes, thumbBytes: thumb.bytes, mimeType: full.mimeType });
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not-image")); };

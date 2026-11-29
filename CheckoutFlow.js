@@ -3,7 +3,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gst
 import { createPayment, normalizeMethods, DEFAULT_METHODS, methodInstructions, isFreeCourse, makeTransferRef } from "./paymentProviders.js?v=stu30";
 import { dateRangeLine } from "./courseDates.js?v=stu11";
 import { formatSchedule } from "./DeliveryDays.js";
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r2";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r3";
 
 function el(html) {
   const d = document.createElement("div");

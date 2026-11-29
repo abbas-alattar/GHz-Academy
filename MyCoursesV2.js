@@ -1,4 +1,4 @@
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r2";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r3";
 import { portalStatus } from "./portal-status.js?v=r2";
 import { formatCourseDate } from "./courseDates.js";
 import { statusChipShort, statusChipKind } from "./courseStatusLabel.js?v=r2";
