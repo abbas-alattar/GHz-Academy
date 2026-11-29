@@ -25,7 +25,8 @@ function filtered(visible) {
     const title = c?.title ?? "";
     const desc = c?.short ?? c?.description ?? "";
     if (status !== "all" && (c?.status ?? "") !== status) return false;
-    if (q && !title.toLowerCase().includes(q) && !desc.toLowerCase().includes(q)) return false;
+    const who = (Array.isArray(c?.trainerNames) ? c.trainerNames.join(" ") : String(c?.trainerName || "")).toLowerCase();
+    if (q && !title.toLowerCase().includes(q) && !desc.toLowerCase().includes(q) && !who.includes(q)) return false;
     return true;
   }).slice().sort((a, b) => String(a?.title ?? "").localeCompare(String(b?.title ?? "")));
 }
@@ -81,6 +82,73 @@ function cardsHtml(rows, opts) {
   }).join("");
 }
 
+// ---- Student portal layout ("sbr"): simple cards with icons, used only when opts.layout === "portal" ----
+function initials(n) { return String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase(); }
+const AV = ["#0EA5E9", "#2563EB", "#7C3AED", "#0D9488", "#DB2777"];
+function trainersOf(c) {
+  const raw = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames : [c?.trainerName || c?.instructor];
+  const seen = new Set();
+  return raw.map((n) => String(n || "").trim()).filter((n) => { const k = n.toLowerCase(); if (!n || seen.has(k)) return false; seen.add(k); return true; });
+}
+function sessionsOf(c) {
+  const n = Number(c?.sessionCount ?? c?.totalSessions ?? (typeof c?.sessions === "number" ? c.sessions : NaN));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function portalCardsHtml(rows, opts) {
+  return rows.map((c) => {
+    try {
+      const title = c?.title ?? "Course";
+      const desc = String(c?.short ?? c?.description ?? "").trim();
+      const lv = String(c?.level || "").trim();
+      const kind = statusChipKind(c);
+      const lab = courseStatusLabel(c);
+      const pillTxt = lab.indexOf("Scheduled") === 0 ? "Open for registration" : (lab === "Ongoing" ? "Ongoing" : (kind === "closed" ? "Registration closed" : lab));
+      const pillCls = pillTxt === "Ongoing" ? "on" : (pillTxt === "Open for registration" ? "open" : (/closed/i.test(pillTxt) ? "closed" : "soon"));
+      let acts = "";
+      try { acts = String(opts.cardActions?.(c) || ""); } catch {}
+      const chipM = acts.match(/<span class="v2-enrolled"[^>]*>([\s\S]*?)<\/span>/);
+      const chipTxt = chipM ? chipM[1].replace(/<[^>]+>/g, "").trim() : "";
+      let rest = acts.replace(/<span class="v2-enrolled"[^>]*>[\s\S]*?<\/span>/, "");
+      const detailsM = rest.match(/<a class="v2-details"[^>]*>[\s\S]*?<\/a>/);
+      const detailsHref = detailsM ? (detailsM[0].match(/href="([^"]*)"/) || [])[1] || "" : "";
+      rest = rest.replace(/<a class="v2-details"[^>]*>[\s\S]*?<\/a>/, "").trim();
+      const action = rest || (detailsM ? detailsM[0].replace('class="v2-details"', 'class="v2-details sbr-ghost"') : "");
+      const enrolled = /enrolled/i.test(chipTxt);
+      const pending = /pending/i.test(chipTxt);
+      const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Price on request";
+      const left = enrolled ? "You're enrolled" : (pending ? "Registration pending" : (/completed/i.test(chipTxt) ? "Completed" : price));
+      const start = formatCourseDate(c?.startDate);
+      const nS = sessionsOf(c);
+      const dateLine = (start ? (pillCls === "on" || pillCls === "closed" ? "Started " : "Starts ") + start : "Dates to be announced") + (nS ? " · " + nS + " sessions" : "");
+      let clock = "";
+      try { clock = timeLine(c); } catch { clock = ""; }
+      clock = String(clock || "").replace(/ Beirut time$/i, "");
+      const tr = trainersOf(c);
+      return `<article class="sbr-c" data-cid="${esc(c.id)}">
+        <div class="sbr-im">${coverMarkup(c, "sbr-cover")}<span class="sbr-pill ${pillCls}">● ${esc(pillTxt)}</span>${chipTxt ? `<span class="sbr-mine${enrolled ? "" : " alt"}">${enrolled ? "✓ " : ""}${esc(chipTxt)}</span>` : ""}</div>
+        <div class="sbr-b">
+          ${lv ? `<span class="sbr-lvl">${esc(lv)}</span>` : ""}
+          <h3>${detailsHref ? `<a class="v2-details" href="${esc(detailsHref)}">${esc(title)}</a>` : esc(title)}</h3>
+          ${desc ? `<p class="sbr-desc">${esc(desc)}</p>` : ""}
+          <div class="sbr-meta">
+            <div><span class="sbr-i" aria-hidden="true">📅</span>${esc(dateLine)}</div>
+            ${clock && clock !== "To be announced" ? `<div><span class="sbr-i" aria-hidden="true">🕕</span>${esc(clock)} <span class="sbr-mut">(Beirut)</span></div>` : ""}
+          </div>
+          ${tr.length ? `<div class="sbr-tr"><span class="sbr-avs">${tr.slice(0, 3).map((n, i) => `<i style="background:${AV[i % AV.length]}">${esc(initials(n))}</i>`).join("")}</span><span>${esc(tr.join(", "))}</span></div>` : ""}
+        </div>
+        <div class="sbr-foot"><span class="${enrolled || pending ? "sbr-state" : "sbr-price"}">${esc(left)}</span><div class="sbr-acts">${action}</div></div>
+      </article>`;
+    } catch (err) {
+      try { console.warn("[ghz-courses] card", c?.id, err?.message || err); } catch {}
+      return `<article class="sbr-c" data-cid="${esc(c?.id || "")}"><div class="sbr-b"><h3>${esc(c?.title || "Course")}</h3><p class="sbr-desc">Details to be announced</p></div></article>`;
+    }
+  }).join("");
+}
+function ensurePortalCss() {
+  if (document.getElementById("sbr-css")) return;
+  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r1"; document.head.appendChild(l);
+}
+
 export function renderBrowseCoursesV2(opts) {
   const host = opts?.host;
   if (!host) return false;
@@ -102,7 +170,21 @@ export function renderBrowseCoursesV2(opts) {
       `<button type="button" class="v2-chip${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : courseStatusLabel(s))}${confirmed || visible.length ? " " + (counts[s] || 0) : ""}</button>`
     ).join("");
 
-    if (phone || !host.querySelector(".v2-wrap")) {
+    const portal = opts.layout === "portal";
+    if (portal) {
+      ensurePortalCss();
+      const tabs = ["all", ...STATUSES].map((s) =>
+        `<button type="button" class="sbr-tab${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : (s === "Coming soon" ? "Open for registration" : "Ongoing"))}${confirmed || visible.length ? `<b>${counts[s] || 0}</b>` : ""}</button>`).join("");
+      if (!host.querySelector(".sbr")) {
+        host.innerHTML = `<div class="sbr v2-wrap">
+          <div class="sbr-head"><div><h2>Explore courses</h2><p>Wireless and telecom training, from LTE to 6G.</p></div>
+            <label class="sbr-search"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" /></label></div>
+          <div class="sbr-tabs" role="tablist" data-sbr-tabs></div>
+          <div data-v2-results></div></div>`;
+      }
+      const tb = host.querySelector("[data-sbr-tabs]");
+      if (tb) tb.innerHTML = tabs;
+    } else if (phone || !host.querySelector(".v2-wrap")) {
       host.innerHTML = opts.bare
         ? `<div class="v2-wrap v2-bare"><div data-v2-results></div></div>`
         : (phone
@@ -132,13 +214,13 @@ export function renderBrowseCoursesV2(opts) {
       const rows = filtered(visible);
       const confirmed = opts.catalogConfirmed === true;
       if (!visible.length && !confirmed) {
-        box.innerHTML = `<div class="v2-grid"><div class="v2-skel"></div><div class="v2-skel"></div></div>`;
+        box.innerHTML = portal ? `<div class="sbr-grid"><div class="sbr-sk"></div><div class="sbr-sk"></div><div class="sbr-sk"></div></div>` : `<div class="v2-grid"><div class="v2-skel"></div><div class="v2-skel"></div></div>`;
         if (phone) { try { console.log("[ghz-perf] page browse skeleton", Math.round(performance.now() - t0) + "ms"); } catch {} }
       } else if (!visible.length && confirmed) {
         box.innerHTML = `<div class="v2-empty"><p>No courses available yet</p></div>`;
       } else {
       box.innerHTML = rows.length
-        ? `<div class="v2-grid">${cardsHtml(rows, opts)}</div>`
+        ? (portal ? `<div class="sbr-grid">${portalCardsHtml(rows, opts)}</div>` : `<div class="v2-grid">${cardsHtml(rows, opts)}</div>`)
         : `<div class="v2-empty"><p>No courses match your search</p><button class="btn btn-sm" type="button" data-v2="clear">Clear filters</button></div>`;
       }
       if (phone) {
