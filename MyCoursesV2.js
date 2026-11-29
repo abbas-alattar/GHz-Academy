@@ -8,7 +8,7 @@ import { attendancePct, formatGrade } from "./gradeCalc.js?v=r4";
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
-const state = { tab: "active" };
+const state = { tab: "active", q: "" };
 
 function initials(title) {
   const t = String(title ?? "").trim();
@@ -195,69 +195,120 @@ function stripHtml(c, opts, done) {
   return `<div class="mc2-strip" title="Beirut time">${icoCal()}<span>Next class · ${esc(when)}</span></div>`;
 }
 
+const AV = ["#0EA5E9", "#2563EB", "#7C3AED", "#0D9488", "#DB2777"];
+function trainerList(c) {
+  const raw = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames : [c?.trainerName || c?.instructor];
+  const seen = new Set();
+  return raw.map((n) => String(n || "").trim()).filter((n) => { const k = n.toLowerCase(); if (!n || seen.has(k)) return false; seen.add(k); return true; });
+}
+function usDay(ymd) {
+  const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+function shortDate(ymd, withYear) {
+  const m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12).toLocaleDateString("en-US", withYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+}
+function scheduleLine(c) {
+  const days = String(c?.days || "").split(/[\s,·/]+/).filter(Boolean).map((d) => d.slice(0, 1).toUpperCase() + d.slice(1, 3).toLowerCase()).join(" & ");
+  const t = String(c?.sessionTime || "").split(/\s*[-–]\s*/);
+  const time = t[0] ? fmtClock(t[0]) + (t[1] ? "–" + fmtClock(t[1]) : "") : "";
+  return [days, time].filter(Boolean).join(" · ");
+}
+function courseSessions(c, sessions) {
+  return asArray(sessions).filter((s) => (s?.courseId ?? "") === (c?.id ?? "") && String(s?.status || "") !== "Cancelled")
+    .map((s) => ({ s, t: localPartsMs(s.date, s.startTime || s.time) })).filter((x) => Number.isFinite(x.t)).sort((x, y) => x.t - y.t);
+}
+
 function cardHtml(c, opts) {
-  const p = portalStatus(c);
-  const done = p.group === "completed";
-  const title = c?.title ?? "";
-  const trainer = trainerName(c);
-  const chipLab = statusChipShort(c);
-  const chipKind = statusChipKind(c);
-  const hw = hwCounts(c, opts.assigns, opts.subs);
-  const att = attPctFor(c, opts.attendance, opts.sessions, opts.uid);
-  const qz = quizLine(c, opts.quizzes, opts.attempts);
-  const qzAll = asArray(opts.quizzes).filter((q) => (q?.courseId ?? "") === (c?.id ?? "") && String(q.status || "Published") === "Published");
-  const taken = new Set(asArray(opts.attempts).map((a) => a.quizId));
-  const qzDone = qzAll.filter((q) => taken.has(q.id)).length;
-  const workTotal = hw.total + qzAll.length;
-  const workDoneN = hw.done + qzDone;
-  const endMs = localPartsMs(c.endDate || c.end, "23:59");
-  const courseEnded = Number.isFinite(endMs) && Date.now() > endMs;
-  const workAllDone = workTotal > 0 && workDoneN === workTotal;
   const officiallyDone = String(c.status || "") === "Completed";
-  const showCompleted = officiallyDone;
-  const prog = sessionProgress(c, opts.sessions, showCompleted || (workAllDone && courseEnded));
-  const certDoc = asArray(opts.certs).find((x) => x.courseId === c.id || x.id === ((opts.uid || "") + "_" + c.id));
-  const revoked = certDoc && (String(certDoc.status) === "revoked" || certDoc.revoked === true);
-  const certOk = officiallyDone && certDoc && !revoked;
-  const primary = officiallyDone
-    ? `<button class="mc2-pri" type="button" data-mc2-result="${esc(c.id)}">View results</button>${certOk ? `<a class="mc2-ghost" href="./student.html#certificates">Certificate</a>` : ""}`
-    : `<button class="mc2-pri" type="button" data-mc2-open="${esc(c.id)}">Open course</button>`;
-  const pendingProg = opts.progressReady !== true;
-  const attTxt = pendingProg ? "" : (att == null ? "—" : att + "%");
-  const hwTxt = pendingProg ? "" : (hw.total ? (hw.done + "/" + hw.total) : "—");
-  const qzTxt = pendingProg ? "" : qz;
-  const sk = pendingProg ? `<span class="mc2-sknum" aria-hidden="true"></span>` : "";
-  const noAct = !pendingProg && att == null && !hw.total && (qzTxt === "—" || !qzTxt);
-  const stBadges = showCompleted
-    ? `<span class="mc2-stchip completed-ok"><i class="v2-dot green"></i>Completed</span>`
-    : (chipLab === "Ongoing · Registration closed" || chipKind === "closed")
-      ? `<span class="mc2-stchip ongoing"><i class="v2-dot green"></i>Ongoing</span><span class="mc2-stchip closed"><i class="v2-dot amber"></i>Closed</span>`
-      : `<span class="mc2-stchip ${esc(chipKind)}"><i class="v2-dot ${chipKind === "sched-open" ? "blue" : (chipKind === "ongoing" ? "green" : "amber")}"></i>${esc(chipLab.indexOf("Scheduled") === 0 ? "Scheduled" : (chipLab.indexOf("Ongoing") === 0 ? "Ongoing" : chipLab))}</span>`;
-  return `<article class="mc2-card${done ? " muted" : ""}">
-    <div class="mc2-cover">
-      ${coverBlock(c)}
-      <div class="mc2-badges">${stBadges}</div>
-      ${pendingProg ? "" : ringSvg(prog)}
-    </div>
-    <div class="mc2-body">
-      <h3>${esc(title)}</h3>
-      ${noAct ? `<p class="mc2-none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>No activity yet</p>` : `<div class="mc2-stats">
-        <div class="mc2-tile">${icoCheck()}<span>Attendance</span><b>${pendingProg ? sk : esc(attTxt)}</b></div>
-        <div class="mc2-tile">${icoBook()}<span>Homework</span><b>${pendingProg ? sk : esc(hwTxt)}</b></div>
-        <div class="mc2-tile">${icoClock()}<span>Quiz</span><b title="${esc(qzTxt)}">${pendingProg ? sk : esc(qzTxt)}</b></div>
-      </div>`}
-      ${trainer ? `<p class="mc2-tr">${icon("trainers")}<span class="mc2-av">${esc(trainerInitials(trainer))}</span>${esc(trainer)}</p>` : `<p class="mc2-tr">&nbsp;</p>`}
-      ${pendingProg ? `<div class="mc2-bar mc2-bar-sk" aria-hidden="true"><i></i></div>` : (prog == null ? "" : `<div class="mc2-bar" aria-hidden="true"><i style="width:${prog}%"></i></div>`)}
-    </div>
-    ${stripHtml(c, opts, officiallyDone)}
-    <div class="mc2-foot">
-      ${primary}
-      <div class="mc2-icos">
-        <button type="button" class="mc2-ico" title="Schedule" data-mc2-sched="${esc(c.id)}">${icoSched()}</button>
-        <button type="button" class="mc2-ico" title="Materials" data-mc2-mat="${esc(c.id)}">${icoMat()}</button>
+  const title = c?.title ?? "Course";
+  const lv = String(c?.level || "").trim();
+  const tr = trainerList(c);
+  const now = Date.now();
+  const list = courseSessions(c, opts.sessions);
+  const held = list.filter((x) => { const end = localPartsMs(x.s.date, x.s.endTime || x.s.startTime || "23:59"); return Number.isFinite(end) && end <= now; }).length;
+  const nx = list.find((x) => x.t >= now - 30 * 60000);
+  const att = opts.progressReady ? attPctFor(c, opts.attendance, opts.sessions, opts.uid) : null;
+  const trHtml = tr.length ? `<div class="smc-tr"><span class="smc-avs">${tr.slice(0, 3).map((n, i) => `<i style="background:${AV[i % AV.length]}">${esc(trainerInitials(n))}</i>`).join("")}</span><span>${esc(tr.join(", "))}</span></div>` : "";
+  const cover = coverBlock(c);
+  if (officiallyDone) {
+    const pi = passInfo(c, opts.results);
+    const certDoc = asArray(opts.certs).find((x) => x.courseId === c.id || x.id === ((opts.uid || "") + "_" + c.id));
+    const certOk = certDoc && !(String(certDoc.status) === "revoked" || certDoc.revoked === true);
+    const res = pi.loading ? "" : (pi.pending || pi.avg == null ? `<span class="smc-res wait">RESULT PENDING</span>` : (pi.passed ? `<span class="smc-res ok">PASSED</span>` : `<span class="smc-res bad">FAILED</span>`));
+    const first = list[0], last = list[list.length - 1];
+    const startY = ymdOf(c.startDate) || (first ? ymdOf(first.s.date) : "");
+    const endY = ymdOf(c.endDate || c.end) || (last ? ymdOf(last.s.date) : "");
+    const range = startY && endY ? shortDate(startY) + " – " + shortDate(endY, true) : (startY ? "Started " + shortDate(startY, true) : "");
+    const passMark = Number.isFinite(Number(opts.results?.[c.id]?.pass)) ? Number(opts.results[c.id].pass) : null;
+    const score = pi.loading ? `<span class="smc-sk"></span>` : (pi.avg == null ? "—" : `<b class="${pi.passed ? "ok" : "bad"}">${esc(formatGrade(pi.avg))}</b> <small>/ 100</small>`);
+    return `<article class="smc-c">
+      <div class="smc-im">${cover}<span class="smc-pill done">● Completed</span>${res}</div>
+      <div class="smc-b">
+        ${lv ? `<span class="smc-lvl">${esc(lv)}</span>` : ""}
+        <h3>${esc(title)}</h3>
+        <div class="smc-meta">
+          ${range ? `<div><span class="smc-i">📅</span>${esc(range)}${list.length ? ` <span class="smc-mut">· ${list.length} sessions</span>` : ""}</div>` : ""}
+          ${att != null ? `<div><span class="smc-i">✅</span>Attendance ${att}%</div>` : ""}
+        </div>
+        ${trHtml}
+        <div class="smc-score"><span>Final average${passMark != null ? " · pass mark " + esc(formatGrade(passMark)) : ""}</span><span>${score}</span></div>
       </div>
+      <div class="smc-foot"><span></span><div class="smc-acts">
+        ${certOk ? `<button type="button" class="smc-ghost" data-mc2-result="${esc(c.id)}">View grades</button><a class="smc-btn" href="./student.html#certificates">🎓 Certificate</a>` : `<button type="button" class="smc-btn" data-mc2-result="${esc(c.id)}">View grades</button>`}
+      </div></div>
+    </article>`;
+  }
+  // Active course
+  const started = list.length ? held > 0 || (nx && nx !== list[0]) : false;
+  const startY = ymdOf(c.startDate) || (list[0] ? ymdOf(list[0].s.date) : "");
+  const startMs = startY ? localPartsMs(startY, "00:00") : NaN;
+  const daysTo = Number.isFinite(startMs) ? Math.ceil((startMs - now) / 86400000) : null;
+  const upcoming = !started && daysTo != null && daysTo > 0;
+  const pill = upcoming ? `<span class="smc-pill open">● Starts in ${daysTo} day${daysTo === 1 ? "" : "s"}</span>` : `<span class="smc-pill on">● Ongoing</span>`;
+  const pct = list.length ? Math.round((held / list.length) * 100) : null;
+  const prog = list.length ? `<div class="smc-prog"><span class="smc-bar"><i style="width:${Math.max(pct, held ? 4 : 0)}%"></i></span>Session ${held} of ${list.length}</div>` : "";
+  const nextLine = nx ? `${upcoming || !held ? "First class" : "Next class"}: ${usDay(ymdOf(nx.s.date))}${nx.s.startTime || nx.s.time ? " · " + fmtClock(nx.s.startTime || nx.s.time) : ""}` : (startY && upcoming ? "Starts " + usDay(startY) : "No upcoming class");
+  const sched = scheduleLine(c);
+  // to-do tags
+  const tags = [];
+  if (opts.progressReady) {
+    const subs = opts.subs && typeof opts.subs === "object" ? opts.subs : {};
+    const subList = Array.isArray(subs) ? subs : Object.values(subs);
+    const todayY = new Date().toISOString().slice(0, 10);
+    const hwOpen = asArray(opts.assigns).filter((a) => a.courseId === c.id && String(a.status || "Published") === "Published" && !(subs[a.id] || subList.some((x) => x.assignmentId === a.id)) && (!ymdOf(a.dueDate) || ymdOf(a.dueDate) >= todayY))
+      .sort((x, y) => String(ymdOf(x.dueDate) || "9").localeCompare(String(ymdOf(y.dueDate) || "9")));
+    if (hwOpen.length) { const d = ymdOf(hwOpen[0].dueDate); tags.push(`<span class="smc-td hw">📄 ${hwOpen.length} homework${hwOpen.length > 1 ? "s" : ""} due${d ? " " + esc(usDay(d).split(",")[0]) : ""}</span>`); }
+    const taken = new Set(asArray(opts.attempts).map((x) => x.quizId));
+    const qzOpen = asArray(opts.quizzes).filter((q) => q.courseId === c.id && String(q.status || "Published") === "Published" && !taken.has(q.id) && (!ymdOf(q.closeDate || q.dueDate) || ymdOf(q.closeDate || q.dueDate) >= todayY));
+    if (qzOpen.length) { const d = ymdOf(qzOpen[0].closeDate || qzOpen[0].dueDate); tags.push(`<span class="smc-td qz">❓ ${qzOpen.length} quiz${qzOpen.length > 1 ? "zes" : ""} open${d ? " · closes " + esc(usDay(d).split(",")[0]) : ""}</span>`); }
+    if (att != null) tags.push(`<span class="smc-td at">✅ Attendance ${att}%</span>`);
+  }
+  return `<article class="smc-c">
+    <div class="smc-im">${cover}${pill}</div>
+    <div class="smc-b">
+      ${lv ? `<span class="smc-lvl">${esc(lv)}</span>` : ""}
+      <h3>${esc(title)}</h3>
+      ${prog}
+      <div class="smc-meta">
+        <div><span class="smc-i">📅</span>${esc(nextLine)}</div>
+        ${sched ? `<div><span class="smc-i">🕕</span>${esc(sched)} <span class="smc-mut">(Beirut)</span></div>` : ""}
+      </div>
+      ${tags.length ? `<div class="smc-tags">${tags.join("")}</div>` : ""}
+      ${trHtml}
+    </div>
+    <div class="smc-foot">
+      <div class="smc-links"><button type="button" class="smc-lk" data-mc2-mat="${esc(c.id)}">📚 Materials</button><button type="button" class="smc-lk" data-mc2-sched="${esc(c.id)}">📅 Schedule</button></div>
+      <button type="button" class="smc-btn" data-mc2-open="${esc(c.id)}">Open course</button>
     </div>
   </article>`;
+}
+function ensureCss() {
+  if (document.getElementById("smc-css")) return;
+  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r1"; document.head.appendChild(l);
 }
 
 export function renderMyCoursesV2(opts) {
@@ -266,15 +317,18 @@ export function renderMyCoursesV2(opts) {
   const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
   const t0 = phone ? performance.now() : 0;
   try {
+    ensureCss();
     if (opts.loading) {
-      host.innerHTML = `<div class="mc2-wrap"><div class="mc2-head"><div><h2>My courses</h2><p class="mc2-sub">Your learning journey at GHz Academy</p></div></div><div class="mc2-grid"><div class="mc2-skel"></div><div class="mc2-skel"></div></div></div>`;
+      host.innerHTML = `<div class="smc"><div class="smc-head"><div><h2>My courses</h2><p>Your learning journey at GHz Academy.</p></div></div><div class="smc-grid"><div class="smc-skc"></div><div class="smc-skc"></div></div></div>`;
       return true;
     }
     const courses = asArray(opts.courses);
+    const q = String(state.q || "").trim().toLowerCase();
+    const match = (c) => !q || String(c?.title || "").toLowerCase().includes(q) || trainerList(c).join(" ").toLowerCase().includes(q);
     const active = courses.filter((c) => portalStatus(c).group === "active");
     const done = courses.filter((c) => portalStatus(c).group === "completed");
     const tab = state.tab === "completed" ? "completed" : "active";
-    const list = tab === "completed" ? done : active;
+    const list = (tab === "completed" ? done : active).filter(match);
     const extra = {
       progressReady: opts.progressReady === true || (asArray(opts.sessions).length + asArray(opts.assigns).length + asArray(opts.attendance).length) > 0,
       sessions: asArray(opts.sessions),
@@ -287,25 +341,28 @@ export function renderMyCoursesV2(opts) {
       certs: asArray(opts.certs),
       uid: opts.uid || ""
     };
-
-    const empty = tab === "completed"
-      ? `<div class="mc2-empty"><p>No completed courses yet<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Finished courses, results and certificates will show here.</span></p></div>`
-      : `<div class="mc2-empty"><p>You're not enrolled in an active course yet</p><button class="btn btn-sm" type="button" data-mc2-browse>Browse courses</button></div>`;
-
-    host.innerHTML = `<div class="mc2-wrap${opts.stale ? " is-stale" : ""}">
-      ${opts.stale ? `<p class="mc2-sub" style="opacity:.7">Updating courses…</p>` : ""}
-      <div class="mc2-head">
-        <div>
-          <h2>My courses</h2>
-          <p class="mc2-sub">Your learning journey at GHz Academy</p>
-        </div>
+    const empty = q
+      ? `<div class="smc-empty"><p>No courses match “${esc(state.q)}”.</p></div>`
+      : (tab === "completed"
+        ? `<div class="smc-empty"><p>No completed courses yet</p><span>Finished courses, results and certificates will show here.</span></div>`
+        : `<div class="smc-empty"><p>You're not enrolled in an active course yet</p><button class="smc-btn" type="button" data-mc2-browse>Browse courses</button></div>`);
+    const hadFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-smc-q]");
+    host.innerHTML = `<div class="smc${opts.stale ? " is-stale" : ""}">
+      <div class="smc-head">
+        <div><h2>My courses</h2><p>${opts.stale ? "Updating courses…" : "Your learning journey at GHz Academy."}</p></div>
+        <label class="smc-search"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search my courses…" aria-label="Search my courses" data-smc-q value="${esc(state.q || "")}" /></label>
       </div>
-      <div class="mc2-seg" role="tablist">
-        <button type="button" role="tab" class="${tab==="active"?"on":""}" data-mc2-tab="active">Active (${active.length})</button>
-        <button type="button" role="tab" class="${tab==="completed"?"on":""}" data-mc2-tab="completed">Completed (${done.length})</button>
+      <div class="smc-tabs" role="tablist">
+        <button type="button" role="tab" class="smc-tab${tab==="active"?" on":""}" data-mc2-tab="active">Active<b>${active.length}</b></button>
+        <button type="button" role="tab" class="smc-tab${tab==="completed"?" on":""}" data-mc2-tab="completed">Completed<b>${done.length}</b></button>
       </div>
-      ${list.length ? `<div class="mc2-grid">${list.map((c) => cardHtml(c, extra)).join("")}</div>` : empty}
+      ${list.length ? `<div class="smc-grid">${list.map((c) => cardHtml(c, extra)).join("")}</div>` : empty}
     </div>`;
+    const qi = host.querySelector("[data-smc-q]");
+    if (qi) {
+      qi.addEventListener("input", () => { state.q = qi.value; renderMyCoursesV2(opts); });
+      if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
+    }
 
     host.onclick = (e) => {
       const t = e.target?.closest?.("[data-mc2-tab],[data-mc2-open],[data-mc2-browse],[data-mc2-result],[data-mc2-sched],[data-mc2-mat]");

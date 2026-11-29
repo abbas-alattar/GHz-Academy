@@ -25,7 +25,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
     const renderBrowseCoursesV2 = async (a) => (await L("./BrowseCoursesV2.js?v=stu11-r3")).renderBrowseCoursesV2(a);
-    const renderMyCoursesV2 = async (a) => (await L("./MyCoursesV2.js?v=stu11-r2")).renderMyCoursesV2(a);
+    const renderMyCoursesV2 = async (a) => (await L("./MyCoursesV2.js?v=stu11-r3")).renderMyCoursesV2(a);
     (async () => {
       const h = ((location.hash || "").replace("#","").split("/")[0] || "").replace(/v2$/, "");
       if (h !== "courses") return;
@@ -1159,9 +1159,28 @@ import { friendlyError } from "./friendlyError.js?v=r2";
             if (!courseId || seen.has(courseId)) continue;
             seen.add(courseId);
             try {
-              const rec = await getCourseResult(courseId);
+              // Read fresh (same as the Grades page); fall back to the saved data.
+              let rec = null;
+              try {
+                if (!window.__mcFresh) window.__mcFresh = {};
+                const key = navTok + ":" + courseId;
+                if (!window.__mcFresh[key]) window.__mcFresh[key] = (async () => {
+                  const { db } = await import("./firebase-config.js?v=auth10");
+                  const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js");
+                  const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+                  const [sc, gs] = await Promise.all([getDoc(doc(db, "gradeSchemes", courseId)), getDoc(doc(db, "gradeScores", (user?.uid || auth.currentUser?.uid || "") + "_" + courseId))]);
+                  if (!sc.exists()) return null;
+                  const scheme = sc.data() || {};
+                  const r = resultFromStored(scheme, gs.exists() ? gs.data() : null, "Completed");
+                  const pass = Number.isFinite(Number(scheme.passMark)) ? Number(scheme.passMark) : 60;
+                  if (r.unpublished || r.missing || !Number.isFinite(Number(r.avg))) return { status: "unpublished", pass };
+                  return { status: r.passed ? "passed" : "failed", avg: Number(r.avg), passed: r.passed === true, pass };
+                })().catch(() => null);
+                rec = await window.__mcFresh[key];
+              } catch (_) { rec = null; }
+              if (!rec) rec = await getCourseResult(courseId);
               if (rec.status === "loading") out[courseId] = { pending: true, avg: null, passed: false };
-              else if (rec.status === "unpublished") out[courseId] = { pending: true, avg: null, passed: false, unpublished: true };
+              else if (rec.status === "unpublished") out[courseId] = { pending: true, avg: null, passed: false, unpublished: true, pass: rec.pass };
               else out[courseId] = { pending: false, avg: rec.avg, passed: rec.passed === true, pass: rec.pass };
             } catch {
               out[courseId] = { pending: true, avg: null, passed: false };
