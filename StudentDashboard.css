@@ -91,3 +91,10 @@
 .side nav a .sdb-navb { margin-left:auto; background:#F59E0B; color:#0F2747; font-size:11px !important; font-weight:700; line-height:1; border-radius:999px; padding:3px 7px; min-width:20px; text-align:center; }
 body.stu-collapsed .side nav a .sdb-navb { display:none; }
 @media (max-width: 1199px) and (min-width: 768px) { .side nav a .sdb-navb { display:none; } }
+
+/* Student portal bell: round button with a 🔔 icon (approved design) */
+body.portal-student .nv2-bell { width:40px; height:40px; border:1px solid #E2E8F0; box-shadow:none; background:#fff; }
+body.portal-student .nv2-bell:hover { background:#F8FAFC; border-color:#BFD3F2; }
+body.portal-student .nv2-bell svg { display:none !important; }
+body.portal-student .nv2-bell::before { content:"🔔"; font-size:18px; line-height:1; }
+body.portal-student .nv2-bell .nv2-badge { top:-5px; right:-5px; min-width:18px; height:18px; line-height:14px; font-size:10.5px; padding:0 4px; }
