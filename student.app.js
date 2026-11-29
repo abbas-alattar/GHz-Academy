@@ -15,7 +15,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { bootStudentDash } from "./student-dash-boot.js?v=stu11-r2";
     import { deliveryDaysHtml } from "./DeliveryDays.js?v=stu11";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js?v=stu11";
-    import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r2";
+    import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
     import { sessionStatus } from "./sessionStatus.js?v=stu11";
     import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r2";
     import { healOwnNameOnce, liveStudentName } from "./nameSync.js?v=stu11";
@@ -962,7 +962,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         const cidRaw = window.__ccCourseId || ((location.hash||"").match(/^#course\/([^/?#]+)/)||[])[1];
         const cid = cidRaw ? decodeURIComponent(cidRaw) : "";
         try {
-          const m = await import("./CourseContentV1.js?v=docx2-r2");
+          const m = await import("./CourseContentV1.js?v=docx2-r3");
           try { m.renderCourseContentV1({ host, loading: true }); } catch (_) {}
           if (!cid) return;
           m.renderCourseContentV1({ host, courseId: cid, role: "student", uid: user.uid, name: window.__ghzLiveName || "" });

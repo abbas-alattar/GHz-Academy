@@ -109,6 +109,29 @@ export function showCourseResultBox(payload) {
 
 let showing = false;
 let watchBound = false;
+/** Read the course's grade distribution and this student's scores straight from the database,
+ *  the same way the Grades page does, so the popup never shows an out-of-date "not published". */
+async function freshCourseResult(uid, courseId, store) {
+  const course = store?.courses?.[courseId] || null;
+  const title = course?.title || "this course";
+  try {
+    const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+    const [sc, gs] = await Promise.all([
+      getDoc(doc(db, "gradeSchemes", courseId)),
+      getDoc(doc(db, "gradeScores", uid + "_" + courseId))
+    ]);
+    if (!sc.exists()) return null;
+    const scheme = sc.data() || {};
+    const passN = Number(scheme.passMark);
+    const pass = Number.isFinite(passN) ? passN : 60;
+    const res = resultFromStored(scheme, gs.exists() ? gs.data() : null, course?.status || "Completed");
+    const avg = Number(res.avg);
+    if (res.unpublished || res.missing || !Number.isFinite(avg)) {
+      return { status: "unpublished", course, title, pass, unpublished: true, avg: null, passed: null };
+    }
+    return { status: res.passed ? "passed" : "failed", course, title, avg, pass, passed: res.passed === true, unpublished: false };
+  } catch (_) { return null; }
+}
 export async function maybeShowCourseResult({ uid, name, forceCourseId } = {}) {
   try {
     if (!uid || (showing && !forceCourseId)) return;
@@ -139,8 +162,10 @@ export async function maybeShowCourseResult({ uid, name, forceCourseId } = {}) {
       status: "loading", avg: null, pass: null, passed: null, unpublished: false, hasCert: false,
       onClose: () => { showing = false; }
     }) : null;
-    const rec = await getCourseResult(pick);
-    if (!wrap && rec.status === "loading") { showing = false; return; }
+    const rec = (await freshCourseResult(uid, pick, store)) || (await getCourseResult(pick));
+    // The automatic popup only appears once there is a real result to show; it will appear
+    // on a later visit if the scores are not entered yet. A popup the student opened shows any state.
+    if (!wrap && (rec.status === "loading" || rec.unpublished)) { showing = false; return; }
     let hasCert = false;
     try {
       const snap = await getDoc(doc(db, "certificates", uid + "_" + pick));

@@ -12,7 +12,7 @@ import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
 import { sessionStatus } from "./sessionStatus.js";
 import { formatGrade } from "./gradeCalc.js?v=r4";
 import { getCourseResult } from "./student-dash-data.js?v=stu11-r2";
-import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r2";
+import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
 
 const roots = new WeakMap();
 const TYPES = [
