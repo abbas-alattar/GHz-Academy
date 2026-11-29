@@ -339,7 +339,8 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       if (raw === "attendance" || raw === "attendancev2") return showView("attendancev2");
       if (raw === "profile" || raw === "profilev2") { window.__bootProfile?.(); return showView("profilev2"); }
       if (raw === "quizzes" || raw === "quizv2") return showView("quizv2");
-      if (raw === "grades" || raw === "gradesv2") return showView("gradesv2");
+      // Also accept links that name a course, e.g. #grades?course=ID or #grades/ID (from notifications).
+      if (/^grades(v2)?(?:[?/].*)?$/.test(raw)) return showView("gradesv2");
       if (raw === "announcements") return showView("announcements");
       if (raw === "notifications") return showView("notifications");
       if (raw === "certificates") return showView("certificates");
@@ -938,7 +939,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       };
       {
         const gh = (location.hash || "").replace("#", "");
-        if (gh === "grades" || gh === "gradesv2") window.__bootGrades?.(navTok);
+        if (/^grades(v2)?(?:[?/].*)?$/.test(gh)) window.__bootGrades?.(navTok);
       }
       window.__bootAnnouncements = async (tok) => {
         const host = document.getElementById("annV2Root");
