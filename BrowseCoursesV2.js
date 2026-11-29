@@ -8,7 +8,7 @@ import { icon } from "./ghz-icons.js";
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
-const state = { search: "", status: "all" };
+const state = { search: "", status: "all", trainer: "", tpOpen: false, tpQ: "" };
 const STATUSES = ["Open", "Coming soon", "Closed"];
 
 function visibleOf(catalog) {
@@ -25,10 +25,56 @@ function filtered(visible) {
     const title = c?.title ?? "";
     const desc = c?.short ?? c?.description ?? "";
     if (status !== "all" && (c?.status ?? "") !== status) return false;
+    if (!matchesTrainer(c)) return false;
     const who = (Array.isArray(c?.trainerNames) ? c.trainerNames.join(" ") : String(c?.trainerName || "")).toLowerCase();
     if (q && !title.toLowerCase().includes(q) && !desc.toLowerCase().includes(q) && !who.includes(q)) return false;
     return true;
   }).slice().sort((a, b) => String(a?.title ?? "").localeCompare(String(b?.title ?? "")));
+}
+
+function matchesTrainer(c) {
+  const t = String(state.trainer || "").toLowerCase();
+  if (!t) return true;
+  return trainersOf(c).some((n) => n.toLowerCase() === t);
+}
+function trainerList(visible) {
+  const map = new Map();
+  visible.forEach((c) => trainersOf(c).forEach((n) => {
+    const k = n.toLowerCase();
+    const cur = map.get(k) || { name: n, count: 0 };
+    cur.count++; map.set(k, cur);
+  }));
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+function avColor(n) { let h = 0; String(n).split("").forEach((ch) => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return AV[h % AV.length]; }
+const CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg>';
+const PEOPLE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>';
+function trainerPickerHtml(visible) {
+  const list = trainerList(visible);
+  if (!list.length) return "";
+  const cur = list.find((t) => t.name.toLowerCase() === String(state.trainer || "").toLowerCase());
+  const q = String(state.tpQ || "").trim().toLowerCase();
+  const shown = q ? list.filter((t) => t.name.toLowerCase().includes(q)) : list;
+  const colorOf = (n) => { const i = list.findIndex((t) => t.name.toLowerCase() === String(n).toLowerCase()); return i >= 0 ? AV[i % AV.length] : avColor(n); };
+  const av = (n, big) => `<span class="sbr-tp-av${big ? " big" : ""}" style="background:${colorOf(n)}">${esc(initials(n))}</span>`;
+  const btnInner = cur
+    ? `${av(cur.name)}<span class="sbr-tp-lbl"><small>Trainer</small>${esc(cur.name)}</span>`
+    : `<span class="sbr-tp-ico">${PEOPLE}</span><span class="sbr-tp-lbl"><small>Trainer</small>All trainers</span>`;
+  const row = (val, label, count, avatar) => {
+    const on = String(state.trainer || "").toLowerCase() === String(val).toLowerCase();
+    return `<button type="button" class="sbr-tp-opt${on ? " on" : ""}" role="option" aria-selected="${on}" data-v2="trainer" data-val="${esc(val)}">${avatar}<span class="sbr-tp-nm">${esc(label)}<small>${count} course${count === 1 ? "" : "s"}</small></span><span class="sbr-tp-ck">${on ? CHECK : ""}</span></button>`;
+  };
+  const opts = [row("", "All trainers", visible.length, `<span class="sbr-tp-av all">${PEOPLE}</span>`)]
+    .concat(shown.map((t) => row(t.name, t.name, t.count, av(t.name, true)))).join("");
+  return `<div class="sbr-tp${state.tpOpen ? " open" : ""}${cur ? " picked" : ""}">
+    <button type="button" class="sbr-tp-btn" data-v2="tp-toggle" aria-haspopup="listbox" aria-expanded="${state.tpOpen}">${btnInner}<span class="sbr-tp-chev">${CHEV}</span></button>
+    ${cur ? `<button type="button" class="sbr-tp-x" data-v2="trainer" data-val="" aria-label="Clear trainer filter">×</button>` : ""}
+    <div class="sbr-tp-pop" role="listbox" aria-label="Filter by trainer"${state.tpOpen ? "" : " hidden"}>
+      <div class="sbr-tp-h">Filter by trainer</div>
+      ${list.length > 6 ? `<input type="search" class="sbr-tp-q" placeholder="Find a trainer…" data-v2="tp-q" value="${esc(state.tpQ)}" autocomplete="off" />` : ""}
+      <div class="sbr-tp-list">${opts}${shown.length ? "" : `<p class="sbr-tp-none">No trainer matches</p>`}</div>
+    </div></div>`;
 }
 
 function startLine(c) {
@@ -146,7 +192,7 @@ function portalCardsHtml(rows, opts) {
 }
 function ensurePortalCss() {
   if (document.getElementById("sbr-css")) return;
-  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r2"; document.head.appendChild(l);
 }
 
 export function renderBrowseCoursesV2(opts) {
@@ -163,8 +209,9 @@ export function renderBrowseCoursesV2(opts) {
       try { console.log("[ghz-courses-phone] loaded", visible.length, Math.round(performance.now() - t0) + "ms"); } catch {}
     }
     const confirmed = opts.catalogConfirmed === true;
-    const counts = { all: visible.length };
-    STATUSES.forEach((s) => { counts[s] = visible.filter((c) => (c?.status ?? "") === s).length; });
+    const byTrainer = visible.filter(matchesTrainer);
+    const counts = { all: byTrainer.length };
+    STATUSES.forEach((s) => { counts[s] = byTrainer.filter((c) => (c?.status ?? "") === s).length; });
     const status = state.status || "all";
     const chips = ["all", ...STATUSES].map((s) =>
       `<button type="button" class="v2-chip${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : courseStatusLabel(s))}${confirmed || visible.length ? " " + (counts[s] || 0) : ""}</button>`
@@ -178,12 +225,18 @@ export function renderBrowseCoursesV2(opts) {
       if (!host.querySelector(".sbr")) {
         host.innerHTML = `<div class="sbr v2-wrap">
           <div class="sbr-head"><div><h2>Explore courses</h2><p>Wireless and telecom training, from LTE to 6G.</p></div>
-            <label class="sbr-search"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" /></label></div>
+            <div class="sbr-tools"><label class="sbr-search"><svg class="sbr-mag" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" /></label><div data-sbr-tp></div></div></div>
           <div class="sbr-tabs" role="tablist" data-sbr-tabs></div>
           <div data-v2-results></div></div>`;
       }
       const tb = host.querySelector("[data-sbr-tabs]");
       if (tb) tb.innerHTML = tabs;
+      const tpSlot = host.querySelector("[data-sbr-tp]");
+      if (tpSlot) {
+        const hadFocus = document.activeElement && document.activeElement.classList.contains("sbr-tp-q");
+        tpSlot.innerHTML = trainerPickerHtml(visible);
+        if (hadFocus) { const qi = tpSlot.querySelector(".sbr-tp-q"); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+      }
     } else if (phone || !host.querySelector(".v2-wrap")) {
       host.innerHTML = opts.bare
         ? `<div class="v2-wrap v2-bare"><div data-v2-results></div></div>`
@@ -235,21 +288,46 @@ export function renderBrowseCoursesV2(opts) {
     paintResults();
     hydrateCovers(host, { thumb: true, eager: 3 });
 
-    host.onclick = (e) => {
-      const t = e.target?.closest?.("[data-v2]");
-      if (!t) return;
-      const kind = t.getAttribute("data-v2");
-      if (kind === "status") {
-        state.status = t.getAttribute("data-val") || "all";
-        renderBrowseCoursesV2(opts);
-      }
-      if (kind === "clear" || kind === "retry") {
-        state.search = "";
-        state.status = "all";
-        if (searchEl) searchEl.value = "";
-        renderBrowseCoursesV2(opts);
-      }
-    };
+    host.__sbrOpts = opts;
+    if (!host.__sbrBound) {
+      host.__sbrBound = true;
+      // addEventListener (not onclick) so other code setting host.onclick cannot break the tabs/filters
+      host.addEventListener("click", (e) => {
+        const t = e.target?.closest?.("[data-v2]");
+        if (!t || !host.contains(t)) return;
+        const kind = t.getAttribute("data-v2");
+        const o = host.__sbrOpts;
+        if (kind === "status") {
+          state.status = t.getAttribute("data-val") || "all";
+          renderBrowseCoursesV2(o);
+        } else if (kind === "tp-toggle") {
+          state.tpOpen = !state.tpOpen;
+          if (!state.tpOpen) state.tpQ = "";
+          renderBrowseCoursesV2(o);
+          if (state.tpOpen) host.querySelector(".sbr-tp-q")?.focus();
+        } else if (kind === "trainer") {
+          state.trainer = t.getAttribute("data-val") || "";
+          state.tpOpen = false; state.tpQ = "";
+          renderBrowseCoursesV2(o);
+        } else if (kind === "clear" || kind === "retry") {
+          state.search = ""; state.status = "all"; state.trainer = ""; state.tpOpen = false; state.tpQ = "";
+          const se = host.querySelector("[data-v2=search]"); if (se) se.value = "";
+          renderBrowseCoursesV2(o);
+        }
+      });
+      host.addEventListener("input", (e) => {
+        if (e.target?.getAttribute?.("data-v2") === "tp-q") { state.tpQ = e.target.value || ""; renderBrowseCoursesV2(host.__sbrOpts); }
+      });
+      document.addEventListener("click", (e) => {
+        if (!state.tpOpen) return;
+        if (e.target?.closest?.(".sbr-tp")) return;
+        state.tpOpen = false; state.tpQ = "";
+        if (host.isConnected) renderBrowseCoursesV2(host.__sbrOpts);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.tpOpen) { state.tpOpen = false; state.tpQ = ""; if (host.isConnected) renderBrowseCoursesV2(host.__sbrOpts); host.querySelector(".sbr-tp-btn")?.focus(); }
+      });
+    }
     if (searchEl && searchEl.dataset.bound !== "1") {
       searchEl.dataset.bound = "1";
       searchEl.addEventListener("input", () => {
