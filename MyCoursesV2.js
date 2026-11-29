@@ -1,4 +1,4 @@
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r3";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r4";
 import { portalStatus } from "./portal-status.js?v=r2";
 import { formatCourseDate } from "./courseDates.js";
 import { statusChipShort, statusChipKind } from "./courseStatusLabel.js?v=r2";
@@ -308,7 +308,7 @@ function cardHtml(c, opts) {
 }
 function ensureCss() {
   if (document.getElementById("smc-css")) return;
-  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r2"; document.head.appendChild(l);
 }
 
 export function renderMyCoursesV2(opts) {

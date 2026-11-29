@@ -279,7 +279,23 @@ export async function loadCourseCover(courseId, course, opts) {
   }
 }
 
+function ensureFitCss() {
+  if (typeof document === "undefined" || document.getElementById("ghz-cover-fit-css")) return;
+  const st = document.createElement("style");
+  st.id = "ghz-cover-fit-css";
+  // Show the whole photo (never cropped); a blurred copy of the same photo fills any spare space.
+  st.textContent = `
+.ghz-cover-fit { position: relative; overflow: hidden; background: #0B1B33; }
+.ghz-cover-fit > .ghz-cover-blur { position: absolute; inset: -24px; background-size: cover; background-position: center;
+  filter: blur(22px) saturate(1.15) brightness(.78); transform: scale(1.08); z-index: 0; pointer-events: none; }
+.ghz-cover-fit > img.ghz-cover-photo { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  max-width: none !important; object-fit: contain !important; object-position: center !important; background: transparent !important; z-index: 1; }
+`;
+  document.head.appendChild(st);
+}
+
 export function hydrateCovers(root, opts) {
+  ensureFitCss();
   const host = root && root.querySelectorAll ? root : document;
   const nodes = [...host.querySelectorAll("[data-cover-id]")];
   // Always show the full-quality cover so every card looks the same everywhere.
@@ -300,6 +316,14 @@ export function hydrateCovers(root, opts) {
       img.decoding = "async";
       el.style.position = el.style.position || "relative";
       el.style.aspectRatio = el.style.aspectRatio || "16/9";
+      el.classList.add("ghz-cover-fit");
+      if (!el.querySelector(":scope > .ghz-cover-blur")) {
+        const blur = document.createElement("div");
+        blur.className = "ghz-cover-blur";
+        blur.setAttribute("aria-hidden", "true");
+        blur.style.backgroundImage = 'url("' + String(rec.data).replace(/"/g, "%22") + '")';
+        el.appendChild(blur);
+      }
       const show = () => {
         img.classList.add("is-on");
         try {

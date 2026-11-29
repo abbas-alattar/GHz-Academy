@@ -16,7 +16,7 @@
 .smc-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; }
 .smc-c { background:#fff; border:1px solid var(--sm-line); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
 .smc-c:hover { box-shadow:0 8px 24px rgba(15,39,71,.08); }
-.smc-im { position:relative; height:150px; background:#E8EEF6; overflow:hidden; }
+.smc-im { position:relative; height:auto; aspect-ratio:16/9; background:#E8EEF6; overflow:hidden; }
 .smc-im .ghz-cover, .smc-im .ghz-cover img, .smc-im .ghz-cover svg { width:100%; height:100%; object-fit:cover; display:block; }
 .smc-pill, .smc-res { position:absolute; top:12px; border-radius:999px; padding:5px 11px; font-size:12.5px; font-weight:700; line-height:1; z-index:2; }
 .smc-pill { left:12px; background:#fff; }

@@ -4,7 +4,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/fi
 import { collection, query, where, getDocs, getDoc, doc, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { studentCacheClear, studentCacheGet, studentCacheSet, logFail } from "./student-fetch.js";
 import { ghzPerf, timedQuery } from "./ghz-perf.js";
-import { stripCoverFields, slimListCourse } from "./coverFor.js?v=stu11-r3";
+import { stripCoverFields, slimListCourse } from "./coverFor.js?v=stu11-r4";
 import { getDisplayName } from "./displayName.js";
 
 const listeners = new Set();

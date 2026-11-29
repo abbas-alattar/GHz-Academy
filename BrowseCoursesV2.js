@@ -1,7 +1,7 @@
 import { formatDuration, formatSchedule } from "./DeliveryDays.js";
 import { formatBeirutTimeLine, timeInfoButton, bindTimePopovers } from "./courseTimeFacts.js";
 import { formatCourseDate } from "./courseDates.js";
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r3";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r4";
 import { courseStatusLabel, statusChipKind, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { icon } from "./ghz-icons.js";
 
@@ -206,7 +206,7 @@ function portalCardsHtml(rows, opts) {
 }
 function ensurePortalCss() {
   if (document.getElementById("sbr-css")) return;
-  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r2"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r3"; document.head.appendChild(l);
 }
 
 export function renderBrowseCoursesV2(opts) {
