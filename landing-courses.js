@@ -1,8 +1,8 @@
 import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs, query, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r4";
-import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r4";
+import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r5";
+import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r5";
 import { publicCardActions, moneyLabel } from "./courseCardActions.js?v=r3";
 
 const PUBLIC = ["Open", "Coming soon", "Closed"];
@@ -100,7 +100,7 @@ try {
   });
   const want = new URLSearchParams(location.search).get("course");
   if (want) {
-    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=21-r5");
+    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=21-r6");
     const c = list.find((x) => String(x.id) === want || String(x.slug || "").toLowerCase() === want.toLowerCase() || String(x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === want.toLowerCase());
     if (c) location.replace("./course.html?id=" + encodeURIComponent(c.id));
     else applyCourseParam(false);

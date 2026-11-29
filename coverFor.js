@@ -290,8 +290,29 @@ function ensureFitCss() {
   filter: blur(22px) saturate(1.15) brightness(.78); transform: scale(1.08); z-index: 0; pointer-events: none; }
 .ghz-cover-fit > img.ghz-cover-photo { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
   max-width: none !important; object-fit: contain !important; object-position: center !important; background: transparent !important; z-index: 1; }
+.ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: cover !important; object-position: center 30% !important; }
+.ghz-cover-fit.ghz-cover-fill > .ghz-cover-blur { display: none; }
 `;
   document.head.appendChild(st);
+}
+
+// Photo shape close to the box shape -> fill the card edge to edge (tiny trim only).
+// Very different shape -> show the whole photo with a blurred fill behind it.
+function applyFit(el, img) {
+  try {
+    const bw = el.clientWidth, bh = el.clientHeight;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (!bw || !bh || !iw || !ih) return;
+    const diff = Math.abs(Math.log((iw / ih) / (bw / bh)));
+    el.classList.toggle("ghz-cover-fill", diff < 0.35);
+  } catch (_) {}
+}
+let fitRO = null;
+function watchFit(el, img) {
+  applyFit(el, img);
+  if (typeof ResizeObserver !== "function") return;
+  if (!fitRO) fitRO = new ResizeObserver((ents) => ents.forEach((en) => { const im = en.target.querySelector(":scope > img.ghz-cover-photo"); if (im) applyFit(en.target, im); }));
+  fitRO.observe(el);
 }
 
 export function hydrateCovers(root, opts) {
@@ -326,6 +347,7 @@ export function hydrateCovers(root, opts) {
       }
       const show = () => {
         img.classList.add("is-on");
+        watchFit(el, img);
         try {
           const cnv = document.createElement("canvas");
           cnv.width = 12; cnv.height = 12;

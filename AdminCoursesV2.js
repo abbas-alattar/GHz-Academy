@@ -4,7 +4,7 @@ import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { statusLabel, statusChipKind, statusChipShort, adminCourseTabLabel, matchesAdminCourseTab, registrationOpenLabel, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r4";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r5";
 import { icon } from "./ghz-icons.js";
 
 function showSecErr(host, err, retry) {
