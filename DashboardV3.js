@@ -181,14 +181,32 @@ function ensureCss() {
   const link = document.createElement("link");
   link.id = "sdb-css";
   link.rel = "stylesheet";
-  link.href = "./StudentDashboard.css?v=r1";
+  link.href = "./StudentDashboard.css?v=r2";
   document.head.appendChild(link);
 }
-const shortDay = (ymd) => {
+const shortDayOld = (ymd) => {
   const p = String(ymd || "").slice(0, 10).split("-").map(Number);
   if (p.length < 3 || !p[0]) return "";
   return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 };
+const ymdDate = (ymd) => { const p = String(ymd || "").slice(0, 10).split("-").map(Number); return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2]) : null; };
+const usDay = (ymd) => { const d = ymdDate(ymd); return d ? d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : ""; };
+const usTime = (raw) => { const t = colonTime(raw); if (!t) return ""; const [h, m] = t.split(":").map(Number); if (!Number.isFinite(h)) return ""; return ((h % 12) || 12) + ":" + String(m || 0).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
+const usWhen = (ymd, raw) => [usDay(ymd), usTime(raw)].filter(Boolean).join(" · ");
+const shortCourse = (t) => {
+  const w = String(t || "").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "";
+  if (w.join(" ").length <= 14) return w.join(" ");
+  if (w[0].length <= 3 && w[1]) return w[0] + " " + w[1].slice(0, 3) + ".";
+  return w[0].length > 10 ? w[0].slice(0, 10) + "." : w[0];
+};
+const midCourse = (t) => {
+  const w = String(t || "").trim().split(/\s+/).filter(Boolean);
+  if (w.length <= 2) return w.join(" ");
+  return /^(for|of|and|to|in|the|on|with|&)$/i.test(w[1]) ? w[0] : w.slice(0, 2).join(" ");
+};
+const nb = (t) => String(t || "").replace(/ /g, "\u00a0");
+const shortDay = (ymd) => usDay(ymd);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 
 function Dash({ onClassic }) {
@@ -331,17 +349,20 @@ function Dash({ onClassic }) {
     const st = sessionStatus(s, now, data);
     if (st === "Completed") return;
     const t = String(s.title || "").trim();
-    events.push({ key: k, kind: "cl", sort: k + "T" + (colonTime(s.startTime) || "00:00"), title: (titleOf(data, s.courseId) || "Class") + (t && !/^session$/i.test(t) ? " · " + t : ""), side: s.startTime ? colonTime(s.startTime) : "", href: "#schedule" });
+    const order = sessionsList.filter((x) => x.courseId === s.courseId && x.status !== "Cancelled").map((x) => String(x.date || "").slice(0, 10) + "T" + (colonTime(x.startTime) || "00:00") + "#" + x.id).sort();
+    const num = order.indexOf(k + "T" + (colonTime(s.startTime) || "00:00") + "#" + s.id) + 1;
+    const label = t && !/^session( \d+)?$/i.test(t) ? t : (num > 0 ? "Session " + num : "Class");
+    events.push({ key: k, kind: "cl", sort: k + "T" + (colonTime(s.startTime) || "00:00"), title: midCourse(titleOf(data, s.courseId) || "Class") + " · " + label, side: usTime(s.startTime), href: "#schedule" });
   });
   hw.pending.forEach((a) => {
     const k = dueLocal(a.dueDate);
     if (!inWeek(k)) return;
-    events.push({ key: k, kind: "hw", sort: k + "T23:58", title: (a.title || "Homework") + " due", side: titleOf(data, a.courseId), href: "#homework/" + a.id });
+    events.push({ key: k, kind: "hw", sort: k + "T23:58", title: (a.title || "Homework") + " due", side: shortCourse(titleOf(data, a.courseId)), href: "#homework/" + a.id });
   });
   qzOpen.forEach((q) => {
     const k = dueLocal(q.closeDate || q.dueDate || q.closesAt);
     if (!inWeek(k)) return;
-    events.push({ key: k, kind: "qz", sort: k + "T23:59", title: (q.title || "Quiz") + " closes", side: titleOf(data, q.courseId), href: "#quiz/" + q.id });
+    events.push({ key: k, kind: "qz", sort: k + "T23:59", title: (q.title || "Quiz") + " closes", side: shortCourse(titleOf(data, q.courseId)), href: "#quiz/" + q.id });
   });
   events.sort((x, y) => x.sort.localeCompare(y.sort));
   const dayHas = (k, kind) => events.some((ev) => ev.key === k && ev.kind === kind);
@@ -353,9 +374,9 @@ function Dash({ onClassic }) {
   const firstQz = qzOpen[0];
   const qzClose = firstQz ? shortDay(dueLocal(firstQz.closeDate || firstQz.dueDate || firstQz.closesAt)) : "";
   const tiles = [];
-  if (hwOpen.length || hw.overdue.length) tiles.push({ k: "hw", n: hwOpen.length + hw.overdue.length, l: "Homework due" + (nextHwDue ? " · " + nextHwDue : ""), warn: hw.overdue.length ? plural(hw.overdue.length, "overdue", "overdue") : "", href: "#homework", go: "Open" });
-  if (qzOpen.length) tiles.push({ k: "qz", n: qzOpen.length, l: (qzOpen.length === 1 ? "Quiz open" : "Quizzes open") + (qzClose ? " · closes " + qzClose : ""), href: "#quizzes", go: "Start" });
-  if (unreadN) tiles.push({ k: "an", n: unreadN, l: "Unread announcement" + (unreadN === 1 ? "" : "s") + (latestAgo ? " · latest " + latestAgo : ""), href: "#announcements", go: "Read" });
+  if (hwOpen.length || hw.overdue.length) tiles.push({ k: "hw", n: hwOpen.length + hw.overdue.length, l: "Homework due" + (nextHwDue ? " · " + nb(nextHwDue) : ""), warn: hw.overdue.length ? plural(hw.overdue.length, "overdue", "overdue") : "", href: "#homework", go: "Open" });
+  if (qzOpen.length) tiles.push({ k: "qz", n: qzOpen.length, l: (qzOpen.length === 1 ? "Quiz open" : "Quizzes open") + (qzClose ? " · closes\u00a0" + nb(qzClose.split(",")[0]) : ""), href: "#quizzes", go: "Start" });
+  if (unreadN) tiles.push({ k: "an", n: unreadN, l: "Unread announcement" + (unreadN === 1 ? "" : "s") + (latestAgo ? " · latest\u00a0" + nb(latestAgo) : ""), href: "#announcements", go: "Read" });
   const showAtt = attPct !== "—" && activeForAtt.length > 0;
   if (tiles.length && showAtt) tiles.push({ k: "at", n: attPct + "%", l: "Attendance", href: "#attendance" });
   const tileIco = { hw: "M14 3H6v18h12V8l-4-5z M14 3v5h5", qz: "M12 17h.01 M9.1 9a3 3 0 115.8 1c0 2-3 2-3 4 M12 21a9 9 0 110-18 9 9 0 010 18z", an: "M3 11v2h2l8 5V6L5 11H3z M18 8a4 4 0 010 8", at: "M9 12l2 2 4-4 M12 21a9 9 0 110-18 9 9 0 010 18z" };
@@ -374,6 +395,17 @@ function Dash({ onClassic }) {
     return idx >= 0 && list.length > 1 ? "Session " + (idx + 1) + " of " + list.length : "";
   })();
 
+  const navCounts = { homework: hwOpen.length + hw.overdue.length, quizzes: qzOpen.length };
+  try {
+    Object.entries(navCounts).forEach(([key, n]) => {
+      document.querySelectorAll('.side nav a[data-view="' + key + '"]').forEach((a) => {
+        let b = a.querySelector(".sdb-navb");
+        if (!n) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement("span"); b.className = "sdb-navb"; a.appendChild(b); }
+        b.textContent = String(n);
+      });
+    });
+  } catch (_) {}
   return e("div", { className: "sdb" },
     dashFresh ? null : e("p", { className: "sdb-note" }, "Updating dashboard…"),
     e("section", { className: "sdb-hero" },
@@ -388,11 +420,11 @@ function Dash({ onClassic }) {
       nextClass ? e("a", { className: "sdb-next", href: "#schedule", onClick: goHash("#schedule") },
         e("small", null, "Next class"),
         e("strong", null, nextTitle),
-        e("span", null, fmtClassWhen(nextClass.s.date, nextClass.s.startTime) + (nextSessLabel ? " · " + nextSessLabel : ""))) : null
+        e("span", null, usWhen(nextClass.s.date, nextClass.s.startTime) + (nextSessLabel ? " · " + nextSessLabel : ""))) : null
     ),
     tiles.length
       ? e("div", { className: "sdb-todo" }, tiles.map((t) => e("a", { key: t.k, className: "sdb-tile", href: t.href, onClick: goHash(t.href) },
-          e("div", { className: "sdb-ico " + t.k }, sdbIco(tileIco[t.k])),
+          e("div", { className: "sdb-ico " + t.k, "aria-hidden": "true" }, { hw: "📄", qz: "❓", an: "📣", at: "✅" }[t.k]),
           e("div", { className: "sdb-tt" }, e("b", null, String(t.n)), e("span", null, t.l), t.warn ? e("em", null, t.warn) : null),
           t.go ? e("span", { className: "sdb-go" }, t.go + " ›") : null)))
       : e("div", { className: "sdb-clear" }, e("span", null, "🎉"), e("b", null, "You're all caught up"), e("span", { className: "sdb-mut" }, "No homework, quizzes or unread announcements right now." + (showAtt ? " Attendance " + attPct + "%." : ""))),
@@ -408,7 +440,7 @@ function Dash({ onClassic }) {
           const nextHwItem = hw.pending.filter((a) => a.courseId === cid)[0];
           const nextQzItem = qzOpen.filter((q) => q.courseId === cid)[0];
           const cand = [];
-          if (nextSess) cand.push({ t: nextSess.t, txt: "Class " + fmtClassWhen(nextSess.s.date, nextSess.s.startTime) });
+          if (nextSess) cand.push({ t: nextSess.t, txt: "Class " + usWhen(nextSess.s.date, nextSess.s.startTime) });
           if (nextHwItem) cand.push({ t: localPartsMs(dueLocal(nextHwItem.dueDate), "23:58"), txt: (nextHwItem.title || "Homework") + " due " + shortDay(dueLocal(nextHwItem.dueDate)) });
           if (nextQzItem) { const k = dueLocal(nextQzItem.closeDate || nextQzItem.dueDate || nextQzItem.closesAt); cand.push({ t: k ? localPartsMs(k, "23:59") : Infinity, txt: (nextQzItem.title || "Quiz") + (k ? " closes " + shortDay(k) : " is open") }); }
           cand.sort((x, y) => (x.t || Infinity) - (y.t || Infinity));
@@ -442,7 +474,7 @@ function Dash({ onClassic }) {
             e("i", { className: "sdb-dots" }, dayHas(d.key, "cl") ? e("u", { className: "cl" }) : null, dayHas(d.key, "hw") ? e("u", { className: "hw" }) : null, dayHas(d.key, "qz") ? e("u", { className: "qz" }) : null)))),
           events.length
             ? events.slice(0, 6).map((ev, i) => e("a", { className: "sdb-ev", key: i, href: ev.href, onClick: goHash(ev.href) },
-                e("span", { className: "sdb-evd" }, ev.key === todayKey ? "Today" : shortDay(ev.key).replace(/,.*$/, "")),
+                e("span", { className: "sdb-evd" }, ev.key === todayKey ? "Today" : (() => { const d = ymdDate(ev.key); return d ? d.toLocaleDateString("en-US", { weekday: "short" }) + " " + d.getDate() : ""; })()),
                 e("u", { className: ev.kind }),
                 e("span", { className: "sdb-evt" }, ev.title),
                 e("span", { className: "sdb-evs" }, ev.side)))
@@ -456,15 +488,7 @@ function Dash({ onClassic }) {
             e("div", null, "Passed", e("b", { className: "ok" }, String(passedN))),
             e("div", null, "Failed", e("b", { className: "bad" }, String(failedN)))),
           e("p", { className: "sdb-mut", style: { margin: "10px 0 0" } }, avg.n ? "Based on " + plural(avg.n, "completed course", "completed courses") + "." : "Shows after a course is completed.")
-        )),
-        announcements.length ? e(CardBound, null, e("div", { className: "sdb-box" },
-          e("div", { className: "sdb-h" }, e("h3", null, "Announcements"), e("a", { href: "#announcements", onClick: goHash("#announcements") }, "See all")),
-          [...announcements].sort((x, y) => (y.createdAt?.toMillis?.() || 0) - (x.createdAt?.toMillis?.() || 0)).slice(0, 3).map((a) =>
-            e("a", { className: "sdb-ann", key: a.id, href: "#announcements", onClick: goHash("#announcements") },
-              getReadSet(uid).has(String(a.id)) ? e("i", { className: "sdb-read" }) : e("i", { className: "sdb-unread" }),
-              e("span", { className: "sdb-annt" }, a.title || "Announcement"),
-              e("span", { className: "sdb-mut" }, a.createdAt?.toMillis ? annTimeAgo(a.createdAt.toMillis()) : "")))
-        )) : null
+        ))
       )
     )
   );

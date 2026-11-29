@@ -12,7 +12,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
     import { portalStatus, statusBadgeHtml, completedOn } from "./portal-status.js?v=stu11-r2";
     import { courseStatusLabel, canRegisterForCourse } from "./courseStatusLabel.js?v=stu11-r2";
-    import { bootStudentDash } from "./student-dash-boot.js?v=stu11-r3";
+    import { bootStudentDash } from "./student-dash-boot.js?v=stu11-r4";
     import { deliveryDaysHtml } from "./DeliveryDays.js?v=stu11";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js?v=stu11";
     import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
@@ -180,7 +180,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       document.querySelectorAll(".side a").forEach((a) => a.classList.toggle("on", (a.dataset.view||"").replace(/v2$/,"") === raw0));
     } catch (_) {}
     import("./StudentTheme.js?v=stu11").then((m) => { try { m.bootStudentTheme(); } catch (err) { window.__ghzBootErr = fmtErr(err); } }).catch((err) => { window.__ghzBootErr = fmtErr(err); });
-    const bootDash = () => import("./DashboardV3.js?v=stu11-r2").then((m) => {
+    const bootDash = () => import("./DashboardV3.js?v=stu11-r3").then((m) => {
       const host = document.getElementById("studentDashRoot");
       try {
         if (m.bootDashboardV3(host, () => { try { bootStudentDash(); } catch (e) { showSecErr(host, e); } })) window.__ghzBootOk = true;
