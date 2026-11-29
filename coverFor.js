@@ -290,7 +290,7 @@ function ensureFitCss() {
   filter: blur(22px) saturate(1.15) brightness(.78); transform: scale(1.08); z-index: 0; pointer-events: none; }
 .ghz-cover-fit > img.ghz-cover-photo { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
   max-width: none !important; object-fit: contain !important; object-position: center !important; background: transparent !important; z-index: 1; }
-.ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: cover !important; object-position: center 30% !important; }
+.ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: cover !important; }
 .ghz-cover-fit.ghz-cover-fill > .ghz-cover-blur { display: none; }
 .ghz-cover-fit.ghz-cover-natural > .ghz-cover-blur { display: none; }
 .ghz-cover-fit.ghz-cover-natural > img.ghz-cover-photo { object-fit: contain !important; object-position: center !important; }
@@ -298,33 +298,79 @@ function ensureFitCss() {
   document.head.appendChild(st);
 }
 
-// Card photos take the photo's own shape, so the whole picture shows exactly as uploaded
-// (no cropping, no side bars). Tiny thumbnails (e.g. in lists) keep their box and fill it.
-function applyFit(el, img) {
+// Cards keep their own (uniform) shape and the photo fills it. The crop is moved to the
+// most important part of the picture: we score a small copy of the photo for detail
+// (edges) and skin tones (faces), favour the upper part, and pick the best window.
+function focusMap(img) {
+  if (img._ghzFocus !== undefined) return img._ghzFocus;
+  img._ghzFocus = null;
   try {
     const iw = img.naturalWidth, ih = img.naturalHeight;
-    const bw = el.clientWidth;
-    if (!iw || !ih || !bw) return;
-    if (bw >= 180) {
-      const ar = iw + " / " + ih;
-      if (el.style.aspectRatio !== ar) {
-        el.style.aspectRatio = ar;
-        el.style.height = "auto";
-        el.style.maxHeight = "none";
-        el.style.minHeight = "0";
-        el.style.alignSelf = "flex-start";
-        const par = el.parentElement;
-        // card wrappers that had a fixed photo height follow the photo too
-        if (par && par.children.length <= 4 && par.clientWidth - bw < 4 && getComputedStyle(par).overflow === "hidden") {
-          par.style.height = "auto"; par.style.maxHeight = "none"; par.style.aspectRatio = "auto";
-        }
-      }
-      el.classList.add("ghz-cover-natural");
-      el.classList.remove("ghz-cover-fill");
-    } else {
-      el.classList.add("ghz-cover-fill");
-      el.classList.remove("ghz-cover-natural");
+    const W = 72, H = Math.max(8, Math.round(W * ih / iw));
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data;
+    const L = new Float32Array(W * H), skin = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      L[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (r > 95 && g > 40 && b > 20 && r > g && r > b && r - g > 15 && r - b > 15 && Math.max(r, g, b) - Math.min(r, g, b) > 15) skin[i] = 1;
     }
+    const m = new Float32Array(W * H);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const e = Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + W] - L[i - W]);
+      m[i] = (e + (skin[i] ? 60 : 0)) * (1.2 - 0.4 * (y / H));
+    }
+    img._ghzFocus = { W, H, m };
+  } catch (_) { img._ghzFocus = null; }
+  return img._ghzFocus;
+}
+function bestPos(img, bw, bh) {
+  const f = focusMap(img);
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!f) return "center 30%";
+  const br = bw / bh, ir = iw / ih;
+  const { W, H, m } = f;
+  if (Math.abs(Math.log(ir / br)) < 0.02) return "center center";
+  if (ir > br) {
+    const ww = Math.max(1, Math.round(H * br));
+    if (ww >= W) return "center center";
+    const col = new Float32Array(W);
+    for (let x = 0; x < W; x++) { let t = 0; for (let y = 0; y < H; y++) t += m[y * W + x]; col[x] = t; }
+    let best = 0, bx = 0, cur = 0;
+    for (let x = 0; x < ww; x++) cur += col[x];
+    for (let x0 = 0; x0 <= W - ww; x0++) {
+      if (x0 > 0) cur += col[x0 + ww - 1] - col[x0 - 1];
+      const off = Math.abs((x0 + ww / 2) / W - 0.5);
+      const sc = cur * (1 - 0.35 * off);
+      if (sc > best) { best = sc; bx = x0; }
+    }
+    return Math.round(bx / (W - ww) * 100) + "% center";
+  }
+  const wh = Math.max(1, Math.round(W / br));
+  if (wh >= H) return "center center";
+  const row = new Float32Array(H);
+  for (let y = 0; y < H; y++) { let t = 0; for (let x = 0; x < W; x++) t += m[y * W + x]; row[y] = t; }
+  let best = 0, by = 0, cur = 0;
+  for (let y = 0; y < wh; y++) cur += row[y];
+  for (let y0 = 0; y0 <= H - wh; y0++) {
+    if (y0 > 0) cur += row[y0 + wh - 1] - row[y0 - 1];
+    const off = Math.abs((y0 + wh / 2) / H - 0.42);
+    const sc = cur * (1 - 0.35 * off);
+    if (sc > best) { best = sc; by = y0; }
+  }
+  return "center " + Math.round(by / (H - wh) * 100) + "%";
+}
+function applyFit(el, img) {
+  try {
+    const bw = el.clientWidth, bh = el.clientHeight;
+    if (!bw || !bh || !img.naturalWidth) return;
+    el.classList.add("ghz-cover-fill");
+    el.classList.remove("ghz-cover-natural");
+    const pos = bestPos(img, bw, bh);
+    img.style.setProperty("object-position", pos, "important");
   } catch (_) {}
 }
 let fitRO = null;

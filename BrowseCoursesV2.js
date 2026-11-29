@@ -1,7 +1,7 @@
 import { formatDuration, formatSchedule } from "./DeliveryDays.js";
 import { formatBeirutTimeLine, timeInfoButton, bindTimePopovers } from "./courseTimeFacts.js";
 import { formatCourseDate } from "./courseDates.js";
-import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r6";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
 import { courseStatusLabel, statusChipKind, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { icon } from "./ghz-icons.js";
 
