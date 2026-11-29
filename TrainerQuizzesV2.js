@@ -8,7 +8,7 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimes
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId } from "./TrainerStore.js";
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
-import { exportAdminPdf } from "./AdminPdfExport.js";
+import { exportAdminPdf } from "./AdminPdfExport.js?v=r5";
 import { CourseSelect, pickCreateCourseId, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
 import { RowMenu } from "./TrainerRowMenu.js";
 

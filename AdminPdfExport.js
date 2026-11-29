@@ -47,7 +47,7 @@ async function loadLogoUrl(path) {
 async function logoPng() {
   if (logoCache !== undefined) return logoCache;
   logoCache = null;
-  for (const path of ["./logo-mark.png", "./pdf-logo.png", "./logo.png"]) {
+  for (const path of ["./report-logo.png", "./grades-pdf-logo.png", "./logo-mark.png", "./logo.png"]) {
     try {
       logoCache = await loadLogoUrl(path);
       if (logoCache?.data) return logoCache;
@@ -74,7 +74,7 @@ async function gradesPdfLogo() {
 function logoBox(logo) {
   const nw = logo?.nw || 260;
   const nh = logo?.nh || 70;
-  const lw = 46;
+  const lw = 54;
   const lh = Math.max(8, lw * (nh / nw));
   return { lw, lh };
 }
@@ -89,7 +89,7 @@ function paintModernHeader(doc, logo, title, who, when) {
   if (logo?.data) {
     try {
       const { lw, lh } = logoBox(logo);
-      doc.addImage(logo.data, "PNG", 12, 8, lw, lh);
+      doc.addImage(logo.data, "PNG", 12, (28 - lh) / 2, lw, lh, "ghz-logo", "FAST");
     } catch (_) {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(13);
@@ -223,7 +223,10 @@ export async function exportAdminPdf({
   filters = "",
   summary = "",
   preparedBy,
-  previewWin = null
+  previewWin = null,
+  centered = false,   // centre the values in every column except the first (names)
+  grid = false,       // outer and inner border lines
+  foot = null         // a final summary row, e.g. ["Class average", "84.5", ...]
 } = {}) {
   const pack = await ensureLibs();
   const jsPDF = pack.jsPDF || pack.default || window.jspdf?.jsPDF;
@@ -235,12 +238,9 @@ export async function exportAdminPdf({
   const who = preparedBy || adminName();
   const when = beirutNow();
   const title = page + " report";
-  const drawChrome = (data) => {
-    const w = doc.internal.pageSize.getWidth();
-    const h = doc.internal.pageSize.getHeight();
+  // Page numbers are written once at the end, when the total is known.
+  const drawChrome = () => {
     paintModernHeader(doc, logo, title, who, when);
-    const pages = doc.internal.getNumberOfPages();
-    doc.text("Page " + data.pageNumber + " of " + pages, w - 14, h - 6, { align: "right" });
   };
 
   const head = [cols.map((c) => c.label)];
@@ -249,14 +249,18 @@ export async function exportAdminPdf({
     return v == null || v === "" ? "—" : String(v);
   }));
 
+  const colAlign = centered ? Object.fromEntries(cols.map((c, i) => [i, { halign: i === 0 ? "left" : "center" }])) : {};
+  const footRow = Array.isArray(foot) && foot.length ? [cols.map((c, i) => (foot[i] == null || foot[i] === "" ? "" : String(foot[i])))] : null;
   doc.autoTable({
     head,
     body,
+    ...(footRow ? { foot: footRow, showFoot: "lastPage", footStyles: { fillColor: [226, 236, 250], textColor: [15, 39, 71], fontStyle: "bold", valign: "middle" } } : {}),
+    ...(grid ? { theme: "grid", tableLineColor: [100, 116, 139], tableLineWidth: 0.35 } : {}),
     startY: 48,
     margin: { top: 36, left: 14, right: 14, bottom: 18 },
-    styles: { fontSize: 9, cellPadding: 3, overflow: "linebreak", valign: "middle", textColor: [15, 39, 71] },
-    columnStyles: Object.fromEntries(cols.map((c, i) => /student/i.test(c.label) ? [i, { cellWidth: 48, overflow: "linebreak", fontStyle: "normal" }] : []).filter((x) => x.length)),
-    headStyles: { fillColor: [15, 39, 71], textColor: [255, 255, 255], fontStyle: "bold", valign: "middle" },
+    styles: { fontSize: 9, cellPadding: 3, overflow: "linebreak", valign: "middle", textColor: [15, 39, 71], ...(grid ? { lineColor: [203, 213, 225], lineWidth: 0.2 } : {}) },
+    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { ...(colAlign[i] || {}), ...(/student/i.test(c.label) ? { cellWidth: 48, overflow: "linebreak", fontStyle: "normal" } : {}) }])),
+    headStyles: { fillColor: [15, 39, 71], textColor: [255, 255, 255], fontStyle: "bold", valign: "middle", ...(grid ? { lineColor: [100, 116, 139], lineWidth: 0.2 } : {}) },
     alternateRowStyles: { fillColor: [248, 250, 252] },
     rowPageBreak: "avoid",
     didDrawPage: (data) => {
@@ -270,6 +274,7 @@ export async function exportAdminPdf({
       }
     },
     didParseCell: (data) => {
+      if (centered) data.cell.styles.halign = data.column.index === 0 ? "left" : "center";
       if (data.section !== "body") return;
       const col = cols[data.column.index];
       if (!col) return;
@@ -386,7 +391,7 @@ function paintGradeHeader(doc, logo, when) {
       const nw = logo.nw || 260, nh = logo.nh || 70;
       const lh = 14;
       const lw = Math.max(18, lh * (nw / Math.max(1, nh)));
-      doc.addImage(logo.data, "PNG", 12, (28 - lh) / 2, lw, lh);
+      doc.addImage(logo.data, "PNG", 12, (28 - lh) / 2, lw, lh, "ghz-logo", "FAST");
     } catch (_) {
       doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(255, 255, 255);
       doc.text("GHz Academy", 14, 17);

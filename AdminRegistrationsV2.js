@@ -1,6 +1,6 @@
 import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js";
+import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 
 function showSecErr(host, err, retry) {

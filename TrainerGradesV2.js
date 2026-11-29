@@ -8,7 +8,7 @@ import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTraine
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
 import { isCourseLocked } from "./course-lock.js";
 import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4";
-import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js";
+import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { formatCourseDate } from "./courseDates.js";
 
@@ -497,6 +497,9 @@ function CourseSheet({ pack, course, uid, go }) {
   };
   const pdf = () => exportAdminPdf({
     page: (course.title || "Course") + " · Grades",
+    centered: true,
+    grid: true,
+    foot: ["Class average", ...foot, classAvg, ""],
     filters: (Array.isArray(course.trainerNames) ? course.trainerNames.join(", ") : course.trainerName || ""),
     columns: [{ key: "n", label: "Student" }, ...comps.map((c) => ({ key: c.id, label: c.title })), { key: "avg", label: "Average" }, { key: "st", label: "Status" }],
     rows: rows.map((r) => { const o = { n: nameWithId(r.en.studentName, id7(r.en)).label, avg: r.info.avg == null ? "—" : fmt1(r.info.avg), st: r.info.csv }; comps.forEach((c) => { const v = displayed(r, c); o[c.id] = parseScore(v) == null ? "—" : fmt1(v); }); return o; })
@@ -894,6 +897,9 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
   };
   const pdf = () => exportAdminPdf({
     page: (course.title || "Course") + " · Grades",
+    centered: true,
+    grid: true,
+    foot: ["Class average", classAvg],
     columns: [{ key: "n", label: "Student" }, { key: "avg", label: "Average" }],
     rows: vis.map((en) => ({ n: en.studentName, avg: avgOf(en) == null ? "—" : fmt1(avgOf(en)) }))
   });
