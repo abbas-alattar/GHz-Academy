@@ -238,7 +238,7 @@ export function renderBrowseCoursesV2(opts) {
         `<button type="button" class="sbr-tab${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : (s === "Coming soon" ? "Open for registration" : "Ongoing"))}${confirmed || visible.length ? `<b>${counts[s] || 0}</b>` : ""}</button>`).join("");
       if (!host.querySelector(".sbr")) {
         host.innerHTML = `<div class="sbr v2-wrap">
-          <div class="sbr-head"><div><h2>Explore courses</h2><p>Wireless and telecom training, from LTE to 6G.</p></div>
+          <div class="sbr-head"><div><h2>Explore courses</h2></div>
             <div class="sbr-tools"><label class="sbr-search"><svg class="sbr-mag" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" /></label><div data-sbr-tp></div></div></div>
           <div class="sbr-tabs" role="tablist" data-sbr-tabs></div>
           <div data-v2-results></div></div>`;
