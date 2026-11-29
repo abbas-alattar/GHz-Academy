@@ -9,7 +9,7 @@ const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
 const state = { search: "", status: "all", trainer: "", tpOpen: false, tpQ: "" };
-const STATUSES = ["Open", "Coming soon", "Closed"];
+const STATUSES = ["Coming soon", "Open", "Closed"];
 
 function visibleOf(catalog) {
   return asArray(catalog).filter((c) => {
@@ -29,9 +29,23 @@ function filtered(visible) {
     const who = (Array.isArray(c?.trainerNames) ? c.trainerNames.join(" ") : String(c?.trainerName || "")).toLowerCase();
     if (q && !title.toLowerCase().includes(q) && !desc.toLowerCase().includes(q) && !who.includes(q)) return false;
     return true;
-  }).slice().sort((a, b) => String(a?.title ?? "").localeCompare(String(b?.title ?? "")));
+  }).slice().sort((a, b) => (rankOf(a) - rankOf(b))
+    || (startMs(a) - startMs(b))
+    || String(a?.title ?? "").localeCompare(String(b?.title ?? "")));
 }
 
+// Order: open for registration first (scheduled, then ongoing), then registration closed.
+function rankOf(c) {
+  let kind = "";
+  try { kind = statusChipKind(c); } catch (_) {}
+  if (canRegisterForCourse(c)) return kind === "ongoing" ? 1 : 0;
+  return 2;
+}
+function startMs(c) {
+  const v = c?.startDate;
+  const t = v && typeof v.toDate === "function" ? v.toDate().getTime() : (v ? Date.parse(v) : NaN);
+  return Number.isFinite(t) ? t : 8.64e15;
+}
 function matchesTrainer(c) {
   const t = String(state.trainer || "").toLowerCase();
   if (!t) return true;
