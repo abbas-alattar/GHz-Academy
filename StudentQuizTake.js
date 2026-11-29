@@ -65,11 +65,22 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
   const [timesUp, setTimesUp] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [score, setScore] = useState(null);
+  const [warn, setWarn] = useState(null);       // null | "first" | "final"
+  const [hidden, setHidden] = useState(false);  // questions hidden while the window is not focused
+  const [needFs, setNeedFs] = useState(false);  // asked to return to full screen
   const tick = useRef(null);
+  const strikes = useRef(0);
+  const startedAt = useRef(0);
+  const phaseRef = useRef("load");
+  const lsKey = "ghz-qz-" + (quiz?.id || "") + "-" + (uid || "");
+  const readLs = () => { try { return JSON.parse(localStorage.getItem(lsKey) || "null"); } catch { return null; } };
+  const writeLs = (extra) => { try { localStorage.setItem(lsKey, JSON.stringify({ startedAt: startedAt.current, strikes: strikes.current, answers: answersRef.current, ...(extra || {}) })); } catch {} };
+  const clearLs = () => { try { localStorage.removeItem(lsKey); } catch {} };
   const answersRef = useRef({});
   const qsRef = useRef([]);
   answersRef.current = answers;
   qsRef.current = qs;
+  phaseRef.current = phase;
   const lim = Number(quiz?.timeLimitMinutes);
   const limOk = Number.isFinite(lim) && lim > 0;
 
@@ -90,6 +101,18 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
       ));
       const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
       setQs(rows);
+      qsRef.current = rows;
+      const saved = rows.length ? readLs() : null;
+      if (saved && saved.startedAt) {
+        // The student closed or reloaded the page during the quiz: that counts as leaving it.
+        answersRef.current = saved.answers || {};
+        setAnswers(saved.answers || {});
+        strikes.current = Number(saved.strikes) || 0;
+        startTimer(saved.startedAt);
+        setPhase("take");
+        setTimeout(() => strike("reopen"), 50);
+        return;
+      }
       setPhase(rows.length ? "confirm" : "unavailable");
     } catch (er) {
       setErr(fbErr(er));
@@ -109,15 +132,16 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [phase, onBack]);
 
-  const begin = () => {
+  const startTimer = (fromMs) => {
+    startedAt.current = fromMs;
     const now = Date.now();
     const eAt = quiz?.endAt?.toDate ? quiz.endAt.toDate().getTime() : (quiz?.endAt ? new Date(quiz.endAt).getTime() : 0);
     const untilEnd = eAt ? Math.max(1, Math.floor((eAt - now) / 1000)) : null;
-    const tLim = limOk ? lim * 60 : null;
+    const tLim = limOk ? Math.max(1, Math.floor((fromMs + lim * 60000 - now) / 1000)) : null;
     const t = tLim != null && untilEnd != null ? Math.min(tLim, untilEnd) : (tLim != null ? tLim : untilEnd);
-    setLeft(t); setPhase("take"); setIdx(0);
+    setLeft(t); setIdx(0);
+    if (tick.current) clearInterval(tick.current);
     if (t != null) {
-      if (tick.current) clearInterval(tick.current);
       tick.current = setInterval(() => {
         setLeft((n) => {
           if (n == null) return n;
@@ -132,6 +156,76 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
       }, 1000);
     }
   };
+  const goFull = () => { try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch {} };
+  const begin = () => {
+    strikes.current = 0;
+    startTimer(Date.now());
+    writeLs();
+    setPhase("take");
+    goFull();
+  };
+
+  // One warning: the first time the student leaves the quiz they are warned, the second time it is submitted.
+  const strike = (why) => {
+    if (phaseRef.current !== "take" && why !== "reopen") return;
+    strikes.current += 1;
+    writeLs();
+    if (strikes.current >= 2) { setWarn("final"); submit(true); }
+    else setWarn("first");
+  };
+  useEffect(() => { if (phase === "take" && startedAt.current) writeLs(); }, [answers, phase]);
+
+  useEffect(() => {
+    if (phase !== "take") return;
+    document.body.classList.add("sq2-lock");
+    let away = false, blurT = null;
+    const leave = () => { if (away) return; away = true; setHidden(true); strike("left"); };
+    const back = () => { if (blurT) { clearTimeout(blurT); blurT = null; } away = false; setHidden(false); };
+    const onVis = () => { if (document.visibilityState === "hidden") leave(); else back(); };
+    const onBlur = () => { setHidden(true); blurT = setTimeout(leave, 1200); };   // switched to another app or window
+    const onFocus = () => back();
+    const onFs = () => setNeedFs(!document.fullscreenElement && !!document.documentElement.requestFullscreen);
+    const block = (ev) => ev.preventDefault();
+    const onKey = (ev) => {
+      const k = String(ev.key || "").toLowerCase();
+      const mod = ev.ctrlKey || ev.metaKey;
+      if (k === "printscreen" || (ev.metaKey && ev.shiftKey && ["3", "4", "5", "s"].includes(k)) || (mod && ["p", "s", "c", "x", "u"].includes(k))) {
+        ev.preventDefault();
+        if (k === "printscreen" || (ev.metaKey && ev.shiftKey)) {
+          setHidden(true); setTimeout(() => setHidden(false), 1500);
+          try { navigator.clipboard?.writeText?.(""); } catch {}
+        }
+      }
+    };
+    const onUnload = (ev) => { ev.preventDefault(); ev.returnValue = ""; return ""; };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("fullscreenchange", onFs);
+    document.addEventListener("contextmenu", block);
+    document.addEventListener("copy", block);
+    document.addEventListener("cut", block);
+    document.addEventListener("dragstart", block);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKey, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      if (blurT) clearTimeout(blurT);
+      document.body.classList.remove("sq2-lock");
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("fullscreenchange", onFs);
+      document.removeEventListener("contextmenu", block);
+      document.removeEventListener("copy", block);
+      document.removeEventListener("cut", block);
+      document.removeEventListener("dragstart", block);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+      window.removeEventListener("beforeunload", onUnload);
+      try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch {}
+    };
+  }, [phase]);
 
   const answeredN = () => qs.filter((x) => answers[x.id] != null && answers[x.id] !== "").length;
   const missingList = () => qsRef.current.filter((x) => answersRef.current[x.id] == null || answersRef.current[x.id] === "");
@@ -168,6 +262,7 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
       });
       import("./notify.js?v=r2").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: quiz.courseId, quizTitle: quiz.title, studentName: studentName || "" })).catch(() => {});
       if (tick.current) clearInterval(tick.current);
+      clearLs();
       setScore(gradeAuto(list, ans));
       setPhase("done");
       onSubmitted?.();
@@ -211,7 +306,9 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
           e("ul", { className: "sq2-rules" },
             e("li", null, e("span", { className: "sq2-ruleico" }, svg("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z")), " One attempt only"),
             e("li", null, e("span", { className: "sq2-ruleico" }, svg("M12 8v4l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z")), " Auto-submit when time ends"),
-            e("li", null, e("span", { className: "sq2-ruleico" }, svg("M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8")), " Answers are saved as you go")
+            e("li", null, e("span", { className: "sq2-ruleico" }, svg("M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8")), " Answers are saved as you go"),
+            e("li", { className: "sq2-rule-warn" }, e("span", { className: "sq2-ruleico" }, svg("M12 9v4M12 17h.01M10.3 4.9L2.5 19h19L13.7 4.9a2 2 0 00-3.4 0z")), " Stay on this page: leaving it (another tab, another app, or closing the browser) is allowed once with a warning. The second time, your quiz is submitted automatically."),
+            e("li", null, e("span", { className: "sq2-ruleico" }, svg("M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2")), " The quiz opens in full screen. Copying, printing and screenshots are not allowed.")
           ),
           e("div", { className: "sq2-modal-acts" },
             e("button", { type: "button", className: "sq2-btn ghost", onClick: onBack }, "Cancel"),
@@ -245,7 +342,9 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
   const textLen = typeof curAns === "string" ? curAns.length : 0;
   const missing = missingList();
 
-  return e("div", { className: "sq2" },
+  const mark = [studentName || "", new Date().toLocaleDateString("en-GB")].filter(Boolean).join(" · ");
+  return e("div", { className: "sq2 sq2-exam" + (hidden ? " sq2-hide" : ""), onCopy: (ev) => ev.preventDefault() },
+    e("div", { className: "sq2-wm", "aria-hidden": true }, Array.from({ length: 24 }, (_, i) => e("span", { key: i }, mark))),
     e("div", { className: "sq2-bar" },
       e("div", { className: "sq2-bar-row" },
         e("h2", null, quiz.title || "Quiz"),
@@ -286,6 +385,25 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
         : e("button", { type: "button", className: "sq2-btn pri", disabled: busy, onClick: () => submit(false) }, busy ? "Submitting…" : "Submit quiz")
     ),
     timesUp ? createPortal(e("div", { className: "sq2-over" }, "Time's up, submitting your answers…"), document.body) : null,
+    hidden && !warn ? createPortal(e("div", { className: "sq2-shield" }, e("div", null, e("b", null, "Quiz hidden"), e("p", null, "Come back to this page to continue."))), document.body) : null,
+    warn === "first" ? createPortal(e("div", { className: "sq2-confirm sq2-warnbox", role: "alertdialog", "aria-modal": "true" },
+      e("div", { className: "box" },
+        e("div", { className: "sq2-warnico" }, "⚠️"),
+        e("h3", null, "You left the quiz"),
+        e("p", null, "Leaving this page is allowed only once. If you leave again (another tab, another app, or closing the browser), your quiz will be submitted automatically with your current answers."),
+        e("div", { className: "sq2-modal-acts", style: { marginTop: 16 } },
+          e("button", { type: "button", className: "sq2-btn pri", onClick: () => { setWarn(null); setHidden(false); goFull(); } }, "Continue the quiz"))
+      )), document.body) : null,
+    warn === "final" && phase !== "done" ? createPortal(e("div", { className: "sq2-over" }, e("div", { style: { textAlign: "center", padding: 20 } },
+      e("p", null, subErr ? "Your answers could not be sent yet." : "You left the quiz a second time. Submitting your answers…"),
+      subErr ? e("button", { type: "button", className: "sq2-btn pri", style: { marginTop: 12 }, onClick: () => submit(true) }, "Try again") : null)), document.body) : null,
+    needFs && !warn && !hidden ? createPortal(e("div", { className: "sq2-confirm" },
+      e("div", { className: "box" },
+        e("h3", null, "Full screen required"),
+        e("p", null, "Please return to full screen to continue the quiz."),
+        e("div", { className: "sq2-modal-acts", style: { marginTop: 16 } },
+          e("button", { type: "button", className: "sq2-btn pri", onClick: () => { setNeedFs(false); goFull(); } }, "Return to full screen"))
+      )), document.body) : null,
     confirm ? createPortal(e("div", { className: "sq2-confirm" },
       e("div", { className: "box" },
         e("p", null, "You have " + missing.length + " unanswered question" + (missing.length === 1 ? "" : "s")),

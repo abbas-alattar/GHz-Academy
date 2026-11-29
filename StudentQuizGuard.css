@@ -1,0 +1,18 @@
+/* Exam mode while a student is taking a quiz (StudentQuizTake.js) */
+body.sq2-lock .side, body.sq2-lock .top, body.sq2-lock .topbar-mobile, body.sq2-lock .m-tabs, body.sq2-lock .nv2-root, body.sq2-lock #nt2-portal { display:none !important; }
+body.sq2-lock .portal { grid-template-columns:1fr !important; }
+body.sq2-lock { -webkit-user-select:none; user-select:none; }
+body.sq2-lock textarea, body.sq2-lock input { -webkit-user-select:text; user-select:text; }
+.sq2-exam { position:relative; }
+.sq2-wm { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; display:flex; flex-wrap:wrap; align-content:flex-start; gap:60px 80px; padding:30px; transform:rotate(-18deg); opacity:.07; }
+.sq2-wm span { font:700 18px "IBM Plex Sans", sans-serif; color:#0F2747; white-space:nowrap; }
+.sq2-exam > *:not(.sq2-wm) { position:relative; z-index:1; }
+.sq2-hide .sq2-q, .sq2-hide .sq2-dots { filter:blur(14px); }
+.sq2-shield { position:fixed; inset:0; z-index:9998; background:rgba(15,39,71,.92); display:grid; place-items:center; color:#fff; text-align:center; }
+.sq2-shield b { font:700 22px "Space Grotesk", "IBM Plex Sans", sans-serif; }
+.sq2-shield p { margin:6px 0 0; opacity:.85; }
+.sq2-warnbox .box { max-width:440px; text-align:center; }
+.sq2-warnbox h3 { margin:6px 0; color:#B45309; }
+.sq2-warnico { font-size:34px; }
+.sq2-rule-warn { color:#92400E; }
+@media print { body.sq2-lock * { display:none !important; } }
