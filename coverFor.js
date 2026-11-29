@@ -292,19 +292,39 @@ function ensureFitCss() {
   max-width: none !important; object-fit: contain !important; object-position: center !important; background: transparent !important; z-index: 1; }
 .ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: cover !important; object-position: center 30% !important; }
 .ghz-cover-fit.ghz-cover-fill > .ghz-cover-blur { display: none; }
+.ghz-cover-fit.ghz-cover-natural > .ghz-cover-blur { display: none; }
+.ghz-cover-fit.ghz-cover-natural > img.ghz-cover-photo { object-fit: contain !important; object-position: center !important; }
 `;
   document.head.appendChild(st);
 }
 
-// Photo shape close to the box shape -> fill the card edge to edge (tiny trim only).
-// Very different shape -> show the whole photo with a blurred fill behind it.
+// Card photos take the photo's own shape, so the whole picture shows exactly as uploaded
+// (no cropping, no side bars). Tiny thumbnails (e.g. in lists) keep their box and fill it.
 function applyFit(el, img) {
   try {
-    const bw = el.clientWidth, bh = el.clientHeight;
     const iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!bw || !bh || !iw || !ih) return;
-    const diff = Math.abs(Math.log((iw / ih) / (bw / bh)));
-    el.classList.toggle("ghz-cover-fill", diff < 0.35);
+    const bw = el.clientWidth;
+    if (!iw || !ih || !bw) return;
+    if (bw >= 180) {
+      const ar = iw + " / " + ih;
+      if (el.style.aspectRatio !== ar) {
+        el.style.aspectRatio = ar;
+        el.style.height = "auto";
+        el.style.maxHeight = "none";
+        el.style.minHeight = "0";
+        el.style.alignSelf = "flex-start";
+        const par = el.parentElement;
+        // card wrappers that had a fixed photo height follow the photo too
+        if (par && par.children.length <= 4 && par.clientWidth - bw < 4 && getComputedStyle(par).overflow === "hidden") {
+          par.style.height = "auto"; par.style.maxHeight = "none"; par.style.aspectRatio = "auto";
+        }
+      }
+      el.classList.add("ghz-cover-natural");
+      el.classList.remove("ghz-cover-fill");
+    } else {
+      el.classList.add("ghz-cover-fill");
+      el.classList.remove("ghz-cover-natural");
+    }
   } catch (_) {}
 }
 let fitRO = null;

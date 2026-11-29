@@ -115,7 +115,7 @@
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js";
     import { canRegisterForCourse, courseStatusLabel } from "./courseStatusLabel.js?v=r2";
-    import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r5";
+    import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r6";
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     const para = (v) => esc(v).replace(/\n/g, "<br>");
     const id = new URLSearchParams(location.search).get("id");
