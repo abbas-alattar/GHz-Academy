@@ -11,6 +11,29 @@ import { ghzPerf, timedQuery } from "./ghz-perf.js";
 let authReady = false;
 let resolvedOnce = false;
 
+/** Show the user's profile photo in the header chip, sidebar card and phone menu (falls back to initials). */
+function paintPhoto(url, uid) {
+  try {
+    const u = typeof url === "string" && /^data:image\/|^https:\/\//.test(url) ? url : "";
+    if (!document.getElementById("ghz-photo-css")) {
+      const st = document.createElement("style");
+      st.id = "ghz-photo-css";
+      st.textContent = "body.ghz-has-photo .who-av, body.ghz-has-photo .stu-usercard > i, body.ghz-has-photo .stu-av, body.ghz-has-photo .m-who-av"
+        + "{ background-image: var(--ghz-photo) !important; background-size: cover !important; background-position: center !important; color: transparent !important; font-size: 0 !important; }";
+      document.head.appendChild(st);
+    }
+    if (u) {
+      document.body.style.setProperty("--ghz-photo", 'url("' + u.replace(/"/g, "%22") + '")');
+      document.body.classList.add("ghz-has-photo");
+    } else {
+      document.body.classList.remove("ghz-has-photo");
+      document.body.style.removeProperty("--ghz-photo");
+    }
+    if (uid) { try { if (u) localStorage.setItem("ghz-photo-" + uid, u); else localStorage.removeItem("ghz-photo-" + uid); } catch (_) {} }
+  } catch (_) {}
+}
+function cachedPhoto(uid) { try { return uid ? localStorage.getItem("ghz-photo-" + uid) || "" : ""; } catch (_) { return ""; } }
+
 function paintWhoChip({ name, role, studentId }) {
   const who = document.querySelector(".who");
   if (!who) return;
@@ -168,6 +191,7 @@ export function protect(requiredRole) {
       if (nameEl) nameEl.textContent = firstPaint;
       if (greet) greet.textContent = getFirstName(paintProf);
       paintWhoChip({ name: firstPaint, role: cachedShell.role || requiredRole, studentId: cachedShell.studentId || "" });
+      paintPhoto(cachedPhoto(user.uid), "");
       let profile = {
         ...paintProf,
         name: firstPaint,
@@ -219,6 +243,7 @@ export function protect(requiredRole) {
       writeNameCache({ ...live, role, name: shown });
       applyDisplayName(live);
       paintWhoChip({ name: shown || "Account", role, studentId: profile.studentId || "" });
+      paintPhoto(profile.photoDataUrl || "", user.uid);
       try {
         if (window.__ghzUserUnsub) window.__ghzUserUnsub();
         window.__ghzUserUnsub = onSnapshot(doc(db, "users", user.uid), (snap) => {
@@ -227,6 +252,7 @@ export function protect(requiredRole) {
           if (next.active === false) return;
           writeNameCache(next);
           applyDisplayName(next);
+          paintPhoto(next.photoDataUrl || "", user.uid);
           try {
             import("./student-dash-data.js?v=stu11-r2").then((m) => m.applyLiveProfile?.(next)).catch(() => {});
           } catch (_) {}

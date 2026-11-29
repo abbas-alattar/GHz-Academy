@@ -1,6 +1,6 @@
 import { ask } from "./dialogs.js?v=r2";
 import { friendlyError } from "./friendlyError.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r2";
+import { protect } from "./auth-guard.js?v=auth10-r3";
 import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { isCourseLocked, CompletedBanner, lockBtn, lockWriteMsg } from "./course-lock.js";
