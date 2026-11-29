@@ -114,18 +114,18 @@ function actions(r, kind, course, opts) {
   const id = esc(r?.id ?? "");
   const why = kind === "rejected" ? reasonText(r) : "";
   if (kind === "pending") {
-    return `<button class="mr2-pri" type="button" data-mr2-resume="${id}">Resume payment</button>
-      <button class="btn-text mr2-cancel" type="button" data-mr2-cancel="${id}">Cancel</button>`;
+    return `<button class="srg-btn pri" type="button" data-mr2-resume="${id}">💳 Complete payment</button>
+      <button class="srg-btn ghost" type="button" data-mr2-cancel="${id}">Cancel</button>`;
   }
-  if (kind === "review") return `<span class="mr2-wait">Awaiting confirmation</span>`;
+  if (kind === "review") return `<span class="srg-wait">⏳ Awaiting confirmation</span>`;
   if (kind === "enrolled") {
     const cid = encodeURIComponent(String(r?.courseId ?? ""));
-    return `<a class="mr2-open" href="./course.html?id=${cid}">Open course</a><a class="mr2-rcpt" href="./receipt.html#${id}" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5M8 13h8M8 17h6" stroke="currentColor" stroke-width="1.8"/></svg> Receipt</a>`;
+    return `<a class="srg-btn pri" href="./course.html?id=${cid}">Open course</a><a class="srg-btn ghost" href="./receipt.html#${id}" target="_blank" rel="noopener">🧾 Receipt</a>`;
   }
   if (kind === "cancelled" || kind === "rejected") {
     const bits = [];
-    if (kind === "rejected") bits.push(`<button class="mr2-pri" type="button" data-mr2-resume="${id}">Resubmit payment</button>` + (why ? `<p class="mr2-why">${esc(why)}</p>` : ""));
-    if (canRegisterForCourse(course || {}) && opts.emailVerified) bits.push(`<button class="mr2-again" type="button" data-mr2-reopen="${id}">Register again</button>`);
+    if (kind === "rejected") bits.push(`<button class="srg-btn pri" type="button" data-mr2-resume="${id}">Resubmit payment</button>`);
+    if (canRegisterForCourse(course || {}) && opts.emailVerified) bits.push(`<button class="srg-btn ghost" type="button" data-mr2-reopen="${id}">Register again</button>`);
     return bits.join("");
   }
   return "";
@@ -138,6 +138,23 @@ function schedLine(course) {
   return [days, time].filter(Boolean).join(" · ");
 }
 
+function ensureCss() {
+  if (document.getElementById("srg-css")) return;
+  const l = document.createElement("link"); l.id = "srg-css"; l.rel = "stylesheet"; l.href = "./StudentRegistrations.css?v=r1"; document.head.appendChild(l);
+}
+function stepsHtml(kind, free) {
+  // Registered → Payment submitted → Enrolled (free courses skip payment)
+  const steps = free ? ["Registered", "Enrolled"] : ["Registered", "Payment submitted", "Enrolled"];
+  let done = 1;
+  if (kind === "review") done = 2;
+  if (kind === "enrolled") done = steps.length;
+  const bad = kind === "rejected" || kind === "cancelled";
+  return `<ol class="srg-steps${bad ? " bad" : ""}">${steps.map((st, i) => {
+    const cls = bad ? (i === 0 ? "ok" : (i === 1 ? "x" : "")) : (i < done ? "ok" : (i === done ? "cur" : ""));
+    const lab = bad && i === 1 ? (kind === "rejected" ? "Payment rejected" : "Cancelled") : st;
+    return `<li class="${cls}"><i>${cls === "ok" ? "✓" : cls === "x" ? "✕" : i + 1}</i><span>${esc(lab)}</span></li>`;
+  }).join("")}</ol>`;
+}
 function rowHtml(r, opts) {
   const kind = kindOf(r?.status);
   const course = courseOf(r, opts.catalog);
@@ -146,25 +163,30 @@ function rowHtml(r, opts) {
   const mm = methodMeta(r);
   const when = dateParts(r);
   const why = kind === "rejected" ? reasonText(r) : "";
-  const cover = coverMarkup(course || { id: r?.courseId, title }, "mr2-thumb");
-  return `<article class="mr2-row ${kind}">
-    <div class="mr2-course">
-      ${cover}
-      <div class="mr2-ct"><p class="mr2-title">${esc(title)}</p><p class="mr2-subline">${esc(schedLine(course))}</p></div>
+  const free = priceTag(r) === "Free";
+  const cover = coverMarkup(course || { id: r?.courseId, title }, "srg-thumb");
+  const sched = schedLine(course);
+  const hint = kind === "pending" ? "Complete your payment to secure your seat."
+    : kind === "review" ? "We received your payment. The academy will confirm it shortly."
+    : kind === "rejected" ? "Your payment could not be confirmed. Please check the details and resubmit."
+    : kind === "cancelled" ? "This registration was cancelled." : "";
+  return `<article class="srg-card ${kind}">
+    <div class="srg-top">
+      <div class="srg-cv">${cover}</div>
+      <div class="srg-ct">
+        <div class="srg-tl"><h3>${esc(title)}</h3><span class="srg-pill ${kind}">${esc(chipLabel(kind))}</span></div>
+        ${sched ? `<p class="srg-sub">🕕 ${esc(sched)}</p>` : ""}
+        ${stepsHtml(kind, free)}
+      </div>
+      <div class="srg-acts">${actions(r, kind, course, opts)}</div>
     </div>
-    <div class="mr2-amt">${esc(priceTag(r))}</div>
-    <div class="mr2-pay">${priceTag(r) === "Free" ? `<span class="mr2-free">No payment needed</span>` : `${mm.src ? `<img src="${esc(mm.src)}" alt="${esc(mm.name)}" width="96" height="28">` : ""}<span class="mr2-payname">${esc(mm.name)}</span>${pay.ghz ? `<span class="mr2-mono">${esc(pay.ghz)}<button type="button" class="mr2-copy" data-copy="${esc(pay.ghz)}" aria-label="Copy">⧉</button></span>` : ""}`}</div>
-    <div class="mr2-stcell"><span class="mr2-pill ${kind}">${esc(chipLabel(kind))}</span></div>
-    <div class="mr2-date"><span>${esc(when.d)}</span>${when.t ? `<small>${esc(when.t)}</small>` : ""}</div>
-    <div class="mr2-acts">${actions(r, kind, course, opts)}</div>
-    <div class="mr2-phone">
-      <div class="mr2-course">${cover}<div class="mr2-ct"><p class="mr2-title">${esc(title)}</p></div></div>
-      <span class="mr2-pill ${kind}">${esc(chipLabel(kind))}</span>
-      <p class="mr2-amt">${esc(priceTag(r))}</p>
-      <p class="mr2-date"><span>${esc(when.d)}</span>${when.t ? ` <small>${esc(when.t)}</small>` : ""}</p>
-      ${why ? `<p class="mr2-why">${esc(why)}</p>` : ""}
-      <div class="mr2-acts">${actions(r, kind, course, opts)}</div>
+    <div class="srg-info">
+      <div><span>Amount</span><b>${esc(priceTag(r))}</b></div>
+      ${free ? `<div><span>Payment method</span><b class="srg-mut">No payment needed</b></div>` : (mm.name && mm.name !== "—" ? `<div><span>Payment method</span><b class="srg-meth">${mm.src ? `<img src="${esc(mm.src)}" alt="" height="18">` : ""}${esc(mm.name)}</b></div>` : "")}
+      ${!free && pay.ghz ? `<div><span>Reference</span><b class="srg-ref">${esc(pay.ghz)}<button type="button" class="srg-copy" data-copy="${esc(pay.ghz)}" aria-label="Copy reference">Copy</button></b></div>` : ""}
+      <div><span>${kind === "enrolled" || kind === "review" ? "Submitted" : "Date"}</span><b>${esc(when.d)}${when.t ? ` <small>${esc(when.t)}</small>` : ""}</b></div>
     </div>
+    ${hint || why ? `<div class="srg-note ${kind}">${why ? `<b>Reason:</b> ${esc(why)}` : esc(hint)}</div>` : ""}
   </article>`;
 }
 
@@ -208,39 +230,36 @@ export function renderMyRegistrationsV2(opts) {
       return [r.courseTitle, p.ghz, r.paymentMethod].join(" ").toLowerCase().includes(qq);
     }));
 
+    ensureCss();
     const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
     const t0 = phone ? performance.now() : 0;
     if (opts.loading) {
-      host.innerHTML = `<div class="mr2-wrap"><div class="mr2-skel"></div><div class="mr2-skel"></div><div class="mr2-skel"></div></div>`;
+      host.innerHTML = `<div class="mr2-wrap srg"><div class="srg-head"><div><h2>My registrations</h2><p>Track your course registrations and payments.</p></div></div><div class="srg-sk"></div><div class="srg-sk"></div></div>`;
       if (phone) { try { console.log("[ghz-perf] page regs skeleton", Math.round(performance.now() - t0) + "ms"); } catch {} }
       return true;
     }
 
-    const empty = `<div class="mr2-empty"><div class="ico">📋</div><p>No registrations yet<span style="display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#64748b;font-weight:400">Find a course that fits you and register in a few steps.</span></p><button class="btn btn-sm" type="button" data-mr2-browse>Browse courses</button></div>`;
-
-    host.innerHTML = `<div class="mr2-wrap">
-      <div class="mr2-head">
-        <div>
-          <h2>My registrations</h2>
-          <p class="mr2-sub">Track your course registrations and payments</p>
-        </div>
-        <span class="mr2-count">${list.length} registration${list.length===1?"":"s"}</span>
+    const empty = qq || tab !== "all"
+      ? `<div class="srg-empty"><div>🔍</div><p>No registrations here</p><button class="srg-btn ghost" type="button" data-mr2-tab="all">Show all</button></div>`
+      : `<div class="srg-empty"><div>📋</div><p>No registrations yet</p><span>Find a course that fits you and register in a few steps.</span><button class="srg-btn pri" type="button" data-mr2-browse>Browse courses</button></div>`;
+    const paid = regs.filter((r) => kindOf(r.status) === "enrolled").reduce((sum, r) => { const n = Number(r.amount); return sum + (Number.isFinite(n) && n > 0 && String(r.currency || "USD").toUpperCase() === "USD" ? n : 0); }, 0);
+    const tabBtn = (id, label, n) => `<button type="button" class="srg-tab${tab === id ? " on" : ""}" data-mr2-tab="${id}">${label}<b${id === "pending" && n ? ' class="hot"' : ""}>${n}</b></button>`;
+    const hadFocus = document.activeElement?.matches?.("[data-mr2-q]");
+    host.innerHTML = `<div class="mr2-wrap srg">
+      <div class="srg-head"><div><h2>My registrations</h2><p>Track your course registrations and payments.</p></div>
+        <label class="srg-in"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search course or reference…" aria-label="Search registrations" value="${esc(state.q)}" data-mr2-q /></label></div>
+      <div class="srg-sum">
+        <span class="srg-sm">✅ <b>${nEn}</b> enrolled</span>
+        <span class="srg-sm">⏳ <b>${nRev}</b> in review</span>
+        <span class="srg-sm${nPend ? " hot" : ""}">💳 <b>${nPend}</b> action needed</span>
+        <span class="srg-sm">💵 <b>${paid ? paid + " USD" : "—"}</b> paid</span>
       </div>
-      <div class="mr2-bar">
-        <div class="mr2-tabs">
-          <button type="button" class="${tab==="all"?"on":""}" data-mr2-tab="all">All</button>
-          <button type="button" class="${tab==="pending"?"on":""}" data-mr2-tab="pending">Action needed</button>
-          <button type="button" class="${tab==="review"?"on":""}" data-mr2-tab="review">In review</button>
-          <button type="button" class="${tab==="enrolled"?"on":""}" data-mr2-tab="enrolled">Enrolled</button>
-          <button type="button" class="${tab==="closed"?"on":""}" data-mr2-tab="closed">Cancelled/Rejected</button>
-        </div>
-        <input class="mr2-search" type="search" placeholder="Search course or reference" value="${esc(state.q)}" data-mr2-q />
+      <div class="srg-tabs" role="tablist">
+        ${tabBtn("all", "All", regs.length)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("review", "In review", nRev)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Cancelled / Rejected", nClosed)}
       </div>
-      ${list.length ? `<div class="mr2-card"><div class="mr2-scroll">
-        <div class="mr2-th"><span>Course</span><span>Amount</span><span>Payment</span><span>Status</span><span>Date</span><span>Actions</span></div>
-        ${list.map((r) => rowHtml(r, { catalog, emailVerified: !!opts.emailVerified })).join("")}
-      </div></div>` : empty}
+      ${list.length ? `<div class="srg-list">${list.map((r) => rowHtml(r, { catalog, emailVerified: !!opts.emailVerified })).join("")}</div>` : empty}
     </div>`;
+    if (hadFocus) { const qi = host.querySelector("[data-mr2-q]"); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} } }
     try { hydrateCovers(host); } catch (_) {}
     if (phone) { try { console.log("[ghz-perf] page regs first-card", Math.round(performance.now() - t0) + "ms", list.length); console.log("[ghz-perf] page regs all-cards", Math.round(performance.now() - t0) + "ms"); } catch {} }
 
