@@ -2,7 +2,7 @@ import { protect } from "./auth-guard.js?v=auth10-r2";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { parseScore, computeAverage, computeStatus, gradeCalc, formatGrade } from "./gradeCalc.js?v=r4";
-import { mountPdfButton } from "./AdminPdfExport.js?v=r5";
+import { mountPdfButton } from "./AdminPdfExport.js?v=r5-r7";
 import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
 
 const root = document.getElementById("root");

@@ -6,7 +6,7 @@ import { collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, wh
 import { homeworkBestN, homeworkFinal, publishedHomework, fmt1, bestNTip } from "./gradeCalc.js?v=r4";
 import { StatusBadge, CourseSelect } from "./TrainerHomeworkV2.js?v=r2";
 import { isCourseLocked } from "./course-lock.js";
-import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5";
+import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7";
 
 function fbErr(er) { return friendlyError(er); }
 function initials(n) {

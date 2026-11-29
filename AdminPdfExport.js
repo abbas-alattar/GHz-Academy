@@ -61,7 +61,7 @@ let gradesLogoCache = undefined;
 async function gradesPdfLogo() {
   if (gradesLogoCache !== undefined) return gradesLogoCache;
   gradesLogoCache = null;
-  for (const path of ["./grades-pdf-logo.png", "./logo-mark.png", "./logo.png"]) {
+  for (const path of ["./report-logo.png", "./grades-pdf-logo.png", "./logo-mark.png", "./logo.png"]) {
     try {
       gradesLogoCache = await loadLogoUrl(path);
       if (gradesLogoCache?.data) return gradesLogoCache;
@@ -385,7 +385,7 @@ function chromeDrawer(doc, logo, title, who, when) {
 }
 function paintGradeHeader(doc, logo, when) {
   const w = doc.internal.pageSize.getWidth();
-  doc.setFillColor(1, 18, 46);
+  doc.setFillColor(15, 39, 71); // same navy as the logo background and the other reports
   doc.rect(0, 0, w, 28, "F");
   doc.setFillColor(37, 99, 235);
   doc.rect(0, 28, w, 1.6, "F");
@@ -518,7 +518,8 @@ export async function exportStudentGradesPdf({
     doc.text(String(course.title || "Course"), x + 4, y + 7);
     drawChip("Completed", [15, 39, 71], x + w - 4, y + 6.5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-    doc.text(uniqueTrainer(course.trainer), x + 4, y + 13);
+    const passTxt = course.pass != null && Number.isFinite(Number(course.pass)) ? "   ·   Pass mark: " + formatGrade(course.pass) : "";
+    doc.text(uniqueTrainer(course.trainer) + passTxt, x + 4, y + 13);
     const tableStart = y + 16;
     const tableW = w - 4;
     const numW = tableW * 0.18;
@@ -595,23 +596,24 @@ export async function exportStudentGradesPdf({
   y += 3;
   const sumBody = list.map((c) => [
     String(c.title || "Course"),
+    c.pass != null && Number.isFinite(Number(c.pass)) ? formatGrade(c.pass) : "—",
     c.avg == null ? "—" : formatGrade(c.avg),
     c.passed ? "Passed" : "Failed"
   ]);
   doc.autoTable({
-    head: [["Course", "Average", "Result"]],
+    head: [["Course", "Pass mark", "Average", "Result"]],
     body: sumBody,
     startY: y,
     margin: { left: 14, right: 14, bottom: 16 },
     styles: { font: "helvetica", fontSize: 9, cellPadding: 2.4, overflow: "linebreak", valign: "middle", textColor: [15, 39, 71] },
-    columnStyles: { 1: { halign: "right" }, 2: { halign: "center" } },
+    columnStyles: { 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" } },
     headStyles: { fillColor: [15, 39, 71], textColor: [255, 255, 255], fontStyle: "bold" },
     alternateRowStyles: { fillColor: [248, 250, 252] },
     pageBreak: "avoid",
     rowPageBreak: "avoid",
     didParseCell: (data) => {
       if (data.section !== "body") return;
-      if (data.column.index === 2) {
+      if (data.column.index === 3) {
         data.cell.styles.fontStyle = "bold";
         data.cell.styles.textColor = /passed/i.test(String(data.cell.raw)) ? [22, 163, 74] : [185, 28, 28];
       }

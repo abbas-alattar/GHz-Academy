@@ -3,7 +3,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { parseScore, computeAverage, computeStatus, mergedSectionValues, fmt1, gradeCalc, averageTip, readPublished, publishedPayload, storedCourseResult } from "./gradeCalc.js?v=r4";
-import { AdminPdfButton } from "./AdminPdfExport.js?v=r5";
+import { AdminPdfButton } from "./AdminPdfExport.js?v=r5-r7";
 import { csvDown } from "./grades-shell.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
 
@@ -171,7 +171,7 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
     centered: true,
     grid: true,
     foot: ["", "Class average", "", ...footParts, footAvg, ""],
-    info: "Trainer(s): " + ((trainerNames.length ? trainerNames : (Array.isArray(course?.trainerNames) ? course.trainerNames : [])).filter(Boolean).join(", ") || "—") + "   ·   #Reg: " + (pack?.rows || []).length
+    info: "Trainer(s): " + ((trainerNames.length ? trainerNames : (Array.isArray(course?.trainerNames) ? course.trainerNames : [])).filter(Boolean).join(", ") || "—") + "   ·   #Reg: " + (pack?.rows || []).length + "   ·   Pass mark: " + fmt1(passMark)
       + (q.trim() || stF !== "All" ? "   ·   Showing: " + [q.trim() ? "search \"" + q.trim() + "\"" : "", stF !== "All" ? stF : ""].filter(Boolean).join(", ") : ""),
     filters: (course?.title || "Course") + " · " + trainerLine + (q ? " · Search " + q : "") + (stF !== "All" ? " · " + stF : ""),
     columns: [
