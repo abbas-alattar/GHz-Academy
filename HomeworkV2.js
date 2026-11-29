@@ -1,7 +1,7 @@
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
-const state = { tab: "", q: "", status: "all", open: {}, course: "all", sort: "due" };
+const state = { page: "inprog", q: "", open: {} };
 
 function courseGroup(c) {
   const s = String(c?.status ?? "");
@@ -85,9 +85,10 @@ function relText(p, late) {
 }
 function tsMs(v) { try { if (v?.toMillis) return v.toMillis(); if (typeof v?.seconds === "number") return v.seconds * 1000; const n = Date.parse(v); return Number.isFinite(n) ? n : 0; } catch { return 0; } }
 function shortDay(ms) { return ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; }
+function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
 function ensureCss() {
   if (document.getElementById("shw-css")) return;
-  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r2"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r3"; document.head.appendChild(l);
 }
 function rowHtml(a, sub, course, color, readonly) {
   const k = itemKind(a, sub);
@@ -159,52 +160,80 @@ export function renderHomeworkV2(opts) {
       else if (isActive(a)) groups.todo.push(a);
     });
     const overdueN = groups.todo.filter((a) => kindOf(a) === "overdue").length;
-    const pcts = groups.graded.map((a) => gradePct(a, subFor(a, subs))).filter((x) => x != null);
+    const pcts = groups.graded.filter(isActive).map((a) => gradePct(a, subFor(a, subs))).filter((x) => x != null);
     const avg = pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null;
-    if (!["todo", "submitted", "graded", "all"].includes(state.tab)) state.tab = groups.todo.length || !assigns.length ? "todo" : "all";
-    const tab = state.tab;
+    const page = state.page === "done" ? "done" : "inprog";
     const q = String(state.q || "").trim().toLowerCase();
-    const cf = state.course || "all";
-    const sort = state.sort || "due";
     const rank = { overdue: 0, soon: 1, todo: 2, submitted: 3, graded: 4 };
-    let rows = groups[tab].filter((a) => (cf === "all" || a.courseId === cf) && (!q || String(a.title || "").toLowerCase().includes(q) || String(byId[a.courseId]?.c?.title || "").toLowerCase().includes(q)));
     const dms = (a) => dueParts(a)?.ms ?? Infinity;
-    rows = rows.slice().sort((x, y) => {
-      if (sort === "course") return String(byId[x.courseId]?.c?.title || "").localeCompare(String(byId[y.courseId]?.c?.title || "")) || dms(x) - dms(y);
-      if (sort === "status") return rank[kindOf(x)] - rank[kindOf(y)] || dms(x) - dms(y);
-      if (tab === "graded" || tab === "submitted") return dms(y) - dms(x);
-      return rank[kindOf(x)] - rank[kindOf(y)] || dms(x) - dms(y);
-    });
-    const courseOpts = courses.filter((c) => assigns.some((a) => a.courseId === c.id));
-    const tabBtn = (id, label) => `<button type="button" class="shw-sg${tab === id ? " on" : ""}" data-shw-tab="${id}">${label}<b>${groups[id].length}</b></button>`;
-    const emptyMsg = !assigns.length
-      ? `<div class="shw-empty"><div>📭</div><p>No homework yet</p><span>Your trainers will post assignments here.</span></div>`
-      : (q || cf !== "all")
-        ? `<div class="shw-empty"><div>🔍</div><p>No assignments match your filters</p><button type="button" class="shw-ab sec" data-shw-clear>Clear filters</button></div>`
-        : tab === "todo"
-          ? `<div class="shw-empty"><div>🎉</div><p>You're all caught up</p><span>No homework waiting for you right now.</span></div>`
-          : `<div class="shw-empty"><div>📄</div><p>Nothing here yet</p></div>`;
+    const activeCourses = courses.filter((c) => courseGroup(c) === "active");
+    const doneCourses = courses.filter((c) => courseGroup(c) === "completed");
+    const shownCourses = page === "done" ? doneCourses : activeCourses;
+    const initials = (t) => {
+      const w = String(t || "").replace(/[:,·\-–]/g, " ").trim().split(/\s+/).filter((x) => x && !/^(for|of|and|to|in|the|on|with|from|&)$/i.test(x));
+      if (!w.length) return "C";
+      if (/\d/.test(w[0]) && w[0].length <= 3) return w[0].toUpperCase();
+      return w.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+    };
+    const cardHtml = (c) => {
+      const meta = byId[c.id];
+      const all = assigns.filter((a) => a.courseId === c.id);
+      const list = all.filter((a) => !q || String(a.title || "").toLowerCase().includes(q) || String(c.title || "").toLowerCase().includes(q))
+        .sort((x, y) => page === "done" ? dms(x) - dms(y) : (rank[kindOf(x)] - rank[kindOf(y)] || dms(x) - dms(y)));
+      if (q && !list.length) return "";
+      const submitted = all.filter((a) => subFor(a, subs)).length;
+      const gradedL = all.filter((a) => kindOf(a) === "graded");
+      const over = all.filter((a) => kindOf(a) === "overdue").length;
+      const todoN = all.filter((a) => ["todo", "soon"].includes(kindOf(a))).length;
+      const open = state.open[c.id] !== undefined ? !!state.open[c.id] : (page === "inprog" || !!q);
+      const trainers = Array.isArray(c.trainerNames) && c.trainerNames.length ? c.trainerNames.join(", ") : (c.trainerName || "");
+      let right = "";
+      if (page === "done") {
+        const ps = gradedL.map((a) => gradePct(a, subFor(a, subs))).filter((x) => x != null);
+        const av = ps.length ? Math.round(ps.reduce((x, y) => x + y, 0) / ps.length) : null;
+        right = all.length ? `<span class="shw-avl">Homework average</span><span class="shw-av ${av == null ? "" : av >= 70 ? "ok" : av >= 50 ? "mid" : "bad"}">${av == null ? "—" : av + "%"}</span>` : "";
+      } else {
+        const w = all.length ? Math.round((submitted / all.length) * 100) : 0;
+        right = all.length ? `<span class="shw-pg"><span class="shw-bar2"><i style="width:${w}%"></i></span>${submitted} of ${all.length} submitted</span>${over ? `<span class="shw-tg over">${over} overdue</span>` : todoN ? `<span class="shw-tg todo">${todoN} to do</span>` : `<span class="shw-tg ok">All done ✓</span>`}` : "";
+      }
+      const missed = all.filter((a) => !subFor(a, subs)).length;
+      const sub = page === "done"
+        ? (all.length ? `${submitted} of ${all.length} submitted · ${missed ? missed + " missed" : (gradedL.length === all.length ? "all graded" : "grading in progress")}` : "No homework in this course")
+        : (trainers || (all.length ? plural(all.length, "assignment") : "No homework yet"));
+      const body = !all.length
+        ? `<div class="shw-cempty">${page === "done" ? "This course had no homework." : "No homework yet. Your trainer will post assignments here."}</div>`
+        : `<table class="shw-table"><colgroup><col class="w1"><col class="w2"><col class="w3"><col class="w4"><col class="w5"></colgroup><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${list.map((a) => rowHtml(a, subFor(a, subs), c, meta?.color || COLORS[0], page === "done")).join("")}</tbody></table>`;
+      return `<section class="shw-cc${open ? " is-open" : ""}">
+        <button type="button" class="shw-ch" data-shw-tog="${esc(c.id)}" aria-expanded="${open}">
+          <span class="shw-cav" style="background:${meta?.color || COLORS[0]}">${esc(initials(c.title))}</span>
+          <span class="shw-ct"><b>${esc(c.title || "Course")}</b><small>${esc(sub)}</small></span>
+          <span class="shw-cr">${right}<span class="shw-chev" aria-hidden="true">${open ? "▾" : "▸"}</span></span>
+        </button>
+        ${open ? body : ""}
+      </section>`;
+    };
+    const cards = shownCourses.map(cardHtml).filter(Boolean);
+    const empty = q
+      ? `<div class="shw-empty"><div>🔍</div><p>No homework matches “${esc(state.q)}”</p><button type="button" class="shw-ab sec" data-shw-clear>Clear search</button></div>`
+      : page === "done"
+        ? `<div class="shw-empty"><div>🎓</div><p>No completed courses yet</p><span>Homework from finished courses will appear here.</span></div>`
+        : `<div class="shw-empty"><div>📭</div><p>No courses in progress</p><span>Homework appears here once you are enrolled in a course.</span></div>`;
     const hadFocus = document.activeElement?.matches?.("[data-shw-q]");
     host.innerHTML = `<div class="hw2-wrap shw${opts.stale ? " is-stale" : ""}">
-      <div class="shw-head"><div><h2>Homework</h2><p>${opts.stale ? "Updating homework…" : "All your assignments in one place."}</p></div></div>
-      <div class="shw-sum">
+      <div class="shw-head"><div><h2>Homework</h2><p>${opts.stale ? "Updating homework…" : (page === "done" ? "Homework from your finished courses." : "Your assignments, organised by course.")}</p></div>
+        <label class="shw-in shw-hs"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search homework…" aria-label="Search homework" data-shw-q value="${esc(state.q || "")}" /></label></div>
+      <div class="shw-ptabs" role="tablist">
+        <button type="button" role="tab" class="shw-ptab${page === "inprog" ? " on" : ""}" data-shw-page="inprog">📘 In-progress courses<b>${activeCourses.length}</b></button>
+        <button type="button" role="tab" class="shw-ptab${page === "done" ? " on" : ""}" data-shw-page="done">🎓 Completed courses<b>${doneCourses.length}</b></button>
+      </div>
+      ${page === "inprog" ? `<div class="shw-sum">
         <span class="shw-sm">📝 <b>${groups.todo.length}</b> to do</span>
         <span class="shw-sm">⏰ <b class="${overdueN ? "red" : ""}">${overdueN}</b> overdue</span>
-        <span class="shw-sm">📤 <b>${groups.submitted.length}</b> awaiting grade</span>
+        <span class="shw-sm">📤 <b>${groups.submitted.filter(isActive).length}</b> awaiting grade</span>
         <span class="shw-sm">🏅 <b>${avg == null ? "—" : avg + "%"}</b> average</span>
-      </div>
-      <div class="shw-card">
-        <div class="shw-bar">
-          <div class="shw-seg" role="tablist">${tabBtn("todo", "To do")}${tabBtn("submitted", "Submitted")}${tabBtn("graded", "Graded")}${tabBtn("all", "All")}</div>
-          <div class="shw-ctl">
-            <label class="shw-in"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search assignments…" aria-label="Search assignments" data-shw-q value="${esc(state.q || "")}" /></label>
-            <select class="shw-dd" data-shw-course aria-label="Course"><option value="all">All courses</option>${courseOpts.map((c) => `<option value="${esc(c.id)}"${cf === c.id ? " selected" : ""}>${esc(c.title || "Course")}</option>`).join("")}</select>
-            <select class="shw-dd" data-shw-sort aria-label="Sort"><option value="due"${sort === "due" ? " selected" : ""}>Sort: Due date</option><option value="course"${sort === "course" ? " selected" : ""}>Sort: Course</option><option value="status"${sort === "status" ? " selected" : ""}>Sort: Status</option></select>
-          </div>
-        </div>
-        ${rows.length ? `<table class="shw-table"><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${rows.map((a) => rowHtml(a, subFor(a, subs), byId[a.courseId]?.c, byId[a.courseId]?.color || COLORS[0], !isActive(a))).join("")}</tbody></table>` : emptyMsg}
-        <div class="shw-foot"><span>Showing ${rows.length} of ${groups.all.length} assignment${groups.all.length === 1 ? "" : "s"}</span><span>Times are Beirut time</span></div>
-      </div>
+      </div>` : ""}
+      ${cards.length ? cards.join("") : empty}
+      <p class="shw-note">Times are Beirut time.</p>
     </div>`;
     const qi = host.querySelector("[data-shw-q]");
     if (qi) {
@@ -212,20 +241,20 @@ export function renderHomeworkV2(opts) {
       if (hadFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} }
     }
     host.onclick = (e) => {
-      const t = e.target?.closest?.("[data-shw-tab],[data-shw-clear],[data-hw2-open]");
+      const t = e.target?.closest?.("[data-shw-page],[data-shw-tog],[data-shw-clear],[data-hw2-open]");
       if (!t) return;
-      if (t.hasAttribute("data-shw-tab")) { state.tab = t.getAttribute("data-shw-tab"); renderHomeworkV2(opts); return; }
-      if (t.hasAttribute("data-shw-clear")) { state.q = ""; state.course = "all"; renderHomeworkV2(opts); return; }
+      if (t.hasAttribute("data-shw-page")) { state.page = t.getAttribute("data-shw-page"); renderHomeworkV2(opts); return; }
+      if (t.hasAttribute("data-shw-tog")) {
+        const id = t.getAttribute("data-shw-tog");
+        const cur = state.open[id] !== undefined ? !!state.open[id] : (state.page !== "done" || !!String(state.q || "").trim());
+        state.open[id] = !cur; renderHomeworkV2(opts); return;
+      }
+      if (t.hasAttribute("data-shw-clear")) { state.q = ""; renderHomeworkV2(opts); return; }
       const id = t.getAttribute("data-hw2-open");
       if (id) opts.onOpen?.(id);
     };
     host.oninput = null;
-    host.onchange = (e) => {
-      const c = e.target?.closest?.("[data-shw-course]");
-      const so = e.target?.closest?.("[data-shw-sort]");
-      if (c) { state.course = c.value || "all"; renderHomeworkV2(opts); }
-      if (so) { state.sort = so.value || "due"; renderHomeworkV2(opts); }
-    };
+    host.onchange = null;
     opts.onReady?.();
     return true;
   } catch (e) {
