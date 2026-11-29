@@ -22,18 +22,23 @@
 .shw-in input { flex:1; min-width:0; border:0 !important; outline:0; background:transparent; padding:9px 0 !important; margin:0 !important; font:inherit; font-size:13.5px; box-shadow:none !important; }
 .shw-dd { height:38px !important; min-height:0 !important; line-height:normal !important; padding:0 10px !important; box-sizing:border-box !important; appearance:auto; background:#fff; border:1px solid var(--sh-line); border-radius:10px; padding:8px 10px; font:500 13.5px "IBM Plex Sans", sans-serif; color:var(--sh-navy); width:auto !important; margin:0 !important; max-width:220px; }
 table.shw-table { width:100%; border-collapse:collapse; font-size:14px; table-layout:auto !important; display:table !important; }
-.shw-table th { text-align:left; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--sh-mut); background:#F8FAFC; padding:11px 18px; border-bottom:1px solid var(--sh-line); white-space:nowrap; }
+.shw-table th { text-align:left; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--sh-mut); background:#F8FAFC; padding:11px 14px; border-bottom:1px solid var(--sh-line); white-space:nowrap; }
 .shw-table th.r { text-align:right; }
-.shw-table td { padding:14px 18px; border-bottom:1px solid #EEF2F7; vertical-align:middle; }
+.shw-table th:first-child, .shw-table td:first-child { padding-left:18px; }
+.shw-table th:last-child, .shw-table td:last-child { padding-right:18px; }
+.shw-table td { padding:14px 14px; border-bottom:1px solid #EEF2F7; vertical-align:middle; }
 .shw-table tr:last-child td { border-bottom:0; }
 .shw-table tbody tr:hover td { background:#FAFCFF; }
 .shw-as { display:flex; align-items:center; gap:12px; min-width:0; }
 .shw-ic { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; font-size:17px; flex:0 0 auto; }
-.shw-as b { display:block; font:600 14.5px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--sh-navy); overflow-wrap:anywhere; }
+.shw-as b { display:block; font:600 14.5px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--sh-navy); overflow-wrap:break-word !important; word-break:normal !important; }
 .shw-as small { display:block; color:var(--sh-mut); font-size:12.5px; margin-top:2px; }
-.shw-nf { display:inline-block; vertical-align:middle; font:700 11px "IBM Plex Sans", sans-serif; color:#B45309; background:#FEF3C7; border-radius:6px; padding:2px 6px; margin-left:6px; }
-.shw-crs { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sh-navy); overflow-wrap:normal !important; word-break:normal !important; }
-.shw-table td.c-crs { min-width:150px; }
+.shw-nf { white-space:nowrap; display:inline-block; vertical-align:middle; font:700 11px "IBM Plex Sans", sans-serif; color:#B45309; background:#FEF3C7; border-radius:6px; padding:2px 6px; margin-left:6px; }
+.shw-crs { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--sh-navy); margin-top:3px; min-width:0; }
+.shw-crs span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.shw-table td.c-as { min-width:220px; max-width:340px; }
+.shw-as small { white-space:nowrap; }
+.shw-as > div { min-width:0; }
 .shw-crs i { width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
 .c-due { white-space:nowrap; color:var(--sh-navy); }
 .shw-rel { display:block; font-size:12.5px; margin-top:2px; color:var(--sh-mut); }
@@ -69,7 +74,8 @@ table.shw-table { width:100%; border-collapse:collapse; font-size:14px; table-la
   .shw-table tr:last-child { border-bottom:0; }
   .shw-table td { padding:0; border:0; }
   .shw-table td::before { content:none !important; }
-  .shw-table td.c-as { grid-column:1 / -1; }
+  .shw-table td.c-as { grid-column:1 / -1; min-width:0; width:auto; }
+  .shw-as small { white-space:normal; }
   .shw-table td.c-crs { display:none !important; }
   .shw-table td.c-st { text-align:right; }
   .shw-table td.c-sc.empty { display:none !important; }

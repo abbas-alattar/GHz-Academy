@@ -87,7 +87,7 @@ function tsMs(v) { try { if (v?.toMillis) return v.toMillis(); if (typeof v?.sec
 function shortDay(ms) { return ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; }
 function ensureCss() {
   if (document.getElementById("shw-css")) return;
-  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "shw-css"; l.rel = "stylesheet"; l.href = "./StudentHomework.css?v=r2"; document.head.appendChild(l);
 }
 function rowHtml(a, sub, course, color, readonly) {
   const k = itemKind(a, sub);
@@ -127,8 +127,7 @@ function rowHtml(a, sub, course, color, readonly) {
       ? `<button type="button" class="shw-ab sec" data-hw2-open="${esc(a.id)}">View</button>`
       : `<button type="button" class="shw-ab pri" data-hw2-open="${esc(a.id)}">${k === "overdue" ? "Submit now" : "Submit"}</button>`;
   return `<tr class="${k === "graded" ? "is-graded" : ""}">
-    <td class="c-as"><div class="shw-as"><span class="shw-ic" style="background:${icBg}">${icon}</span><div><b>${esc(a?.title || "Homework")}${fb}</b><small>${esc(metaBits.join(" · "))}</small></div></div></td>
-    <td class="c-crs"><span class="shw-crs"><i style="background:${color}"></i>${esc(course?.title || "Course")}</span></td>
+    <td class="c-as"><div class="shw-as"><span class="shw-ic" style="background:${icBg}">${icon}</span><div><b>${esc(a?.title || "Homework")}${fb}</b><span class="shw-crs" title="${esc(course?.title || "")}"><i style="background:${color}"></i><span>${esc(course?.title || "Course")}</span></span>${metaBits.length ? `<small>${esc(metaBits.join(" · "))}</small>` : ""}</div></div></td>
     <td class="c-due">${dueHtml}</td>
     <td class="c-st"><span class="shw-pl ${st[1]}">${st[0]}</span></td>
     <td class="c-sc${k === "graded" ? "" : " empty"}">${score}</td>
@@ -203,7 +202,7 @@ export function renderHomeworkV2(opts) {
             <select class="shw-dd" data-shw-sort aria-label="Sort"><option value="due"${sort === "due" ? " selected" : ""}>Sort: Due date</option><option value="course"${sort === "course" ? " selected" : ""}>Sort: Course</option><option value="status"${sort === "status" ? " selected" : ""}>Sort: Status</option></select>
           </div>
         </div>
-        ${rows.length ? `<table class="shw-table"><thead><tr><th>Assignment</th><th>Course</th><th>Due</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${rows.map((a) => rowHtml(a, subFor(a, subs), byId[a.courseId]?.c, byId[a.courseId]?.color || COLORS[0], !isActive(a))).join("")}</tbody></table>` : emptyMsg}
+        ${rows.length ? `<table class="shw-table"><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Score</th><th class="r">Action</th></tr></thead><tbody>${rows.map((a) => rowHtml(a, subFor(a, subs), byId[a.courseId]?.c, byId[a.courseId]?.color || COLORS[0], !isActive(a))).join("")}</tbody></table>` : emptyMsg}
         <div class="shw-foot"><span>Showing ${rows.length} of ${groups.all.length} assignment${groups.all.length === 1 ? "" : "s"}</span><span>Times are Beirut time</span></div>
       </div>
     </div>`;
