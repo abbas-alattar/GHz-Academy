@@ -46,15 +46,15 @@ function CollapseDock() {
   else if (window.innerWidth < 1024) document.body.classList.remove("stu-collapsed");
   // Support card (your name and photo already show in the top bar).
   return e("div", { className: "stu-dock" },
-    e("a", { className: "stu-help", href: "https://wa.me/96176908224?text=" + encodeURIComponent("Hello GHz Academy, I need help with my student account."), target: "_blank", rel: "noopener noreferrer", title: "Need help? Chat with the academy on WhatsApp" },
+    e("a", { className: "stu-help", href: "https://wa.me/96176908224?text=" + encodeURIComponent("Hello GHz Academy, I need help with my student account."), target: "_blank", rel: "noopener noreferrer", title: "Need help? Contact the academy on WhatsApp" },
       e("span", { className: "stu-help-ico", "aria-hidden": true },
-        e("svg", { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+        e("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
           e("path", { d: "M3 14v-2a9 9 0 0 1 18 0v2" }),
           e("path", { d: "M21 15a2 2 0 0 1-2 2h-1a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3z" }),
           e("path", { d: "M3 15a2 2 0 0 0 2 2h1a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H3z" }),
           e("path", { d: "M19 17v1a3 3 0 0 1-3 3h-3" })),
         e("i", { className: "stu-help-dot" })),
-      e("span", { className: "stu-help-txt" }, e("strong", null, "Need help?"), e("small", null, "Chat with the academy on WhatsApp"))
+      e("span", { className: "stu-help-txt" }, e("strong", null, "Need help?"), e("small", null, "Contact the academy"))
     )
   );
 }
@@ -67,9 +67,9 @@ function ensureHelpCss() {
     .side .stu-help { display:flex; align-items:center; gap:10px; margin:10px 4px 4px; padding:12px; border-radius:14px; text-decoration:none; color:#fff;
       background:linear-gradient(135deg, rgba(56,189,248,.18), rgba(37,99,235,.28)); border:1px solid rgba(147,197,253,.25); transition:background .15s ease; }
     .side .stu-help:hover { background:linear-gradient(135deg, rgba(56,189,248,.28), rgba(37,99,235,.4)); }
-    .side .stu-help-ico { position:relative; width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#38BDF8,#2563EB); color:#fff; display:grid; place-items:center; flex:0 0 auto; box-shadow:0 6px 16px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.3); transition:transform .2s; }
+    .side .stu-help-ico { position:relative; width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#38BDF8,#2563EB); color:#fff; display:grid; place-items:center; flex:0 0 auto; box-shadow:0 6px 16px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.3); transition:transform .2s; }
     .side .stu-help:hover .stu-help-ico { transform:translateY(-1px) rotate(-6deg); }
-    .side .stu-help-dot { position:absolute; top:-3px; right:-3px; width:11px; height:11px; border-radius:50%; background:#22C55E; border:2px solid #0F2747; }
+    .side .stu-help-dot { position:absolute; top:-3px; right:-3px; width:10px; height:10px; border-radius:50%; background:#22C55E; border:2px solid #0F2747; }
     .side .stu-help-dot::after { content:""; position:absolute; inset:-2px; border-radius:50%; background:#22C55E; opacity:.6; animation:stuHelpPulse 2s ease-out infinite; }
     @keyframes stuHelpPulse { 0%{transform:scale(1);opacity:.6} 100%{transform:scale(2.4);opacity:0} }
     @media (prefers-reduced-motion: reduce) { .side .stu-help-dot::after { animation:none; } }

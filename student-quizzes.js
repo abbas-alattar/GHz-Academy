@@ -25,7 +25,7 @@ const fmtWhen = (v) => {
 };
 
 bootStudentNav("quizzes");
-import("./StudentTheme.js?v=stu11-r3").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
+import("./StudentTheme.js?v=stu11-r4").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
 const quizTimer = setTimeout(() => {
   const host = document.getElementById("quizV2Root") || root;
   if (host && /Loading/.test(host.textContent || "")) {
