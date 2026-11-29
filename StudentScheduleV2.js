@@ -318,157 +318,205 @@ function App({ opts }) {
     if (n && n.scrollIntoView) n.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  const nextDur = next ? durationLabel(next) : "";
-  const nextEnd = next && hasTime(next) ? fmtTime(next.endTime) : "";
-  const nextStart = next && hasTime(next) ? fmtTime(next.startTime || next.time) : "";
-  const nextDate = next && parseYmd(next.date)
-    ? parseYmd(next.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }).toUpperCase()
-    : "";
-
   if (!ready && !sessions.length) return e(Skeleton);
+  return e(Planner, { sessions, courses, store, err, onRetry: () => { setErr(""); setRetryN((n) => n + 1); }, past });
+}
 
-  const hero = next ? e("div", { className: "ss2-hero" },
-    e("svg", { className: "ss2-wave", viewBox: "0 0 600 70", preserveAspectRatio: "none" },
-      e("path", { d: "M0 40c40-20 80-20 120 0s80 20 120 0 80-20 120 0 80 20 120 0 80-20 120 0v30H0z", fill: "#FFFFFF" })
-    ),
-    e("div", { style: { position: "relative", zIndex: 1 } },
-      e(CountChip, { next }),
-      e("h3", null, sessTitle(next)),
-      e("p", null, next.courseTitle || ""),
-      e("div", { className: "ss2-acts" },
-        e("a", { className: "ss2-cal", href: icsHref(next), download: "class.ics" }, "Add to calendar"),
-        e("a", { className: "ss2-open", href: "./student.html#courses" }, "Open course")
-      )
-    ),
-    e("div", { className: "ss2-glass" },
-      e("div", { className: "d" }, nextDate),
-      e("div", { className: "t" }, nextStart || e("span", { className: "ss2-tba" }, "Time TBA")),
-      e("div", { className: "e" }, nextEnd ? ("to " + nextEnd + (nextDur ? " · " + nextDur : "")) : (nextDur || ""))
-    )
-  ) : e("div", { className: "ss2-hero" }, e("div", null, e("h3", null, "No upcoming class")));
+// ---- Modern planner ("ssn"): next-class banner, week calendar, month grid, list, coming up ----
+const PCOL = ["#0891B2", "#7C3AED", "#2563EB", "#DB2777", "#0D9488", "#D97706", "#4F46E5"];
+const PBG = ["#E0F2FE", "#F3E8FF", "#DBEAFE", "#FCE7F3", "#CCFBF1", "#FEF3C7", "#E0E7FF"];
+function ensureCss() {
+  if (document.getElementById("ssn-css")) return;
+  const l = document.createElement("link"); l.id = "ssn-css"; l.rel = "stylesheet"; l.href = "./StudentSchedule.css?v=r1"; document.head.appendChild(l);
+}
+function t12(hm) { if (!hm) return ""; return ((hm.h % 12) || 12) + (hm.min ? ":" + String(hm.min).padStart(2, "0") : "") + " " + (hm.h < 12 ? "AM" : "PM"); }
+function t12f(hm) { if (!hm) return ""; return ((hm.h % 12) || 12) + ":" + String(hm.min).padStart(2, "0") + " " + (hm.h < 12 ? "AM" : "PM"); }
+function range12(s) { const a = parseHm(s?.startTime ?? s?.time), b = parseHm(s?.endTime); return a ? t12f(a) + (b ? " – " + t12f(b) : "") : "Time TBA"; }
+function usDay(iso, opt) { const d = parseYmd(iso); return d ? d.toLocaleDateString("en-US", opt || { weekday: "short", month: "short", day: "numeric" }) : ""; }
+function shortName(t) {
+  const w = String(t || "").replace(/[:,·]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (w.join(" ").length <= 18) return w.join(" ");
+  return /^(for|of|and|to|in|the|on|with|&)$/i.test(w[1] || "") ? w[0] : w.slice(0, 2).join(" ");
+}
+function weeklyText(c) {
+  const days = courseDays(c);
+  const tm = courseTime(c).split(/\s*[-–]\s*/).map(parseHm);
+  const time = tm[0] ? t12(tm[0]) + (tm[1] ? "–" + t12(tm[1]) : "") : "";
+  return [days.join(", "), time].filter(Boolean).join(" · ");
+}
+function deadlinesFrom(store, courseIds) {
+  const st = store || {};
+  const subs = new Set(asArray(st.submissions).map((x) => x.assignmentId));
+  const taken = new Set(asArray(st.quizAttempts).map((x) => x.quizId));
+  const out = [];
+  asArray(st.assignments).forEach((a) => {
+    if (!courseIds.has(a.courseId) || String(a.status || "Published") !== "Published" || subs.has(a.id)) return;
+    const d = String(a.dueDate || "").slice(0, 10);
+    if (parseYmd(d)) out.push({ kind: "hw", date: d, time: "23:59", title: (a.title || "Homework") + " due", courseId: a.courseId, href: "#homework/" + a.id });
+  });
+  asArray(st.quizzes).forEach((q) => {
+    if (!courseIds.has(q.courseId) || String(q.status || "") !== "Published" || taken.has(q.id)) return;
+    let d = "";
+    try { d = q.endAt?.toDate ? ymd(q.endAt.toDate()) : (q.endAt ? ymd(new Date(q.endAt)) : String(q.dueDate || "").slice(0, 10)); } catch { d = ""; }
+    if (parseYmd(d)) out.push({ kind: "qz", date: d, time: "23:59", title: (q.title || "Quiz") + " closes", courseId: q.courseId, href: "#quiz/" + q.id });
+  });
+  return out;
+}
 
-  const strip = e("div", { className: "ss2-week" },
-    weekDays.map((d) => {
-      const iso = ymd(d);
-      const on = iso === t;
-      return e("button", { key: iso, type: "button", className: "ss2-day" + (on ? " on" : ""), onClick: () => scrollTo(iso) },
-        e("div", { className: "wd" }, WEEK[(d.getDay() + 6) % 7].code.toUpperCase()),
-        e("div", { className: "dn" }, String(d.getDate())),
-        e("div", { className: "ss2-dots" }, dotsFor(iso).map((id) => e("span", { key: id, style: { background: colorFor(id, courses) } })))
-      );
-    })
-  );
+function Planner({ sessions, courses, store, err, onRetry, past }) {
+  const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  const [view, setView] = useState(phone ? "list" : "week");
+  const [weekOff, setWeekOff] = useState(0);
+  const [monthOff, setMonthOff] = useState(0);
+  const [showPast, setShowPast] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { ensureCss(); const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
 
-  const dayKeys = Object.keys(byDay).sort();
-  const agenda = e("div", null,
-    err ? e("div", { className: "banner" }, "sessions: " + err, " ", e("button", { type: "button", className: "btn btn-sm", onClick: () => { setErr(""); setRetryN((n) => n + 1); } }, "Try again")) : null,
-    dayKeys.length ? e("div", { className: "ss2-tl" },
-      dayKeys.map((iso) => e("div", { key: iso, className: "ss2-group", ref: (n) => { dayRefs.current[iso] = n; } },
-        e("div", { className: "ss2-dlrow" }, e("div", { className: "ss2-dl" }, dayLabel(iso))),
-        byDay[iso].map((s) => {
-          const col = colorFor(s.courseId, courses);
-          const tba = !hasTime(s);
-          const dur = durationLabel(s);
-          const end = fmtTime(s.endTime);
-          const today = s.date === t;
-          return e("div", { key: s.id, className: "ss2-row" },
-            e("div", { className: "ss2-tm" },
-              tba ? e("div", { className: "ss2-tba" }, "Time TBA") : e("div", { className: "st" }, fmtTime(s.startTime || s.time)),
-              e("div", { className: "en" }, tba ? "" : ((end ? end : "") + (dur ? " · " + dur : "")))
-            ),
-            e("div", { className: "ss2-rail" }, e("div", { className: "ss2-rd", style: { background: col, color: col } })),
-            e("div", { className: "ss2-sc" + (today ? " today" : "") },
-              e("h4", null, sessTitle(s), today ? e("span", { className: "ss2-todayb" }, "Today") : null),
-              e("div", { className: "ss2-sc-bot" },
-                e("span", { className: "ss2-pill", style: { background: col }, title: s.courseTitle || "" }, s.courseTitle || ""),
-                today ? e("a", { className: "ss2-open", href: "./student.html#courses" }, "Open course") : null
-              )
-            )
-          );
-        })
-      ))
-    ) : e("p", { className: "ss2-empty" }, "No upcoming classes.", e("span", { style: { display: "block", marginTop: 4, fontSize: 13, lineHeight: 1.45, color: "#64748b", fontWeight: 400 } }, "Class times appear here once your course schedule is set.")),
-    e("button", { type: "button", className: "ss2-past", onClick: () => setPastOpen(!pastOpen) }, "Past sessions (" + past.length + ")"),
-    pastOpen ? past.map((s) => e("div", { key: s.id, className: "ss2-sc", style: { marginTop: 8 } }, sessTitle(s) + " · " + s.date)) : null
-  );
+  const doneIds = new Set(courses.filter((c) => String(c.status || "") === "Completed").map((c) => c.id));
+  const activeCourses = courses.filter((c) => !doneIds.has(c.id));
+  const activeIds = new Set(activeCourses.map((c) => c.id));
+  const colorIdx = {}; courses.forEach((c, i) => { colorIdx[c.id] = i % PCOL.length; });
+  const titleOf = (id) => courses.find((c) => c.id === id)?.title || "Course";
+  const live = sessions.filter((x) => validDate(x) && String(x.status || "") !== "Cancelled" && (!x.courseId || activeIds.has(x.courseId)));
+  const order = {};
+  courses.forEach((c) => {
+    sessions.filter((x) => x.courseId === c.id && validDate(x) && String(x.status || "") !== "Cancelled")
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime || "").localeCompare(String(b.startTime || "")))
+      .forEach((x, i) => { order[x.id] = i + 1; });
+  });
+  const label = (x) => { const t = sessTitle(x); return t !== "Class session" ? t : (order[x.id] ? "Session " + order[x.id] : "Class"); };
+  const startMs = (x) => localPartsMs(x.date, x.startTime || x.time) ?? (parseYmd(x.date)?.getTime() || 0);
+  const endMs = (x) => localPartsMs(x.date, x.endTime) ?? (startMs(x) + 3600000);
+  const upcoming = live.filter((x) => endMs(x) > now).sort((a, b) => startMs(a) - startMs(b));
+  const next = upcoming[0] || null;
+  const deadlines = deadlinesFrom(store, activeIds).filter((d) => (localPartsMs(d.date, d.time) || 0) > now);
 
-  const tz = friendlyTz();
-  const side = e("aside", { className: "ss2-side" },
-    e("h3", null, "Weekly schedule"),
-    courses.map((c) => {
-      const col = colorFor(c.id, courses);
-      const days = courseDays(c);
-      const tm = courseTime(c);
-      const start = fmtTime(c.sessionStart || (tm.split("-")[0] || tm.split("–")[0]));
-      const end = fmtTime(c.sessionEnd || "");
-      let line = tm;
-      if (start && end) line = start + " – " + end;
-      else if (start) line = start;
-      return e("div", { key: c.id, className: "ss2-cblk" },
-        e("div", { className: "nm" }, e("span", { className: "ss2-sq", style: { background: col } }), e("span", { className: "ss2-cname" }, c.title || "Course")),
-        days.length
-          ? e("div", { className: "ss2-circs" }, WEEK.map((d) => e("span", { key: d.code, className: days.includes(d.code) ? "on" : "", style: days.includes(d.code) ? { background: col } : {} }, d.letter)))
-          : e("p", { className: "ss2-ctime" }, "No weekly days set"),
-        days.length ? e("p", { className: "ss2-ctime ghz-tz-wrap" }, e("span", { className: "ghz-tz-stack" }, e("span", { className: "ghz-tz-main" }, line || "Time TBA"), line ? e("span", { className: "ghz-tz-sub" }, "Beirut time") : null)) : null
-      );
-    })
-  );
-
-  let body = null;
-  if (view === "week") {
-    const m = mondayOf(weekOff);
-    const days = [...Array(7)].map((_, i) => { const d = new Date(m); d.setDate(m.getDate() + i); return ymd(d); });
-    body = e("div", null,
-      e("div", { className: "ss2-bar" },
-        e("button", { type: "button", onClick: () => setWeekOff(weekOff - 1) }, "‹"),
-        e("strong", null, dayLabel(days[0]) + " – " + dayLabel(days[6])),
-        e("button", { type: "button", onClick: () => setWeekOff(weekOff + 1) }, "›")
-      ),
-      e("div", { className: "ss2-weekgrid" }, days.map((iso) => e("div", { key: iso, className: "ss2-wcol" + (iso === t ? " on" : "") },
-        e("h4", null, dayLabel(iso)),
-        sessions.filter((s) => s.date === iso).map((s) => e("div", { key: s.id, className: "ss2-blk", style: { background: colorFor(s.courseId, courses) } }, (hasTime(s) ? fmtTime(s.startTime || s.time) : "Time TBA") + " " + sessTitle(s)))
-      )))
-    );
-  } else if (view === "month") {
-    const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + monthOff);
-    const y = base.getFullYear(); const mo = base.getMonth();
-    const startPad = (new Date(y, mo, 1).getDay() + 6) % 7;
-    const daysIn = new Date(y, mo + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < startPad; i++) cells.push(e("div", { key: "p" + i }));
-    for (let day = 1; day <= daysIn; day++) {
-      const iso = y + "-" + String(mo + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-      const list = sessions.filter((s) => s.date === iso);
-      cells.push(e("button", { key: iso, type: "button", className: "ss2-cell" + (pickDay === iso ? " on" : ""), onClick: () => setPickDay(iso) },
-        day,
-        e("div", { className: "ss2-dots" }, list.map((s) => e("span", { key: s.id, style: { background: colorFor(s.courseId, courses) } })))
-      ));
-    }
-    body = e("div", null,
-      e("div", { className: "ss2-bar" },
-        e("button", { type: "button", onClick: () => setMonthOff(monthOff - 1) }, "‹"),
-        e("strong", null, base.toLocaleString("en-GB", { month: "long", year: "numeric" })),
-        e("button", { type: "button", onClick: () => setMonthOff(monthOff + 1) }, "›")
-      ),
-      e("div", { className: "ss2-month" }, cells)
-    );
-  } else {
-    body = e("div", { className: "ss2-layout" }, e("div", null, agenda), side);
+  // Next-class banner
+  let banner = null;
+  if (next) {
+    const ms = Math.max(0, startMs(next) - now);
+    const isLive = now >= startMs(next) && now < endMs(next);
+    const dd = Math.floor(ms / 86400000), hh = Math.floor((ms % 86400000) / 3600000), mm = Math.floor((ms % 3600000) / 60000);
+    const c = courses.find((x) => x.id === next.courseId);
+    const tr = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames.join(", ") : (c?.trainerName || "");
+    banner = e("div", { className: "ssn-next" },
+      e("div", null,
+        e("small", null, isLive ? "Happening now" : "Next class"),
+        e("b", null, titleOf(next.courseId) + " · " + label(next)),
+        e("span", null, [usDay(next.date), range12(next), tr].filter(Boolean).join(" · "))),
+      isLive ? e("div", { className: "ssn-live" }, "● LIVE")
+        : e("div", { className: "ssn-cd" },
+            dd ? e("div", null, e("b", null, String(dd)), e("i", null, dd === 1 ? "day" : "days")) : null,
+            e("div", null, e("b", null, String(hh).padStart(2, "0")), e("i", null, "hours")),
+            e("div", null, e("b", null, String(mm).padStart(2, "0")), e("i", null, "min"))));
   }
 
-  return e("div", { className: "ss2-wrap ss2-ready" },
-    e("div", { className: "ss2-head" },
-      e("h2", null, "Schedule"),
-      e("div", { className: "ss2-head-r" },
-        e("div", { className: "ss2-seg" },
-          ["agenda", "week", "month"].map((v) => e("button", { key: v, type: "button", className: view === v ? "on" : "", onClick: () => setView(v) }, v[0].toUpperCase() + v.slice(1)))
-        )
-      )
-    ),
-    view === "agenda" ? hero : null,
-    view === "agenda" ? strip : null,
-    body
-  );
+  // Week calendar
+  const mon = mondayOf(weekOff);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  const today = todayStr();
+  const weekSess = live.filter((x) => days.some((d) => ymd(d) === x.date));
+  let h0 = 24, h1 = 0;
+  weekSess.forEach((x) => { const a = parseHm(x.startTime || x.time), b = parseHm(x.endTime); if (a) { h0 = Math.min(h0, a.h); h1 = Math.max(h1, b ? (b.min ? b.h + 1 : b.h) : a.h + 1); } });
+  if (h0 > h1) { h0 = 16; h1 = 21; } else { h0 = Math.max(0, h0 - 1); h1 = Math.min(24, Math.max(h1 + 1, h0 + 4)); }
+  const HPX = 52;
+  const hours = []; for (let h = h0; h < h1; h++) hours.push(h);
+  const weekTitle = usDay(ymd(days[0]), { month: "short", day: "numeric" }) + " – " + usDay(ymd(days[6]), { month: "short", day: "numeric", year: "numeric" });
+  const weekView = e("div", { className: "ssn-cal" },
+    e("div", { className: "ssn-calh" }, e("b", null, weekTitle),
+      e("div", { className: "ssn-arr" },
+        e("button", { type: "button", className: "ssn-today", onClick: () => setWeekOff(0) }, "Today"),
+        e("button", { type: "button", "aria-label": "Previous week", onClick: () => setWeekOff(weekOff - 1) }, "‹"),
+        e("button", { type: "button", "aria-label": "Next week", onClick: () => setWeekOff(weekOff + 1) }, "›"))),
+    e("div", { className: "ssn-wk" },
+      e("div", { className: "ssn-dh ssn-gut" }),
+      days.map((d) => e("div", { key: ymd(d), className: "ssn-dh" + (ymd(d) === today ? " on" : "") }, d.toLocaleDateString("en-US", { weekday: "short" }), e("b", null, d.getDate()))),
+      e("div", { className: "ssn-times" }, hours.map((h) => e("div", { key: h, style: { height: HPX } }, t12({ h, min: 0 })))),
+      days.map((d) => {
+        const iso = ymd(d);
+        const list = weekSess.filter((x) => x.date === iso);
+        return e("div", { key: iso, className: "ssn-col" + (iso === today ? " on" : ""), style: { height: hours.length * HPX } },
+          hours.map((h) => e("i", { key: h, style: { top: (h - h0) * HPX } })),
+          list.map((x) => {
+            const a = parseHm(x.startTime || x.time) || { h: h0, min: 0 };
+            const b = parseHm(x.endTime) || { h: a.h + 1, min: a.min };
+            const top = ((a.h + a.min / 60) - h0) * HPX;
+            const ht = Math.max(34, ((b.h + b.min / 60) - (a.h + a.min / 60)) * HPX - 4);
+            const ci = colorIdx[x.courseId] ?? 0;
+            const pastEv = endMs(x) <= now;
+            return e("div", { key: x.id, className: "ssn-ev" + (pastEv ? " past" : ""), title: titleOf(x.courseId) + " · " + label(x) + " · " + range12(x), style: { top: top + 2, height: ht, background: PBG[ci], color: PCOL[ci], borderLeftColor: PCOL[ci] } },
+              e("b", null, shortName(titleOf(x.courseId))), e("span", null, range12(x)), e("span", null, label(x)));
+          }));
+      })),
+    weekSess.length ? null : e("p", { className: "ssn-none" }, "No classes this week."));
+
+  // Month grid
+  const m0 = new Date(); m0.setDate(1); m0.setMonth(m0.getMonth() + monthOff); m0.setHours(12, 0, 0, 0);
+  const gridStart = new Date(m0); gridStart.setDate(1 - ((m0.getDay() + 6) % 7));
+  const cells = [...Array(42)].map((_, i) => { const d = new Date(gridStart); d.setDate(gridStart.getDate() + i); return d; });
+  const monthView = e("div", { className: "ssn-cal" },
+    e("div", { className: "ssn-calh" }, e("b", null, m0.toLocaleDateString("en-US", { month: "long", year: "numeric" })),
+      e("div", { className: "ssn-arr" },
+        e("button", { type: "button", className: "ssn-today", onClick: () => setMonthOff(0) }, "Today"),
+        e("button", { type: "button", "aria-label": "Previous month", onClick: () => setMonthOff(monthOff - 1) }, "‹"),
+        e("button", { type: "button", "aria-label": "Next month", onClick: () => setMonthOff(monthOff + 1) }, "›"))),
+    e("div", { className: "ssn-mo" },
+      WEEK.map((w) => e("div", { key: w.code, className: "ssn-moh" }, w.code)),
+      cells.map((d) => {
+        const iso = ymd(d);
+        const evs = live.filter((x) => x.date === iso).sort((a, b) => startMs(a) - startMs(b));
+        const dls = deadlines.filter((x) => x.date === iso);
+        return e("div", { key: iso, className: "ssn-moc" + (d.getMonth() !== m0.getMonth() ? " ssn-out" : "") + (iso === today ? " on" : "") },
+          e("span", { className: "ssn-mon" }, d.getDate()),
+          evs.slice(0, 2).map((x) => { const ci = colorIdx[x.courseId] ?? 0; return e("span", { key: x.id, className: "ssn-mev", style: { background: PBG[ci], color: PCOL[ci] } }, t12(parseHm(x.startTime || x.time)) + " " + shortName(titleOf(x.courseId))); }),
+          evs.length > 2 ? e("span", { className: "ssn-more" }, "+" + (evs.length - 2) + " more") : null,
+          dls.length ? e("span", { className: "ssn-mdl" }, (dls.some((x) => x.kind === "hw") ? "📄" : "") + (dls.some((x) => x.kind === "qz") ? "❓" : "") + " " + dls.length + " due") : null);
+      })));
+
+  // List (agenda) with deadlines
+  const items = upcoming.map((x) => ({ kind: "cl", date: x.date, ms: startMs(x), title: shortName(titleOf(x.courseId)) + " · " + label(x), side: range12(x), ci: colorIdx[x.courseId] ?? 0, href: "#course/" + x.courseId }))
+    .concat(deadlines.map((d) => ({ kind: d.kind, date: d.date, ms: localPartsMs(d.date, d.time) || 0, title: d.title, side: shortName(titleOf(d.courseId)) + " · 11:59 PM", ci: colorIdx[d.courseId] ?? 0, href: d.href })))
+    .sort((a, b) => a.ms - b.ms);
+  const groups = []; items.forEach((it) => { const g = groups[groups.length - 1]; if (g && g.date === it.date) g.items.push(it); else groups.push({ date: it.date, items: [it] }); });
+  const pastList = (past || []).filter((x) => String(x.status || "") !== "Cancelled").slice(0, 20);
+  const listView = e("div", { className: "ssn-list" },
+    groups.length ? groups.slice(0, 30).map((g) => e("div", { key: g.date, className: "ssn-day" },
+      e("div", { className: "ssn-dayh" + (g.date === today ? " on" : "") }, e("b", null, dayLabel(g.date) === "Today" || dayLabel(g.date) === "Tomorrow" ? dayLabel(g.date) : usDay(g.date, { weekday: "long" })), e("span", null, usDay(g.date, { month: "short", day: "numeric" }))),
+      g.items.map((it, i) => e("a", { key: i, className: "ssn-it " + it.kind, href: it.href },
+        e("span", { className: "ssn-bar", style: { background: it.kind === "cl" ? PCOL[it.ci] : (it.kind === "hw" ? "#D97706" : "#7C3AED") } }),
+        e("span", { className: "ssn-ico" }, it.kind === "cl" ? "🎓" : it.kind === "hw" ? "📄" : "❓"),
+        e("span", { className: "ssn-itt" }, e("b", null, it.title), e("small", null, it.side))))))
+      : e("p", { className: "ssn-none" }, "Nothing scheduled. Class times appear here once your course schedule is set."),
+    pastList.length ? e("button", { type: "button", className: "ssn-pastbtn", onClick: () => setShowPast(!showPast) }, showPast ? "Hide past sessions" : "Show past sessions (" + (past || []).length + ")") : null,
+    showPast ? pastList.map((x) => e("div", { key: x.id, className: "ssn-it past" },
+      e("span", { className: "ssn-bar", style: { background: "#CBD5E1" } }), e("span", { className: "ssn-ico" }, "✓"),
+      e("span", { className: "ssn-itt" }, e("b", null, shortName(titleOf(x.courseId)) + " · " + label(x)), e("small", null, usDay(x.date) + " · " + range12(x))))) : null);
+
+  // Side panels
+  const coming = items.slice(0, 5);
+  const side = e("div", { className: "ssn-side" },
+    e("div", { className: "ssn-box" }, e("h3", null, "Coming up"),
+      coming.length ? coming.map((it, i) => e("a", { key: i, className: "ssn-up", href: it.href },
+        e("span", { className: "ssn-dt" + (it.kind !== "cl" ? " dl" : "") }, usDay(it.date, { weekday: "short" }), e("b", null, parseYmd(it.date)?.getDate())),
+        e("span", null, e("b", null, (it.kind === "hw" ? "📄 " : it.kind === "qz" ? "❓ " : "") + it.title), e("small", null, it.side))))
+        : e("p", { className: "ssn-mut" }, "Nothing coming up.")),
+    activeCourses.length ? e("div", { className: "ssn-box" }, e("h3", null, "Weekly timetable"),
+      activeCourses.map((c) => e("div", { key: c.id, className: "ssn-wkr" },
+        e("i", { style: { background: PCOL[colorIdx[c.id] ?? 0] } }),
+        e("span", { className: "ssn-wkn", title: c.title }, c.title || "Course"),
+        e("span", { className: "ssn-wkt" }, weeklyText(c) || "Times not set")))) : null);
+
+  return e("div", { className: "ss2-ready ssn" },
+    e("div", { className: "ssn-head" },
+      e("div", null, e("h2", null, "Schedule"), e("p", null, "Your classes and deadlines · " + (friendlyTz() || "Beirut time"))),
+      e("div", { className: "ssn-seg", role: "tablist" },
+        ["week", "month", "list"].map((v) => e("button", { key: v, type: "button", role: "tab", className: view === v ? "on" : "", onClick: () => setView(v) }, v[0].toUpperCase() + v.slice(1))))),
+    err ? e("p", { className: "ssn-err" }, "Some sessions could not load. ", e("button", { type: "button", onClick: onRetry }, "Try again")) : null,
+    banner,
+    e("div", { className: "ssn-lay" },
+      e("div", { className: "ssn-main" }, view === "week" ? weekView : view === "month" ? monthView : listView,
+        view !== "list" && activeCourses.length ? e("div", { className: "ssn-lg" }, activeCourses.map((c) => e("span", { key: c.id }, e("i", { style: { background: PCOL[colorIdx[c.id] ?? 0] } }), c.title))) : null),
+      side));
 }
 
 export function renderStudentScheduleV2(opts = {}) {

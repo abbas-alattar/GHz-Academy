@@ -50,7 +50,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const closeQuizResultV2 = async () => { try { (await L("./QuizResultV2.js?v=stu11")).closeQuizResultV2(); } catch (_) {} };
     const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3")).renderStudentQuizTake(h, a);
     const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3")).unmountStudentQuizTake(); } catch (_) {} };
-    const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r2")).renderStudentScheduleV2(a);
+    const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3")).renderStudentScheduleV2(a);
     const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r2")).renderAttendanceV2(a);
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r2")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3")).renderQuizzesV2(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11-r2","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r2","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -164,7 +164,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     }).catch(() => {});
     document.addEventListener("pointerenter", (ev) => {
       const a = ev.target && ev.target.closest && ev.target.closest('a[data-view="schedule"], a[href*="schedule"]');
-      if (a) import("./StudentScheduleV2.js?v=stu11-r2").catch(() => {});
+      if (a) import("./StudentScheduleV2.js?v=stu11-r3").catch(() => {});
     }, true);
     const startHash = (location.hash || "").replace("#", "") || "dash";
     bootStudentNav(startHash.replace(/v2$/, "") || "dash");
