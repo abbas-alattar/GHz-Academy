@@ -55,7 +55,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r2")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r2")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
-    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r3")).renderStudentGradesV4(a);
+    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r4")).renderStudentGradesV4(a);
     const renderAnnouncementsV2 = async (a) => (await L("./AnnouncementsV2.js?v=stu11")).renderAnnouncementsV2(a);
     const renderStudentAnnouncementsV2 = async (h, a) => (await L("./StudentAnnouncementsV2.js?v=stu11-r2")).renderStudentAnnouncementsV2(h, a);
     const renderCertificatesV2 = async (a) => (await L("./CertificatesV2.js?v=stu11")).renderCertificatesV2(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11","QuizzesV2.js?v=stu11","StudentGradesV4.js?v=stu11-r3"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11","QuizzesV2.js?v=stu11","StudentGradesV4.js?v=stu11-r4"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -205,7 +205,8 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       }
       if (name === "gradesv2") {
         const h = document.getElementById("gradesV2Root");
-        if (h && !h.querySelector(".sg4")) h.innerHTML = `<div class="sg4"><div class="sg4-head"><div><h2>Grades</h2></div></div><div class="sg4-sk"></div></div>`;
+        // Never overwrite the grades page once it is drawn (that would detach the live view).
+        if (h && !h.querySelector(".sgr, .sg4")) h.innerHTML = `<div class="sgr"><div class="sgr-paper"><div class="sgr-hd"><div><h2>Academic Record</h2><p>Final results of completed courses</p></div></div><div class="sgr-sec"><div class="sgr-sk"></div><div class="sgr-sk"></div></div></div></div>`;
       }
       if (name === "schedule" || name === "schedulev2") {
         const h = document.getElementById("schedV2Root");

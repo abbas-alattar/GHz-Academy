@@ -270,6 +270,8 @@ export function renderStudentGradesV4(opts = {}) {
   if (!host) return false;
   try {
     let root = roots.get(host);
+    // If something replaced the page's content, start a fresh view instead of updating a detached one.
+    if (root && !host.querySelector(".sgr")) { try { root.unmount(); } catch (_) {} roots.delete(host); root = null; }
     if (!root) { root = createRoot(host); roots.set(host, root); }
     root.render(e(Boundary, null, e(App, { opts })));
     opts.onReady?.();
