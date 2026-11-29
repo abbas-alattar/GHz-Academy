@@ -1,7 +1,7 @@
 import { createElement as e, useEffect, useLayoutEffect, useMemo, useRef, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { createPortal } from "https://esm.sh/react-dom@18.3.1";
-import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7";
+import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { statusLabel, statusChipKind, statusChipShort, adminCourseTabLabel, matchesAdminCourseTab, registrationOpenLabel, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r2";

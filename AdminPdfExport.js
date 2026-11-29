@@ -492,130 +492,78 @@ export async function exportStudentGradesPdf({
     return cw;
   };
 
-  list.forEach((course) => {
+  const NAVY = [15, 39, 71], LINE = [203, 213, 225], OUTER = [100, 116, 139], GREEN = [22, 163, 74], RED = [185, 28, 28];
+  const gridTable = {
+    theme: "grid",
+    tableLineColor: OUTER,
+    tableLineWidth: 0.35,
+    styles: { font: "helvetica", fontSize: 9, cellPadding: { top: 2.2, bottom: 2.2, left: 3, right: 3 }, valign: "middle", halign: "center", textColor: NAVY, lineColor: LINE, lineWidth: 0.2, overflow: "linebreak" },
+    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold", halign: "center", lineColor: OUTER, lineWidth: 0.2 },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    rowPageBreak: "avoid"
+  };
+  const passTxtOf = (c) => (c.pass != null && Number.isFinite(Number(c.pass)) ? formatGrade(c.pass) : "—");
+
+  list.forEach((course, idx) => {
     const bodyRows = (course.rows || []).map((r) => [
       r.section == null ? "—" : String(r.section),
       r.weight == null ? "—" : String(r.weight),
       r.score == null ? "—" : String(r.score),
       r.weighted == null ? "—" : String(r.weighted)
     ]);
-    bodyRows.push([
-      "Final average",
-      "100%",
-      course.avg == null ? "—" : formatGrade(course.avg),
-      course.passed ? "Passed" : "Failed"
-    ]);
-    const cardH = 18 + 8 + Math.max(1, bodyRows.length) * 8 + 10;
-    if (y + cardH > bottom) {
-      doc.addPage();
-      y = 16;
-    }
+    const finalRow = ["Final average", "100%", "", course.avg == null ? "—" : formatGrade(course.avg)];
+    // Keep a course's heading together with its table.
+    const need = 22 + (bodyRows.length + 2) * 8;
+    if (y + Math.min(need, 120) > bottom) { doc.addPage(); y = 16; }
     const x = 14, w = pageW - 28;
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(x, y, w, cardH, 2, 2, "S");
-    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(15, 39, 71);
-    doc.text(String(course.title || "Course"), x + 4, y + 7);
-    drawChip("Completed", [15, 39, 71], x + w - 4, y + 6.5);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-    const passTxt = course.pass != null && Number.isFinite(Number(course.pass)) ? "   ·   Pass mark: " + formatGrade(course.pass) : "";
-    doc.text(uniqueTrainer(course.trainer) + passTxt, x + 4, y + 13);
-    const tableStart = y + 16;
-    const tableW = w - 4;
-    const numW = tableW * 0.18;
-    const padR = 4.23;
-    const rowH = 8;
+    // Title bar: course name, result badge on the right.
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(...OUTER);
+    doc.setLineWidth(0.35);
+    doc.rect(x, y, w, 10, "FD");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...NAVY);
+    doc.text((idx + 1) + ".  " + String(course.title || "Course"), x + 3, y + 6.6, { maxWidth: w - 40 });
+    drawChip(course.passed ? "Passed" : "Failed", course.passed ? GREEN : RED, x + w - 2.5, y + 5);
+    // Details line under the bar.
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(71, 85, 105);
+    doc.text("Trainer(s): " + uniqueTrainer(course.trainer) + "      Pass mark: " + passTxtOf(course) + "      Status: Completed", x + 1, y + 15);
     doc.autoTable({
+      ...gridTable,
       head: [["Component", "Weight", "Score", "Weighted"]],
       body: bodyRows,
-      startY: tableStart,
-      margin: { left: 16, right: 16, bottom: 16, top: tableStart },
-      tableWidth: tableW,
-      styles: {
-        font: "helvetica",
-        fontSize: 9,
-        cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: padR },
-        minCellHeight: rowH,
-        overflow: "linebreak",
-        valign: "middle",
-        textColor: [15, 39, 71],
-        halign: "left"
-      },
-      columnStyles: {
-        0: { halign: "left", cellPadding: { top: 1.8, bottom: 1.8, left: 2.2, right: padR } },
-        1: { halign: "right", cellWidth: numW, cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: padR } },
-        2: { halign: "right", cellWidth: numW, cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: padR } },
-        3: { halign: "right", cellWidth: numW, cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: padR } }
-      },
-      headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [71, 85, 105],
-        fontStyle: "bold",
-        valign: "middle",
-        fontSize: 9,
-        minCellHeight: rowH
-      },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      pageBreak: "avoid",
-      rowPageBreak: "avoid",
+      foot: [finalRow],
+      showFoot: "lastPage",
+      footStyles: { fillColor: [226, 236, 250], textColor: NAVY, fontStyle: "bold", halign: "center", lineColor: OUTER, lineWidth: 0.2 },
+      startY: y + 18,
+      margin: { left: x, right: x, bottom: 18, top: 16 },
+      columnStyles: { 0: { halign: "left", cellWidth: w * 0.46 }, 1: { cellWidth: w * 0.18 }, 2: { cellWidth: w * 0.18 }, 3: { cellWidth: w * 0.18 } },
       didParseCell: (data) => {
-        if (data.section === "head") {
-          data.cell.styles.halign = data.column.index === 0 ? "left" : "right";
-          data.cell.styles.cellPadding = data.column.index === 0
-            ? { top: 1.8, bottom: 1.8, left: 2.2, right: padR }
-            : { top: 1.8, bottom: 1.8, left: 2, right: padR };
-          return;
+        if (data.column.index === 0 && data.section !== "head") data.cell.styles.halign = "left";
+        if (data.section === "foot" && data.column.index === 3) {
+          data.cell.styles.textColor = course.passed ? GREEN : RED;
         }
-        if (data.section !== "body") return;
-        const last = data.row.index === bodyRows.length - 1;
-        if (last) {
-          data.cell.styles.fontStyle = "bold";
-          data.cell.styles.fillColor = [241, 245, 249];
-          if (data.column.index === 3) {
-            data.cell.styles.textColor = [255, 255, 255];
-            data.cell.text = [""];
-          }
-        }
-      },
-      didDrawCell: (data) => {
-        if (data.section !== "body") return;
-        if (data.row.index !== bodyRows.length - 1 || data.column.index !== 3) return;
-        const pass = /passed/i.test(String(data.cell.raw));
-        const label = pass ? "Passed" : "Failed";
-        const rgb = pass ? [22, 163, 74] : [185, 28, 28];
-        drawChip(label, rgb, data.cell.x + data.cell.width - 1.2, data.cell.y + data.cell.height / 2);
       }
     });
-    y = (doc.lastAutoTable ? doc.lastAutoTable.finalY : tableStart) + 8;
+    y = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y + 18) + 10;
   });
 
-  const sumNeed = 12 + (list.length + 1) * 8 + 8;
+  // Summary of all courses.
+  const sumNeed = 14 + (list.length + 1) * 8;
   if (y + sumNeed > bottom) { doc.addPage(); y = 16; }
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(15, 39, 71);
-  doc.text("Summary", 14, y);
-  y += 3;
-  const sumBody = list.map((c) => [
-    String(c.title || "Course"),
-    c.pass != null && Number.isFinite(Number(c.pass)) ? formatGrade(c.pass) : "—",
-    c.avg == null ? "—" : formatGrade(c.avg),
-    c.passed ? "Passed" : "Failed"
-  ]);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...NAVY);
+  doc.text("Summary", 14, y + 2);
   doc.autoTable({
-    head: [["Course", "Pass mark", "Average", "Result"]],
-    body: sumBody,
-    startY: y,
-    margin: { left: 14, right: 14, bottom: 16 },
-    styles: { font: "helvetica", fontSize: 9, cellPadding: 2.4, overflow: "linebreak", valign: "middle", textColor: [15, 39, 71] },
-    columnStyles: { 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" } },
-    headStyles: { fillColor: [15, 39, 71], textColor: [255, 255, 255], fontStyle: "bold" },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    pageBreak: "avoid",
-    rowPageBreak: "avoid",
+    ...gridTable,
+    head: [["#", "Course", "Pass mark", "Average", "Result"]],
+    body: list.map((c, i) => [String(i + 1), String(c.title || "Course"), passTxtOf(c), c.avg == null ? "—" : formatGrade(c.avg), c.passed ? "Passed" : "Failed"]),
+    startY: y + 5,
+    margin: { left: 14, right: 14, bottom: 18 },
+    columnStyles: { 0: { cellWidth: 10 }, 1: { halign: "left" }, 2: { cellWidth: 24 }, 3: { cellWidth: 24 }, 4: { cellWidth: 26 } },
     didParseCell: (data) => {
-      if (data.section !== "body") return;
-      if (data.column.index === 3) {
+      if (data.section === "body" && data.column.index === 1) data.cell.styles.halign = "left";
+      if (data.section === "body" && data.column.index === 4) {
         data.cell.styles.fontStyle = "bold";
-        data.cell.styles.textColor = /passed/i.test(String(data.cell.raw)) ? [22, 163, 74] : [185, 28, 28];
+        data.cell.styles.textColor = /passed/i.test(String(data.cell.raw)) ? GREEN : RED;
       }
     }
   });

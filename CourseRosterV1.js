@@ -6,7 +6,7 @@ import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { storedCourseResult } from "./gradeCalc.js?v=r4";
 import { loadGradePack } from "./AdminGradesV2.js?v=r6-r7";
-import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7";
+import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { startsEndsLine, formatCourseDate } from "./courseDates.js";
 import { statusBadgeHtml } from "./portal-status.js?v=r2";
 

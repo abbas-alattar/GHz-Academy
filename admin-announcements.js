@@ -2,7 +2,7 @@ import { ask } from "./dialogs.js?v=r2";
 import { protect } from "./auth-guard.js?v=auth10-r2";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { mountPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7";
+import { mountPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
 
 const root = document.getElementById("annRoot");
 const fail = (step, e) => {
