@@ -8,7 +8,7 @@ import { renderAnnouncementsV3 } from "./AnnouncementsV3.js?v=r2";
 import { loadAnnouncementReads, unreadCount } from "./announcementReads.js";
 
 bootStudentNav("announcements");
-import("./StudentTheme.js").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
+import("./StudentTheme.js?v=stu11-r2").then((m) => { try { m.bootStudentTheme(); } catch (_) {} }).catch(() => {});
 const root = document.getElementById("annRoot");
 const LS = "ghz_ann_seen_at";
 const fail = (step, e) => {

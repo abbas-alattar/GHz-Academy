@@ -44,16 +44,35 @@ function CollapseDock() {
   };
   if (collapsed && window.innerWidth >= 1024) document.body.classList.add("stu-collapsed");
   else if (window.innerWidth < 1024) document.body.classList.remove("stu-collapsed");
+  // Support card (your name and photo already show in the top bar).
   return e("div", { className: "stu-dock" },
-    e("div", { className: "stu-usercard" },
-      e("i", null, initials),
-      e("div", null, e("strong", null, shown), e("span", null, "Student"))
+    e("a", { className: "stu-help", href: "https://wa.me/96176908224?text=" + encodeURIComponent("Hello GHz Academy, I need help with my student account."), target: "_blank", rel: "noopener noreferrer", title: "Need help? Chat with the academy on WhatsApp" },
+      e("span", { className: "stu-help-ico", "aria-hidden": true }, "💬"),
+      e("span", { className: "stu-help-txt" }, e("strong", null, "Need help?"), e("small", null, "Chat with the academy on WhatsApp"))
     )
   );
 }
 
+function ensureHelpCss() {
+  if (document.getElementById("stu-help-css")) return;
+  const st = document.createElement("style");
+  st.id = "stu-help-css";
+  st.textContent = `
+    .side .stu-help { display:flex; align-items:center; gap:10px; margin:10px 4px 4px; padding:12px; border-radius:14px; text-decoration:none; color:#fff;
+      background:linear-gradient(135deg, rgba(56,189,248,.18), rgba(37,99,235,.28)); border:1px solid rgba(147,197,253,.25); transition:background .15s ease; }
+    .side .stu-help:hover { background:linear-gradient(135deg, rgba(56,189,248,.28), rgba(37,99,235,.4)); }
+    .side .stu-help-ico { width:36px; height:36px; border-radius:10px; background:#22C55E; display:grid; place-items:center; font-size:18px; flex:0 0 auto; }
+    .side .stu-help-txt strong { display:block; font-size:14px; font-weight:700; color:#fff; }
+    .side .stu-help-txt small { display:block; font-size:12px; color:#BFDBFE; line-height:1.35; margin-top:1px; }
+    body.stu-collapsed .side .stu-help { justify-content:center; padding:8px; margin:10px 0 4px; }
+    body.stu-collapsed .side .stu-help-txt { display:none; }
+  `;
+  document.head.appendChild(st);
+}
+
 export function bootStudentTheme() {
   try {
+    ensureHelpCss();
     document.body.classList.add("stu-v3");
     try { if (localStorage.getItem("ghz-stu-side") === "1" && window.innerWidth >= 1024) document.body.classList.add("stu-collapsed"); else document.body.classList.remove("stu-collapsed"); } catch {}
     const portal = document.querySelector(".portal") || document.body.children[0];
