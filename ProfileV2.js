@@ -91,14 +91,19 @@ function loadImg(src) {
 async function compressSquare(file) {
   const url = await readFileAsDataUrl(file);
   const im = await loadImg(url);
-  const c = document.createElement("canvas");
-  c.width = 200; c.height = 200;
-  const ctx = c.getContext("2d");
   const s = Math.min(im.naturalWidth, im.naturalHeight);
+  const size = Math.max(200, Math.min(512, s)); // sharp enough for the full-size view, still small
+  const c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  try { ctx.imageSmoothingQuality = "high"; } catch (_) {}
   const x = (im.naturalWidth - s) / 2;
   const y = (im.naturalHeight - s) / 2;
-  ctx.drawImage(im, x, y, s, s, 0, 0, 200, 200);
-  return c.toDataURL("image/jpeg", 0.85);
+  ctx.drawImage(im, x, y, s, s, 0, 0, size, size);
+  let q = 0.88, out = c.toDataURL("image/jpeg", q);
+  while (out.length > 180 * 1024 && q > 0.5) { q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+  return out;
 }
 async function compressWide(file) {
   const url = await readFileAsDataUrl(file);
@@ -295,7 +300,7 @@ async function handleFile(kind, file, opts) {
 
 function ensureCss() {
   if (document.getElementById("spf-css")) return;
-  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r3"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r4"; document.head.appendChild(l);
 }
 
 export async function renderProfileV2(opts) {
@@ -357,8 +362,11 @@ export async function renderProfileV2(opts) {
         lb.setAttribute("role", "dialog");
         lb.setAttribute("aria-modal", "true");
         lb.setAttribute("aria-label", "Your photo");
-        lb.innerHTML = `<div class="spf-lbbox"><button type="button" class="spf-lbx" aria-label="Close">×</button><img alt="Your photo" /><div class="spf-lbacts"><button type="button" class="spf-lbchg">📷 Change photo</button></div></div>`;
-        lb.querySelector("img").src = src;
+        lb.innerHTML = `<div class="spf-lbbox"><button type="button" class="spf-lbx" aria-label="Close">×</button><div class="spf-lbimg"><img alt="Your photo" /></div><div class="spf-lbinfo"><b></b><small></small></div><div class="spf-lbacts"><button type="button" class="spf-lbchg">📷 Change photo</button></div></div>`;
+        const img = lb.querySelector("img");
+        img.src = src;
+        lb.querySelector(".spf-lbinfo b").textContent = state.form.name || "Your photo";
+        img.onload = () => { if (img.naturalWidth && img.naturalWidth < 400) lb.querySelector(".spf-lbinfo small").textContent = "This photo was saved at low quality. Upload it again for a sharper picture."; };
         const close = () => { lb.remove(); window.removeEventListener("keydown", onKey, true); };
         const onKey = (ev) => { if (ev.key === "Escape") close(); };
         lb.addEventListener("click", (ev) => { if (ev.target === lb || ev.target.closest(".spf-lbx")) close(); });
