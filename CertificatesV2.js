@@ -2,7 +2,7 @@ import { renderCertificate, CERT_CSS, codeOf, verifyUrl, whenCert, openCertifica
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
-const state = { copied: "" };
+const state = { copied: "", tab: "earned" };
 const when = whenCert;
 
 function issueParts(t) {
@@ -61,14 +61,38 @@ function earnedCard(c, student) {
   </article>`;
 }
 
+function ensureCss() {
+  if (document.getElementById("sce-css")) return;
+  const l = document.createElement("link"); l.id = "sce-css"; l.rel = "stylesheet"; l.href = "./StudentCertificates.css?v=r1"; document.head.appendChild(l);
+}
+function certCard(c) {
+  const copied = state.copied === codeOf(c);
+  return `<article class="sce-card">
+    <button type="button" class="sce-thumb" data-cv2-view="${esc(c.id)}" aria-label="View certificate">${previewHtml(c)}<span class="sce-zoom">🔍 View</span></button>
+    <div class="sce-body">
+      <div class="sce-top"><span class="sce-ok">✓ Verified</span><span class="sce-date">Issued ${esc(when(c.issuedAt) || "")}</span></div>
+      <h3>${esc(c.courseTitle || "Course")}</h3>
+      <div class="sce-code"><span>Certificate ID</span><b>${esc(codeOf(c))}</b>
+        <button type="button" class="sce-copy" data-cv2-copy="${esc(codeOf(c))}">${copied ? "✓ Copied" : "Copy"}</button></div>
+      <div class="sce-acts">
+        <button type="button" class="sce-btn pri" data-cv2-pdf="${esc(c.id)}">⬇ Download PDF</button>
+        <button type="button" class="sce-btn" data-cv2-view="${esc(c.id)}">View</button>
+        <button type="button" class="sce-ico" data-cv2-link="${esc(c.id)}" title="Copy verification link" aria-label="Copy verification link">🔗</button>
+        <a class="sce-ico in" href="${esc(linkedInUrl(c))}" target="_blank" rel="noopener noreferrer" title="Add to LinkedIn" aria-label="Add to LinkedIn">in</a>
+      </div>
+    </div>
+  </article>`;
+}
+
 export function renderCertificatesV2(opts) {
   const host = opts?.host;
   if (!host) return false;
   try {
+    ensureCss();
     if (opts.loading) {
       const wrap = document.createElement("div");
-      wrap.className = "cv2-wrap";
-      wrap.innerHTML = `<div class="cv2-skel"></div><div class="cv2-skel"></div>`;
+      wrap.className = "cv2-wrap sce";
+      wrap.innerHTML = `<div class="sce-head"><div><h2>Certificates</h2><p>Your achievements, verified.</p></div></div><div class="sce-grid"><div class="sce-sk"></div><div class="sce-sk"></div></div>`;
       host.replaceChildren(wrap);
       return true;
     }
@@ -76,31 +100,43 @@ export function renderCertificatesV2(opts) {
     const certs = asArray(opts.certs);
     const enrolls = asArray(opts.enrolls);
     const courses = opts.courses || {};
-    const issued = certs.filter((c) => String(c.status || "issued") === "issued");
+    const issued = certs.filter((c) => String(c.status || "issued") === "issued").map((c) => ({ ...c, courseTitle: c.courseTitle || courses[c.courseId]?.title || c.courseId }))
+      .sort((x, y) => { const t = (v) => (v?.toMillis ? v.toMillis() : (v?.seconds ? v.seconds * 1000 : Date.parse(v) || 0)); return t(y.issuedAt) - t(x.issuedAt); });
     const revoked = certs.filter((c) => String(c.status) === "revoked");
     const certCourse = new Set(certs.map((c) => c.courseId));
     const progress = enrolls.filter((e) => e.courseId && !certCourse.has(e.courseId)).map((e) => {
       const c = courses[e.courseId] || {};
-      return {
-        id: e.courseId,
-        title: c.title || e.courseTitle || "Course",
-        status: c.status || ""
-      };
+      return { id: e.courseId, title: c.title || e.courseTitle || "Course", status: c.status || "" };
     });
+    const awaiting = progress.filter((p) => String(p.status) === "Completed").length;
+    const tab = state.tab === "progress" ? "progress" : "earned";
+    const first = String(student.name || "").trim().split(/\s+/)[0] || "";
     const wrap = document.createElement("div");
-    wrap.className = "cv2-wrap";
-    const nothing = !issued.length && !revoked.length && !progress.length;
+    wrap.className = "cv2-wrap sce";
+    const earnedHtml = issued.length
+      ? `<div class="sce-grid">${issued.map(certCard).join("")}</div>`
+      : `<div class="sce-empty"><div>🏆</div><p>Your first certificate is waiting</p><span>Complete and pass a course to earn a verified certificate.</span></div>`;
+    const revokedHtml = revoked.length ? `<h4 class="sce-sec">Revoked</h4>${revoked.map((c) => `<article class="sce-rev"><span>⛔</span><div><b>${esc(c.courseTitle || courses[c.courseId]?.title || "Course")}</b><small>This certificate was revoked by the academy.</small></div></article>`).join("")}` : "";
+    const progHtml = progress.length
+      ? `<div class="sce-plist">${progress.map((p) => {
+          const done = String(p.status) === "Completed";
+          return `<article class="sce-prog"><span class="sce-lock${done ? " wait" : ""}">${done ? "⏳" : "🔒"}</span><div><b>${esc(p.title)}</b><small>${done ? "Course completed. Your certificate will be issued by the academy soon." : "Unlocks when you complete and pass this course."}</small></div><span class="sce-pt ${done ? "wait" : ""}">${done ? "Awaiting issue" : "In progress"}</span></article>`;
+        }).join("")}</div>`
+      : `<div class="sce-empty"><div>🎓</div><p>No courses in progress</p><span>Enroll in a course to work toward your next certificate.</span></div>`;
     wrap.innerHTML = `
-      <div class="cv2-head">
-        <div><h2>Certificates</h2><p class="cv2-sub">Your achievements, verified</p></div>
-        <span class="cv2-count">${issued.length} earned</span>
+      <div class="sce-head"><div><h2>Certificates</h2><p>Your achievements, verified.</p></div></div>
+      ${issued.length ? `<div class="sce-hero"><span class="sce-trophy">🏆</span><div><h3>${issued.length === 1 ? "Congratulations" + (first ? ", " + first : "") + "! You've earned your first certificate." : "Well done" + (first ? ", " + first : "") + "! You've earned " + issued.length + " certificates."}</h3><p>Each certificate has a unique ID that employers can verify online at ghzacademy.com/verify.</p></div></div>` : ""}
+      <div class="sce-tabs" role="tablist">
+        <button type="button" role="tab" class="sce-tab${tab === "earned" ? " on" : ""}" data-sce-tab="earned">🏆 Earned<b>${issued.length}</b></button>
+        <button type="button" role="tab" class="sce-tab${tab === "progress" ? " on" : ""}" data-sce-tab="progress">⏳ In progress<b>${progress.length}</b></button>
       </div>
-      ${nothing ? `<div class="cv2-empty">${trophySvg()}<p>Your first certificate is waiting. Complete a course to earn it.</p></div>` : `
-        ${issued.length ? `<h3 class="cv2-sec">Earned</h3>${issued.map((c) => earnedCard({ ...c, courseTitle: c.courseTitle || courses[c.courseId]?.title || c.courseId }, student)).join("")}` : ""}
-        ${revoked.length ? `<h3 class="cv2-sec">Revoked</h3>${revoked.map((c) => `<article class="cv2-rev"><span class="cv2-bad">Revoked</span><h3>${esc(c.courseTitle || courses[c.courseId]?.title || "Course")}</h3><p>This certificate was revoked by the academy</p></article>`).join("")}` : ""}
-        ${progress.length ? `<h3 class="cv2-sec">In progress</h3>${progress.map((p) => `<article class="cv2-prog"><div class="cv2-lock">${lockSvg()}</div><div><h3>${esc(p.title)}</h3><p>${String(p.status)==="Completed" ? "Awaiting issue by the academy" : "Certificate unlocks when the course is completed and passed"}</p></div></article>`).join("")}` : ""}
-      `}
+      ${tab === "earned" ? earnedHtml + revokedHtml : progHtml}
+      ${tab === "progress" && awaiting ? `<p class="sce-note">${awaiting} completed course${awaiting === 1 ? " is" : "s are"} waiting for the academy to issue the certificate.</p>` : ""}
     `;
+    wrap.addEventListener("click", (e) => {
+      const t = e.target?.closest?.("[data-sce-tab]");
+      if (t) { e.stopImmediatePropagation(); state.tab = t.getAttribute("data-sce-tab"); renderCertificatesV2(opts); }
+    });
     wrap.addEventListener("click", async (e) => {
       const tEl = e.target;
       if (!tEl || !tEl.closest) return;

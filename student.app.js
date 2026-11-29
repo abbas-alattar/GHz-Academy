@@ -58,7 +58,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r5")).renderStudentGradesV4(a);
     const renderAnnouncementsV2 = async (a) => (await L("./AnnouncementsV2.js?v=stu11")).renderAnnouncementsV2(a);
     const renderStudentAnnouncementsV2 = async (h, a) => (await L("./StudentAnnouncementsV2.js?v=stu11-r3")).renderStudentAnnouncementsV2(h, a);
-    const renderCertificatesV2 = async (a) => (await L("./CertificatesV2.js?v=stu11")).renderCertificatesV2(a);
+    const renderCertificatesV2 = async (a) => (await L("./CertificatesV2.js?v=stu11-r2")).renderCertificatesV2(a);
     window.__ghzBootOk = false;
     const fmtErr = (err, extra) => {
       const msg = err?.message || err?.code || String(err || extra || "error");
@@ -1066,6 +1066,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           if (host) host.innerHTML = `<p class="banner">${friendlyError(e)}</p>`;
         }
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (h0 === "certificates") window.__bootCertificates?.(navTok);
+      }
       let profileBooted = false;
       const bootProfile = async () => {
         const host = document.getElementById("profileV2Root");

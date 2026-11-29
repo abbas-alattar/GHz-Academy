@@ -1,0 +1,61 @@
+/* Student portal: Certificates ("sce" layout in CertificatesV2.js) */
+.sce { --ce-navy:#0F2747; --ce-mut:#5B6B80; --ce-line:#E2E8F0; --ce-blue:#2563EB; font-family:"IBM Plex Sans", system-ui, sans-serif; color:#0F172A; max-width:1180px; padding-bottom:40px; }
+.sce * { box-sizing:border-box; }
+.sce-head { margin-bottom:12px; }
+.sce-head h2 { margin:0 !important; font:700 24px "Space Grotesk", "IBM Plex Sans", sans-serif !important; color:var(--ce-navy) !important; }
+.sce-head p { margin:4px 0 0; color:var(--ce-mut); font-size:14px; }
+.sce-hero { display:flex; align-items:center; gap:16px; background:linear-gradient(120deg,#FFFBEB,#FEF3C7); border:1px solid #FDE68A; border-radius:18px; padding:16px 20px; margin-bottom:14px; }
+.sce-trophy { font-size:34px; flex:0 0 auto; }
+.sce-hero h3 { margin:0; font:700 17px "Space Grotesk", "IBM Plex Sans", sans-serif; color:#78350F; }
+.sce-hero p { margin:4px 0 0; color:#92400E; font-size:13.5px; }
+.sce-tabs { display:flex; gap:22px; border-bottom:1px solid var(--ce-line); margin-bottom:16px; }
+.sce-tab { flex:0 0 auto; appearance:none; border:0; background:none; margin:0; width:auto; padding:10px 0; border-radius:0; font:600 14px "IBM Plex Sans", sans-serif; color:var(--ce-mut); border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap; }
+.sce-tab b { font-weight:600; color:#94A3B8; margin-left:6px; }
+.sce-tab.on { color:var(--ce-navy); border-bottom-color:var(--ce-navy); }
+.sce-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:18px; }
+.sce-card { background:#fff; border:1px solid var(--ce-line); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; min-width:0; transition:box-shadow .15s ease; }
+.sce-card:hover { box-shadow:0 10px 28px rgba(15,39,71,.09); }
+.sce-thumb { appearance:none; display:block; position:relative; width:100% !important; margin:0 !important; padding:16px !important; border:0 !important; border-radius:0 !important; background:linear-gradient(135deg,#EEF4FF,#F8FAFC) !important; cursor:pointer; height:auto !important; }
+.sce-thumb .cv2-prev { aspect-ratio:297 / 210; max-width:none; box-shadow:0 8px 22px rgba(15,39,71,.14); border-radius:6px; overflow:hidden; background:#fff; }
+.sce-zoom { position:absolute; right:24px; bottom:24px; background:rgba(15,39,71,.82); color:#fff; font:600 12px "IBM Plex Sans", sans-serif; border-radius:999px; padding:5px 11px; opacity:0; transition:opacity .15s ease; }
+.sce-thumb:hover .sce-zoom, .sce-thumb:focus-visible .sce-zoom { opacity:1; }
+.sce-body { padding:16px 18px 18px; display:flex; flex-direction:column; gap:10px; flex:1; }
+.sce-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.sce-ok { font-size:12px; font-weight:700; color:#047857; background:#ECFDF5; border-radius:999px; padding:3px 10px; }
+.sce-date { font-size:13px; color:var(--ce-mut); }
+.sce-body h3 { margin:0; font:700 17px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--ce-navy); overflow-wrap:break-word; }
+.sce-code { display:flex; align-items:center; gap:8px; background:#F8FAFC; border:1px solid var(--ce-line); border-radius:12px; padding:8px 10px; flex-wrap:wrap; }
+.sce-code span { font-size:12px; color:var(--ce-mut); }
+.sce-code b { font:600 13.5px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ce-navy); letter-spacing:.03em; }
+.sce-copy { appearance:none; margin:0 0 0 auto !important; width:auto !important; border:1px solid var(--ce-line) !important; background:#fff !important; border-radius:8px !important; padding:4px 10px !important; font:600 12.5px "IBM Plex Sans", sans-serif; color:var(--ce-navy) !important; cursor:pointer; }
+.sce-acts { display:flex; gap:8px; align-items:center; margin-top:auto; flex-wrap:wrap; }
+.sce-btn, .sce-ico { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; width:auto !important; margin:0 !important; border-radius:10px !important; font:600 13.5px "IBM Plex Sans", sans-serif; cursor:pointer; text-decoration:none; height:38px; }
+.sce-btn { padding:0 14px !important; background:#fff !important; color:var(--ce-navy) !important; border:1px solid var(--ce-line) !important; }
+.sce-btn.pri { background:var(--ce-blue) !important; color:#fff !important; border:0 !important; }
+.sce-btn.pri:hover { background:#1D4ED8 !important; }
+.sce-ico { width:38px !important; padding:0 !important; background:#fff !important; border:1px solid var(--ce-line) !important; color:var(--ce-navy) !important; font-size:15px; }
+.sce-ico.in { background:#0A66C2 !important; border-color:#0A66C2 !important; color:#fff !important; font:700 15px Arial, sans-serif; }
+.sce-btn:hover, .sce-ico:hover { border-color:#BFD3F2 !important; }
+.sce-sec { margin:22px 2px 8px; font:600 12px "IBM Plex Sans", sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--ce-mut); }
+.sce-rev, .sce-prog { display:flex; align-items:center; gap:14px; background:#fff; border:1px solid var(--ce-line); border-radius:16px; padding:14px 18px; margin-bottom:10px; }
+.sce-rev span { font-size:20px; }
+.sce-rev b, .sce-prog b { display:block; font:600 15px "Space Grotesk", "IBM Plex Sans", sans-serif; color:var(--ce-navy); }
+.sce-rev small, .sce-prog small { display:block; font-size:13px; color:var(--ce-mut); margin-top:2px; }
+.sce-prog > div { flex:1; min-width:0; }
+.sce-lock { width:42px; height:42px; border-radius:12px; background:#F1F5F9; display:grid; place-items:center; font-size:19px; flex:0 0 auto; }
+.sce-lock.wait { background:#FEF3C7; }
+.sce-pt { font-size:12px; font-weight:700; border-radius:999px; padding:4px 10px; background:#EFF6FF; color:#1D4ED8; white-space:nowrap; }
+.sce-pt.wait { background:#FEF3C7; color:#B45309; }
+.sce-note { font-size:13px; color:var(--ce-mut); margin:8px 2px 0; }
+.sce-empty { background:#fff; border:1px dashed #CBD5E1; border-radius:16px; padding:32px; text-align:center; color:var(--ce-mut); }
+.sce-empty div { font-size:32px; } .sce-empty p { margin:8px 0 4px; font-weight:600; color:var(--ce-navy); }
+.sce-sk { height:420px; border-radius:18px; background:linear-gradient(90deg,#EEF2F7 0%,#F7F9FC 50%,#EEF2F7 100%); background-size:200% 100%; animation:sce-sh 1.2s infinite linear; }
+@keyframes sce-sh { to { background-position:-200% 0; } }
+@media (max-width: 767px) {
+  .sce-head h2 { font-size:20px !important; }
+  .sce-grid { grid-template-columns:1fr; }
+  .sce-hero { align-items:flex-start; }
+  .sce-prog { flex-wrap:wrap; }
+  .sce-pt { margin-left:56px; }
+  .sce-btn.pri { flex:1; }
+}
