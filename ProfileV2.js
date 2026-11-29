@@ -66,7 +66,8 @@ function phonePickerHtml(f) {
   const local = digitsOnly(f.phone && f.phone.startsWith("+") ? parsed.local : (f.phone || ""));
   const cur = sortedCountries().find((c) => c.iso === iso) || sortedCountries()[0];
   const opts = sortedCountries().map((c) => `<option value="${esc(c.iso)}"${c.iso===cur.iso?" selected":""}>${esc(c.name)} ${esc(c.dial)}</option>`).join("");
-  return `<div class="pv2-phone"><span class="pv2-cc"><img src="${esc(flagUrl(cur.iso))}" width="22" height="16" alt="${esc(cur.name)} flag" /><select data-pv2-phone-iso>${opts}</select></span><input data-pv2-phone-local value="${esc(local)}" inputmode="tel" placeholder="71 123 456" /></div>`;
+  const flag = String(cur.iso || "").toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+  return `<div class="pv2-phone spf-phone"><span class="spf-cc"><span class="spf-flag" aria-hidden="true">${flag}</span><select data-pv2-phone-iso aria-label="Country code">${opts}</select></span><input data-pv2-phone-local value="${esc(local)}" inputmode="tel" placeholder="71 123 456" aria-label="Mobile number" /></div>`;
 }
 function countryOpts(val) {
   return `<option value="">Select</option>` + COUNTRIES.map((c) => `<option value="${esc(c)}"${c===val?" selected":""}>${esc(c)}</option>`).join("");
@@ -205,7 +206,6 @@ function paint(host, opts) {
     ? "Complete your profile to speed up certificates and registration"
     : "Complete your profile so students can see your name and photo";
   const extraStu = isStudent ? `
-        ${field("studentId","Student ID",`<p class="pv2-sid"><input value="${esc(state.studentId || "Not assigned yet")}" readonly />${state.studentId ? `<button type="button" class="pv2-ghost" data-pv2-copyid>Copy</button>` : ""}</p>`)}
         ${field("dateOfBirth","Date of birth",`<input type="date" data-pv2-k="dateOfBirth" value="${esc(f.dateOfBirth)}" />`, state.errs.dateOfBirth)}
         ${field("gender","Gender (optional)",`<select data-pv2-k="gender"><option value="">Prefer not to say</option><option${f.gender==="Female"?" selected":""}>Female</option><option${f.gender==="Male"?" selected":""}>Male</option><option${f.gender==="Other"?" selected":""}>Other</option></select>`)}
         ${field("nationality","Nationality",`<select data-pv2-k="nationality">${countryOpts(f.nationality)}</select>`)}
@@ -213,56 +213,56 @@ function paint(host, opts) {
         ${field("cityOfResidence","City of residence",`<input data-pv2-k="cityOfResidence" value="${esc(f.cityOfResidence)}" />`)}
         ${field("address","Address (optional)",`<input data-pv2-k="address" value="${esc(f.address)}" />`)}` : `
         ${f.bio ? field("bio","Short bio",`<textarea data-pv2-k="bio" maxlength="300" rows="3">${esc(f.bio)}</textarea><div class="pv2-count">${String(f.bio||"").length}/300</div>`, state.errs.bio) : ""}`;
-  host.innerHTML = `<div class="pv2-wrap">
-    <div class="pv2-card pv2-head">
-      ${av}
-      <div style="flex:1;min-width:0">
-        <h2 class="pv2-name">${esc(f.name || "Your name")}</h2>
-        ${sidLine}
-        <p class="pv2-mail">${esc(state.email)} <span class="pv2-ok">Verified</span> <span class="pv2-role">${esc(roleLabel(role))}</span></p>
-        <p class="pv2-hint">${esc(hint)}</p>
-        <div class="pv2-bar" aria-label="Profile completion ${pct}%"><i style="width:${pct}%"></i></div>
-        <div class="pv2-photo"><button type="button" class="pv2-ghost" data-pv2-photo>Upload photo</button>
-        <input type="file" accept="image/jpeg,image/png" hidden data-pv2-photo-file /></div>
+  const LABELS = { name: "Full name", phone: "Mobile number", dateOfBirth: "Date of birth", nationality: "Nationality", countryOfResidence: "Country of residence", cityOfResidence: "City", gender: "Gender", address: "Address", emergencyContactName: "Emergency contact", emergencyContactPhone: "Emergency phone", linkedin: "LinkedIn", education: "Education level", jobTitle: "Job title", company: "Company", bio: "Short bio", photoDataUrl: "Profile photo" };
+  const missing = KEYS.filter((k) => !["phoneCountry", "phoneDial"].includes(k) && LABELS[k] && !String(f[k] || "").trim()).filter((k) => isStudent || ["name", "phone", "photoDataUrl", "bio"].includes(k));
+  const R = 34, C = 2 * Math.PI * R;
+  const ring = `<svg class="spf-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" fill="none" stroke="#E8EEF6" stroke-width="8"/><circle cx="40" cy="40" r="${R}" fill="none" stroke="${pct >= 80 ? "#22C55E" : pct >= 50 ? "#2563EB" : "#F59E0B"}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(pct / 100) * C} ${C}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-size="17" font-weight="700" fill="#0F2747">${pct}%</text></svg>`;
+  const sec = (ico, title, sub, body, id) => `<section class="pv2-card spf-sec" id="${id}"><div class="spf-sech"><span class="spf-ico">${ico}</span><div><h3 class="pv2-h">${esc(title)}</h3><p>${esc(sub)}</p></div></div>${body}</section>`;
+  host.innerHTML = `<div class="pv2-wrap spf">
+    <div class="spf-head"><div><h2>My profile</h2><p>Keep your details up to date for registration and certificates.</p></div></div>
+    <div class="spf-lay">
+      <aside class="spf-side">
+        <div class="pv2-card spf-me">
+          <div class="spf-avwrap">${av}<button type="button" class="spf-cam" data-pv2-photo title="${f.photoDataUrl ? "Change photo" : "Upload photo"}" aria-label="${f.photoDataUrl ? "Change photo" : "Upload photo"}">📷</button>
+            <input type="file" accept="image/jpeg,image/png" hidden data-pv2-photo-file /></div>
+          <h2 class="pv2-name">${esc(f.name || "Your name")}</h2>
+          <div class="spf-badges"><span class="pv2-role">${esc(roleLabel(role))}</span><span class="pv2-ok">✓ Verified</span></div>
+          <p class="pv2-mail">${esc(state.email)}</p>
+          ${isStudent ? `<div class="spf-idbox"><span>Student ID</span><b>${state.studentId ? esc(state.studentId) : "Not assigned yet"}</b>${state.studentId ? `<button type="button" class="spf-copy" data-pv2-copyid>Copy</button>` : ""}</div>` : ""}
+        </div>
+        <div class="pv2-card spf-comp">
+          <div class="spf-comph">${ring}<div><b>${pct >= 100 ? "Profile complete 🎉" : "Profile " + pct + "% complete"}</b><small>${esc(hint)}</small></div></div>
+          ${missing.length ? `<p class="spf-ml">Still missing</p><div class="spf-miss">${missing.slice(0, 8).map((k) => `<span>${esc(LABELS[k])}</span>`).join("")}${missing.length > 8 ? `<span>+${missing.length - 8} more</span>` : ""}</div>` : ""}
+        </div>
+        ${isStudent ? `<nav class="pv2-card spf-nav" aria-label="Profile sections"><a href="#spf-personal">👤 Personal information</a><a href="#spf-pro">💼 Professional background</a><a href="#spf-emg">🆘 Emergency contact</a><a href="#spf-docs">📎 Documents</a></nav>` : ""}
+      </aside>
+      <div class="spf-main">
+        ${sec("👤", "Personal information", "Your name appears on certificates exactly as written here.", `<div class="pv2-grid">
+          ${field("name", "Full name", `<input data-pv2-k="name" value="${esc(f.name)}" placeholder="First and last name" />`, state.errs.name)}
+          ${field("phone", "Mobile number", phonePickerHtml(f), state.errs.phone)}${extraStu}
+        </div>`, "spf-personal")}
+        ${isStudent ? sec("💼", "Professional background", "Helps trainers tailor examples to your work.", `<div class="pv2-grid">
+          ${field("education", "Education level", `<select data-pv2-k="education"><option value="">Select</option>${["High school", "Diploma", "Bachelor's", "Master's", "Doctorate", "Other"].map((x) => `<option${f.education === x ? " selected" : ""}>${x}</option>`).join("")}</select>`)}
+          ${field("jobTitle", "Job title", `<input data-pv2-k="jobTitle" value="${esc(f.jobTitle)}" placeholder="e.g. RF Engineer" />`)}
+          ${field("company", "Company", `<input data-pv2-k="company" value="${esc(f.company)}" />`)}
+          ${field("linkedin", "LinkedIn URL", `<input data-pv2-k="linkedin" value="${esc(f.linkedin)}" placeholder="https://linkedin.com/in/…" />`)}
+          ${field("bio", "Short bio", `<textarea data-pv2-k="bio" maxlength="300" rows="3" placeholder="A few words about your experience and goals">${esc(f.bio)}</textarea><div class="pv2-count">${String(f.bio || "").length}/300</div>`, state.errs.bio)}
+        </div>`, "spf-pro")
+        + sec("🆘", "Emergency contact", "Only used by the academy if something urgent happens during a class.", `<div class="pv2-grid">
+          ${field("emergencyContactName", "Name", `<input data-pv2-k="emergencyContactName" value="${esc(f.emergencyContactName)}" />`)}
+          ${field("emergencyContactPhone", "Phone", `<input data-pv2-k="emergencyContactPhone" value="${esc(f.emergencyContactPhone)}" placeholder="+961 71 123 456" />`)}
+        </div>`, "spf-emg")
+        + sec("📎", "Documents", "🔒 Only you and the academy admin can see your documents.", `<div class="pv2-docs">
+          ${docBox("cv", state.cv, "CV / Resume", "application/pdf")}
+          ${docBox("id", state.idf, "ID or Passport", "image/jpeg,image/png,application/pdf")}
+        </div>`, "spf-docs") : ""}
       </div>
     </div>
-    <div class="pv2-card">
-      <h3 class="pv2-h">Personal information</h3>
-      <div class="pv2-grid">
-        ${field("name","Full name",`<input data-pv2-k="name" value="${esc(f.name)}" />`, state.errs.name)}
-        ${field("phone","Mobile number", phonePickerHtml(f), state.errs.phone)}${extraStu}
-      </div>
+    <div class="pv2-sticky spf-bar${state.dirty ? " dirty" : ""}">
+      <span class="spf-state">${state.saving ? "Saving your changes…" : state.dirty ? "● You have unsaved changes" : "✓ All changes saved"}</span>
+      <button type="button" class="pv2-ghost" data-pv2-discard ${state.dirty ? "" : "disabled"}>Discard</button>
+      <button type="button" class="pv2-pri" data-pv2-save ${state.saving ? "disabled" : ""}>${state.saving ? "Saving…" : "Save changes"}</button>
     </div>
-    ${isStudent ? `<div class="pv2-card">
-      <h3 class="pv2-h">Professional background</h3>
-      <div class="pv2-grid">
-        ${field("education","Education level",`<select data-pv2-k="education"><option value="">Select</option>${["High school","Diploma","Bachelor's","Master's","Doctorate","Other"].map((x)=>`<option${f.education===x?" selected":""}>${x}</option>`).join("")}</select>`)}
-        ${field("jobTitle","Job title",`<input data-pv2-k="jobTitle" value="${esc(f.jobTitle)}" />`)}
-        ${field("company","Company",`<input data-pv2-k="company" value="${esc(f.company)}" />`)}
-        ${field("linkedin","LinkedIn URL",`<input data-pv2-k="linkedin" value="${esc(f.linkedin)}" placeholder="https://" />`)}
-        ${field("bio","Short bio",`<textarea data-pv2-k="bio" maxlength="300" rows="3">${esc(f.bio)}</textarea><div class="pv2-count">${String(f.bio||"").length}/300</div>`, state.errs.bio)}
-      </div>
-    </div>
-    <div class="pv2-card">
-      <h3 class="pv2-h">Emergency contact</h3>
-      <div class="pv2-grid">
-        ${field("emergencyContactName","Name",`<input data-pv2-k="emergencyContactName" value="${esc(f.emergencyContactName)}" />`)}
-        ${field("emergencyContactPhone","Phone",`<input data-pv2-k="emergencyContactPhone" value="${esc(f.emergencyContactPhone)}" placeholder="+971…" />`)}
-      </div>
-    </div>
-    <div class="pv2-card">
-      <h3 class="pv2-h">Documents</h3>
-      <div class="pv2-docs">
-        ${docBox("cv", state.cv, "CV / Resume", "application/pdf")}
-        ${docBox("id", state.idf, "ID or Passport", "image/jpeg,image/png,application/pdf")}
-      </div>
-      <p class="pv2-lock">Only you and the academy admin can see your documents.</p>
-    </div>` : ""}
-    <div class="pv2-sticky">
-      <button type="button" class="pv2-ghost" data-pv2-discard ${state.dirty?"":"disabled"}>Discard</button>
-      <button type="button" class="pv2-pri" data-pv2-save ${state.saving?"disabled":""}>${state.saving?"Saving…":"Save changes"}</button>
-    </div>
-
   </div>`;
 }
 
@@ -293,7 +293,13 @@ async function handleFile(kind, file, opts) {
   paint(opts.host, opts);
 }
 
+function ensureCss() {
+  if (document.getElementById("spf-css")) return;
+  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r1"; document.head.appendChild(l);
+}
+
 export async function renderProfileV2(opts) {
+  try { ensureCss(); } catch (_) {}
   const host = opts?.host;
   if (!host) return false;
   try {
@@ -496,6 +502,12 @@ export async function renderProfileV2(opts) {
       if (!k) return;
       state.form[k] = e.target.value;
       state.dirty = true;
+      const bar = host.querySelector(".spf-bar");
+      if (bar && !bar.classList.contains("dirty")) {
+        bar.classList.add("dirty");
+        const st = bar.querySelector(".spf-state"); if (st) st.textContent = "● You have unsaved changes";
+        const d = bar.querySelector("[data-pv2-discard]"); if (d) d.disabled = false;
+      }
     };
     host.ondragover = (e) => { e.preventDefault(); };
     host.ondrop = async (e) => {
