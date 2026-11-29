@@ -2,7 +2,7 @@ import { attendancePct } from "./gradeCalc.js?v=r4";
 const asArray = (x) => Array.isArray(x) ? x : [];
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
-const state = { open: {}, popup: "", scope: "active" };
+const state = { open: {}, popup: "", page: "inprog" };
 
 function printIcon() {
   return `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 8V4h10v4M7 16H5a2 2 0 0 1-2-2v-4h18v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
@@ -98,62 +98,7 @@ function rowsForCourse(course) {
   return { dated, nodate };
 }
 
-function tableRows(list, recs, extraHead) {
-  const head = extraHead ? `<tr><td colspan="5" class="av2-nodate">Date not set</td></tr>` : "";
-  return head + list.map((s) => {
-    const rec = recFor(s, recs);
-    const mark = markOf(rec);
-    const note = String(rec?.note ?? "").trim();
-    return `<tr>
-      <td data-label="Date">${esc(dateLabel(s))}</td>
-      <td data-label="Time">${esc(timeLabel(s))}</td>
-      <td data-label="Class">${esc(classTitle(s))}</td>
-      <td data-label="Status">${pill(mark)}</td>
-      <td data-label="Note" class="av2-note">${esc(note)}</td>
-    </tr>`;
-  }).join("");
-}
 
-function courseCard(course, uid) {
-  const recs = course.recs || [];
-  const sessions = Array.isArray(course.sessions) ? course.sessions : [];
-  const pct = attendancePct(course.id, uid, { attendance: recs, sessions }).pct;
-  const c = counts(recs);
-  const col = pctColor(pct);
-  const done = String(course.status) === "Completed";
-  const key = course.id;
-  const empty = !sessions.length || !recs.length;
-  const open = empty ? false : (state.open[key] != null ? state.open[key] : !done);
-  const { dated, nodate } = rowsForCourse(course);
-  const chronological = sessions.filter(validDate).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const strip = chronological.map((s) => {
-    const mark = markOf(recFor(s, recs));
-    const tip = dateLabel(s) + " · " + markLabel(mark);
-    return `<span class="av2-sq" title="${esc(tip)}" style="background:${sqColor(mark)}"></span>`;
-  }).join("");
-  const statusPill = done ? `<span class="av2-navy">Completed</span>` : `<span class="av2-amber">In progress</span>`;
-  const need = !empty && pct != null && pct < 75 ? `<span class="av2-need">Needs attention</span>` : "";
-  const pctHtml = empty
-    ? `<div class="av2-pct muted">No sessions yet</div>`
-    : `<div class="av2-pct" style="color:${col}">${pct == null ? "—" : Math.round(pct) + "%"}</div>`;
-  return `<article class="av2-card" style="border-left-color:${col}">
-    <div class="av2-ch">
-      <h3>${esc(course.title || "Course")} ${statusPill}${need}</h3>
-      ${pctHtml}
-    </div>
-    <div class="av2-bar"><span style="width:${empty || pct == null ? 0 : pct}%;background:${col}"></span></div>
-    ${empty ? `<p class="av2-wait">Attendance will appear here once classes are held.</p>` : `
-    <div class="av2-chips">
-      <span class="av2-chip">Present ${c.present}</span>
-      <span class="av2-chip">Late ${c.late}</span>
-      <span class="av2-chip">Absent ${c.absent}</span>
-      <span class="av2-chip">Excused ${c.excused}</span>
-      <button type="button" class="av2-tbl-btn" data-av2-tog="${esc(key)}" aria-label="${open ? "Hide sessions" : "Show sessions"}">${chevron(open)}</button>
-    </div>
-    <div class="av2-strip">${strip}</div>
-    ${open ? `<table class="av2-table"><thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Status</th><th>Note</th></tr></thead><tbody>${tableRows(dated, recs, false)}${nodate.length ? tableRows(nodate, recs, true) : ""}</tbody></table>` : ""}`}
-  </article>`;
-}
 
 function recsOf(list) {
   return (list || []).flatMap((c) => c.recs || []);
@@ -259,104 +204,147 @@ function openPrint(opts) {
   w.document.close();
 }
 
+// ---- Modern layout ("sat"): tabs, overall ring, per-course cards with session strip ----
+function ensureCss() {
+  if (document.getElementById("sat-css")) return;
+  const l = document.createElement("link"); l.id = "sat-css"; l.rel = "stylesheet"; l.href = "./StudentAttendance.css?v=r1"; document.head.appendChild(l);
+}
+function usDay(s) {
+  if (!validDate(s)) return "Date not set";
+  return new Date(s.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+function clock12(t) {
+  const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(t || "").trim();
+  const h = Number(m[1]);
+  return ((h % 12) || 12) + ":" + m[2] + " " + (h < 12 ? "AM" : "PM");
+}
+function time12(s) {
+  const a = clock12(s?.startTime ?? s?.time), b = clock12(s?.endTime);
+  return a && b ? a + " – " + b : (a || "Time TBA");
+}
+function weeklyLine(c) {
+  const days = String(c?.days || "").split(/[\s,·/]+/).filter(Boolean).map((d) => d.slice(0, 1).toUpperCase() + d.slice(1, 3).toLowerCase());
+  const t = String(c?.sessionTime || "").split(/\s*[-–]\s*/);
+  const time = t[0] ? clock12(t[0]) + (t[1] ? "–" + clock12(t[1]) : "") : "";
+  return [days.join(" & "), time].filter(Boolean).join(", ");
+}
+function ringHtml(pct, size, cls) {
+  const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
+  const col = pct == null ? "#E2E8F0" : pctColor(pct);
+  return `<span class="${cls}" style="background:conic-gradient(${col} 0 ${p}%,#EEF2F7 0)"><b>${pct == null ? "—" : Math.round(pct) + "%"}</b></span>`;
+}
+function satCard(course, uid, isDone) {
+  const recs = course.recs || [];
+  const sessions = (Array.isArray(course.sessions) ? course.sessions : []).filter((x) => String(x?.status || "") !== "Cancelled");
+  const pct = attendancePct(course.id, uid, { attendance: recs, sessions }).pct;
+  const chrono = sessions.filter(validDate).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime || "").localeCompare(String(b.startTime || "")));
+  const now = Date.now();
+  const endMs = (x) => { const t = String(x.endTime || x.startTime || "23:59").slice(0, 5); return new Date(x.date + "T" + (/^\d{2}:\d{2}$/.test(t) ? t : "23:59") + ":00").getTime(); };
+  const held = chrono.filter((x) => endMs(x) <= now || recFor(x, recs));
+  const next = chrono.find((x) => endMs(x) > now && !recFor(x, recs));
+  const key = course.id;
+  const hasMarks = recs.some((r) => markOf(r));
+  const open = state.open[key] != null ? !!state.open[key] : (!isDone && hasMarks);
+  let tag = "";
+  if (!chrono.length || (!held.length && !hasMarks)) tag = `<span class="sat-tag u">${chrono.length ? "Not started" : "No sessions yet"}</span>`;
+  else if (pct == null) tag = `<span class="sat-tag u">Not marked yet</span>`;
+  else if (pct >= 80) tag = `<span class="sat-tag ok">${isDone ? "Good attendance" : "On track"}</span>`;
+  else if (pct >= 60) tag = `<span class="sat-tag mid">Needs attention</span>`;
+  else tag = `<span class="sat-tag bad">Low attendance</span>`;
+  const wk = weeklyLine(course);
+  const sub = !chrono.length ? "Sessions not scheduled yet"
+    : (!held.length ? "Starts " + usDay(chrono[0]) + " · 0 of " + chrono.length + " sessions held"
+      : held.length + " of " + chrono.length + " sessions held") + (wk ? " · " + wk : "");
+  const strip = chrono.map((x, i) => {
+    const mark = markOf(recFor(x, recs));
+    const past = endMs(x) <= now;
+    const cls = mark ? mark : (past ? "nm" : "up");
+    return `<span class="sat-sq ${cls}" title="${esc("Session " + (i + 1) + " · " + usDay(x) + " · " + (mark ? markLabel(mark) : (past ? "Not marked" : "Upcoming")))}">${i + 1}</span>`;
+  }).join("");
+  const rows = held.slice().reverse().map((x) => {
+    const rec = recFor(x, recs);
+    const mark = markOf(rec);
+    const note = String(rec?.note ?? "").trim();
+    const i = chrono.indexOf(x) + 1;
+    return `<tr><td>Session ${i}${classTitle(x) !== "Class session" ? `<small>${esc(classTitle(x))}</small>` : ""}</td><td>${esc(usDay(x))}</td><td class="m">${esc(time12(x))}</td><td>${mark ? `<span class="sat-st ${mark}">${esc(markLabel(mark))}</span>` : `<span class="sat-st nm">Not marked</span>`}${note ? `<small class="sat-note">${esc(note)}</small>` : ""}</td></tr>`;
+  }).join("");
+  const nextIdx = next ? chrono.indexOf(next) + 1 : 0;
+  return `<section class="sat-cc${open ? " is-open" : ""}">
+    <button type="button" class="sat-ch" data-av2-tog="${esc(key)}" aria-expanded="${open}">
+      ${ringHtml(hasMarks ? pct : null, 52, "sat-mr")}
+      <span class="sat-ct"><b>${esc(course.title || "Course")}</b><small>${esc(sub)}</small></span>
+      <span class="sat-cr">${tag}<span class="sat-chev" aria-hidden="true">${open ? "▾" : "▸"}</span></span>
+    </button>
+    ${chrono.length ? `<div class="sat-strip">${strip}</div>` : ""}
+    ${open ? (rows ? `<table class="sat-table"><thead><tr><th>Session</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="sat-empty1">No sessions held yet.</div>`)
+      + `<div class="sat-tip">${next ? `Next: Session ${nextIdx} · ${esc(usDay(next))} · ${esc(clock12(next.startTime || next.time) || "")} · ` : ""}Late counts as present; excused sessions are not counted.</div>` : ""}
+  </section>`;
+}
+
 export function renderAttendanceV2(opts) {
   const host = opts?.host;
   if (!host) return false;
   try {
+    ensureCss();
     if (opts.loading) {
-      const wrap = document.createElement("div");
-      wrap.className = "av2-wrap";
-      wrap.innerHTML = `<div class="av2-skel"></div><div class="av2-skel"></div>`;
-      host.replaceChildren(wrap);
+      const w = document.createElement("div");
+      w.className = "av2-wrap sat";
+      w.innerHTML = `<div class="sat-head"><div><h2>Attendance</h2><p>Your presence in every class.</p></div></div><div class="sat-sk"></div><div class="sat-sk"></div>`;
+      host.replaceChildren(w);
       return true;
     }
     const uid = opts.uid;
     const courses = asArray(opts.courses);
-    opts.sessions = asArray(opts.sessions);
-    opts.attendance = asArray(opts.attendance);
-    const active = courses.filter((c) => String(c.status) !== "Completed").sort((a, b) => String(a.title||"").localeCompare(String(b.title||"")));
-    const done = courses.filter((c) => String(c.status) === "Completed").sort((a, b) => String(a.title||"").localeCompare(String(b.title||"")));
-    const allTime = state.scope === "all";
-    const sumSrc = allTime ? courses : active;
-    const top = packStats(uid, sumSrc);
-    const doneStats = packStats(uid, done);
-    const noActive = !active.length || top.overall == null;
+    const active = courses.filter((c) => String(c.status) !== "Completed").sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+    const done = courses.filter((c) => String(c.status) === "Completed").sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+    const page = state.page === "done" ? "done" : "inprog";
+    const list = page === "done" ? done : active;
+    const st = packStats(uid, list);
+    const marked = st.tot.present + st.tot.late + st.tot.absent + st.tot.excused;
+    const attended = st.tot.present + st.tot.late;
+    const counted = marked - st.tot.excused;
+    const first = String(opts.student?.name || "").trim().split(/\s+/)[0] || "";
+    let msg = "No attendance recorded yet", sub = page === "done" ? "Attendance from your finished courses." : "It appears here once your trainer marks a class.";
+    if (st.overall != null) {
+      msg = st.overall >= 90 ? "Excellent attendance" + (first ? ", " + first : "") + "! 🌟" : st.overall >= 80 ? "Great attendance" + (first ? ", " + first : "") + "! 👏" : st.overall >= 60 ? "Keep it up" + (first ? ", " + first : "") + " 💪" : "Let's attend more classes" + (first ? ", " + first : "") + " 📚";
+      sub = "You attended " + attended + " of " + counted + " counted session" + (counted === 1 ? "" : "s") + (page === "done" ? " in your finished courses." : " in your current courses.");
+    }
     const wrap = document.createElement("div");
-    wrap.className = "av2-wrap";
-    const empty = !courses.length;
-    const pctTxt = (n) => (n == null ? "–" : Math.round(n) + "%");
+    wrap.className = "av2-wrap sat";
     wrap.innerHTML = `
-      <div class="av2-head">
-        <div><h2>Attendance</h2><p class="av2-sub">Your presence in every class</p></div>
-        <button type="button" class="av2-print" data-av2-print>${printIcon()} Print</button>
+      <div class="sat-head"><div><h2>Attendance</h2><p>Your presence in every class.</p></div>
+        <button type="button" class="sat-print" data-av2-print>🖨 Print report</button></div>
+      ${state.popup ? `<p class="sat-popup">${esc(state.popup)}</p>` : ""}
+      <div class="sat-tabs" role="tablist">
+        <button type="button" role="tab" class="sat-tab${page === "inprog" ? " on" : ""}" data-av2-page="inprog">📘 In-progress courses<b>${active.length}</b></button>
+        <button type="button" role="tab" class="sat-tab${page === "done" ? " on" : ""}" data-av2-page="done">🎓 Completed courses<b>${done.length}</b></button>
       </div>
-      ${state.popup ? `<p class="av2-popup">${esc(state.popup)}</p>` : ""}
-      ${empty ? `<div class="av2-empty"><p>No attendance records yet. They appear after classes are marked.</p></div>` : `
-      <div class="av2-sumwrap">
-        <div class="av2-sumtop">
-          <div>
-            <div class="av2-sumtitle">Overall attendance</div>
-            <p class="av2-sumlab">${allTime ? "All courses" : "Active courses"}</p>
-          </div>
-          <div class="av2-tog" role="group" aria-label="Attendance scope">
-            <button type="button" class="${allTime ? "" : "on"}" data-av2-scope="active">Active</button>
-            <button type="button" class="${allTime ? "on" : ""}" data-av2-scope="all">All time</button>
-          </div>
-        </div>
-        <div class="av2-sum">
-          <div class="av2-stat"><div class="k">Overall attendance</div><div class="v" style="color:${pctColor(top.overall)}">${noActive && !allTime ? "–" : pctTxt(top.overall)}</div>${noActive && !allTime ? `<p class="av2-hint">No active classes yet</p>` : ""}</div>
-          <div class="av2-stat"><div class="k"><span class="av2-dot" style="background:#16A34A"></span>Present</div><div class="v">${noActive && !allTime ? "–" : top.tot.present}</div></div>
-          <div class="av2-stat"><div class="k"><span class="av2-dot" style="background:#D97706"></span>Late</div><div class="v">${noActive && !allTime ? "–" : top.tot.late}</div></div>
-          <div class="av2-stat"><div class="k"><span class="av2-dot" style="background:#DC2626"></span>Absent</div><div class="v">${noActive && !allTime ? "–" : top.tot.absent}</div></div>
-          <div class="av2-stat"><div class="k"><span class="av2-dot" style="background:#64748B"></span>Excused</div><div class="v">${noActive && !allTime ? "–" : top.tot.excused}</div></div>
-        </div>
-      </div>
-      <h3 class="av2-sec">In progress (${active.length})</h3>
-      ${active.length ? active.map((c) => courseCard(c, uid)).join("") : `<p class="av2-empty-line">No courses in progress.</p>`}
-      <h3 class="av2-sec">Completed courses (${done.length})</h3>
-      ${done.length ? `<div class="av2-slim">
-        <div class="av2-slimh">Completed courses attendance</div>
-        <div class="av2-slimrow">
-          <strong style="color:${pctColor(doneStats.overall)}">${pctTxt(doneStats.overall)}</strong>
-          <span>Present ${doneStats.tot.present}</span>
-          <span>Late ${doneStats.tot.late}</span>
-          <span>Absent ${doneStats.tot.absent}</span>
-          <span>Excused ${doneStats.tot.excused}</span>
-        </div>
-      </div>` + done.map((c) => courseCard(c, uid)).join("") : `<p class="av2-empty-line">No completed courses.</p>`}
-      `}
+      ${list.length ? `<div class="sat-hero">${ringHtml(st.overall, 96, "sat-ring")}<div><h3>${esc(msg)}</h3><p>${esc(sub)}</p>
+        <div class="sat-counts"><span class="sat-cnt p">✅ <b>${st.tot.present}</b> present</span><span class="sat-cnt l">⏱ <b>${st.tot.late}</b> late</span><span class="sat-cnt a">❌ <b>${st.tot.absent}</b> absent</span><span class="sat-cnt e">📝 <b>${st.tot.excused}</b> excused</span></div></div></div>
+        ${list.map((c) => satCard(c, uid, page === "done")).join("")}`
+      : `<div class="sat-emptyall"><div>${page === "done" ? "🎓" : "📭"}</div><p>${page === "done" ? "No completed courses yet" : "No courses in progress"}</p><span>${page === "done" ? "Attendance from finished courses will appear here." : "Attendance appears here once you are enrolled in a course."}</span></div>`}
     `;
     wrap.addEventListener("click", (e) => {
-      const tEl = e.target;
-      if (!tEl || !tEl.closest) return;
-      const sc = tEl.closest("[data-av2-scope]");
-      if (sc) { state.scope = sc.getAttribute("data-av2-scope") === "all" ? "all" : "active"; renderAttendanceV2(opts); return; }
-      if (tEl.closest("[data-av2-print]")) { openPrint(opts); return; }
-      const tog = tEl.closest("[data-av2-tog]");
-      if (tog) {
-        const id = tog.getAttribute("data-av2-tog");
-        const course = courses.find((c) => c.id === id);
-        const def = String(course?.status) !== "Completed";
-        const cur = state.open[id] != null ? state.open[id] : def;
-        state.open[id] = !cur;
-        renderAttendanceV2(opts);
-      }
+      const t = e.target?.closest?.("[data-av2-page],[data-av2-print],[data-av2-tog]");
+      if (!t) return;
+      if (t.hasAttribute("data-av2-page")) { state.page = t.getAttribute("data-av2-page"); renderAttendanceV2(opts); return; }
+      if (t.hasAttribute("data-av2-print")) { openPrint(opts); return; }
+      const id = t.getAttribute("data-av2-tog");
+      const course = courses.find((c) => c.id === id);
+      const cur = state.open[id] != null ? !!state.open[id] : (String(course?.status) !== "Completed" && (course?.recs || []).some((r) => markOf(r)));
+      state.open[id] = !cur;
+      renderAttendanceV2(opts);
     });
     host.replaceChildren(wrap);
     opts.onReady?.();
     return true;
   } catch (e) {
-    const code = (e?.code || "error") + ": " + (e?.message || e);
+    try { console.warn("[ghz-attendance]", e?.code || e?.message || e); } catch (_) {}
     const box = document.createElement("div");
     box.className = "av2-fail";
-    const p = document.createElement("p");
-    p.textContent = "Could not load attendance (" + code + ")";
-    const b = document.createElement("button");
-    b.className = "btn btn-sm";
-    b.type = "button";
-    b.textContent = "Use classic view";
-    b.addEventListener("click", () => opts.onClassic?.());
-    box.append(p, b);
+    box.innerHTML = `<p>Attendance could not load. Please refresh the page.</p><button class="btn btn-sm" type="button">Try again</button>`;
+    box.querySelector("button").addEventListener("click", () => renderAttendanceV2(opts));
     host.replaceChildren(box);
     return false;
   }

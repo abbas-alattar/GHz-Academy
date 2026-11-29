@@ -51,7 +51,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3")).renderStudentQuizTake(h, a);
     const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3")).unmountStudentQuizTake(); } catch (_) {} };
     const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r2")).renderStudentScheduleV2(a);
-    const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11")).renderAttendanceV2(a);
+    const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r2")).renderAttendanceV2(a);
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r2")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11","AttendanceV2.js?v=stu11-r2","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r5"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -1005,7 +1005,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         const host = document.getElementById("attV2Root");
         const paintAtt = (store) => {
           const courses = getEnrolledCourses(store).map((c) => ({
-            id: c.id, title: c.title, status: c.status,
+            id: c.id, title: c.title, status: c.status, days: c.days, sessionTime: c.sessionTime, trainerNames: c.trainerNames,
             sessions: (store.sessions || []).filter((s) => s.courseId === c.id),
             recs: (store.attendance || []).filter((a) => a.courseId === c.id)
           }));
