@@ -966,6 +966,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           document.getElementById("annRetry")?.addEventListener("click", () => window.__bootAnnouncements?.(tok));
         }
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (h0 === "announcements") window.__bootAnnouncements?.(navTok);
+      }
       window.__bootCourseContent = async (tok) => {
         const host = document.getElementById("cc1Root");
         const cidRaw = window.__ccCourseId || ((location.hash||"").match(/^#course\/([^/?#]+)/)||[])[1];
@@ -980,6 +985,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           if (host) host.innerHTML = `<p class="banner">${friendlyError(err)}</p>`;
         }
       };
+      {
+        // On a page refresh the view can be shown before this section's code is ready; start it now.
+        const h0 = (location.hash || "").replace("#", "");
+        if (/^course\/[^/]+/.test(h0)) window.__bootCourseContent?.(navTok);
+      }
       window.__bootHomework = async (tok) => {
         const host = document.getElementById("hwV2Root");
         try { await renderHomeworkV2({ host, loading: true }); } catch (_) {}
