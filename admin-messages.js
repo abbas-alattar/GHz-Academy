@@ -1,5 +1,5 @@
 import { ask } from "./dialogs.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r3";
+import { protect } from "./auth-guard.js?v=auth10-r4";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, startAfter, getDocs, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { mountPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";

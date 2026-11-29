@@ -197,7 +197,7 @@ function paint(host, opts) {
   const { n, t } = filledCount(f);
   const pct = Math.round((n / t) * 100);
   const av = f.photoDataUrl
-    ? `<div class="pv2-av"><img alt="Your photo" src="${esc(f.photoDataUrl)}" /></div>`
+    ? `<button type="button" class="pv2-av spf-avbtn" data-spf-viewphoto title="View photo" aria-label="View your photo"><img alt="Your photo" src="${esc(f.photoDataUrl)}" /></button>`
     : `<div class="pv2-av" aria-hidden="true">${esc(initials(f.name))}</div>`;
   const sidLine = isStudent
     ? `<p class="pv2-sid">${state.studentId ? "ID " + esc(state.studentId) : "ID Not assigned yet"}${state.studentId ? ` <button type="button" class="pv2-ghost" data-pv2-copyid>Copy</button>` : ""}</p>`
@@ -295,7 +295,7 @@ async function handleFile(kind, file, opts) {
 
 function ensureCss() {
   if (document.getElementById("spf-css")) return;
-  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r2"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r3"; document.head.appendChild(l);
 }
 
 export async function renderProfileV2(opts) {
@@ -347,6 +347,27 @@ export async function renderProfileV2(opts) {
     };
 
     host.onclick = async (e) => {
+      if (e.target?.closest?.("[data-spf-viewphoto]")) {
+        e.preventDefault();
+        const src = state.form.photoDataUrl;
+        if (!src) return;
+        document.querySelector(".spf-lb")?.remove();
+        const lb = document.createElement("div");
+        lb.className = "spf-lb";
+        lb.setAttribute("role", "dialog");
+        lb.setAttribute("aria-modal", "true");
+        lb.setAttribute("aria-label", "Your photo");
+        lb.innerHTML = `<div class="spf-lbbox"><button type="button" class="spf-lbx" aria-label="Close">×</button><img alt="Your photo" /><div class="spf-lbacts"><button type="button" class="spf-lbchg">📷 Change photo</button></div></div>`;
+        lb.querySelector("img").src = src;
+        const close = () => { lb.remove(); window.removeEventListener("keydown", onKey, true); };
+        const onKey = (ev) => { if (ev.key === "Escape") close(); };
+        lb.addEventListener("click", (ev) => { if (ev.target === lb || ev.target.closest(".spf-lbx")) close(); });
+        lb.querySelector(".spf-lbchg").addEventListener("click", () => { close(); host.querySelector("[data-pv2-photo-file]")?.click(); });
+        window.addEventListener("keydown", onKey, true);
+        document.body.appendChild(lb);
+        lb.querySelector(".spf-lbx").focus();
+        return;
+      }
       const j = e.target?.closest?.("[data-spf-jump]");
       if (j) {
         e.preventDefault();

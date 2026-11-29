@@ -47,6 +47,15 @@ function paintWhoChip({ name, role, studentId }) {
     who.prepend(av);
   }
   av.textContent = getInitials({ name, fullName: name, displayName: name });
+  if (!who.dataset.ghzProfileLink) {
+    who.dataset.ghzProfileLink = "1";
+    who.style.cursor = "pointer";
+    who.title = "My profile";
+    who.addEventListener("click", (ev) => {
+      if (ev.target.closest(".who-copy")) return;
+      if (/student\.html/i.test(location.pathname)) location.hash = "profile";
+    });
+  }
   let wrap = who.querySelector(".who-txt");
   if (!wrap) {
     wrap = document.createElement("div");

@@ -1,4 +1,4 @@
-import { protect } from "./auth-guard.js?v=auth10-r3";
+import { protect } from "./auth-guard.js?v=auth10-r4";
 import { bootAdminSide } from "./admin-side.js?v=r2";
 
 bootAdminSide("grades");

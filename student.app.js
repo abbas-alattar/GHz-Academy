@@ -1,6 +1,6 @@
 import { ask, tell } from "./dialogs.js?v=r2";
 import { friendlyError } from "./friendlyError.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r3";
+    import { protect } from "./auth-guard.js?v=auth10-r4";
     import { bootNotify } from "./portal-notify.js?v=stu11";
     import { bootPageMotion } from "./PageTransition.js?v=stu11";
     import { bootPageShell } from "./PageShell.js?v=stu11";
@@ -52,7 +52,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3")).unmountStudentQuizTake(); } catch (_) {} };
     const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3")).renderStudentScheduleV2(a);
     const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r2")).renderAttendanceV2(a);
-    const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r4")).renderProfileV2(a);
+    const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r5")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
     const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r5")).renderStudentGradesV4(a);

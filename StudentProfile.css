@@ -82,3 +82,13 @@
   .spf-bar { justify-content:stretch; }
   .spf-bar button { flex:1; }
 }
+
+.spf .spf-avbtn { appearance:none; padding:0 !important; cursor:zoom-in; }
+.spf .spf-avbtn:hover { filter:brightness(.95); }
+.spf-lb { position:fixed; inset:0; z-index:9999; background:rgba(11,27,51,.82); display:grid; place-items:center; padding:20px; backdrop-filter:blur(4px); }
+.spf-lbbox { position:relative; background:#fff; border-radius:20px; padding:16px; max-width:min(92vw,560px); box-shadow:0 30px 80px rgba(0,0,0,.4); }
+.spf-lbbox img { display:block; max-width:100%; max-height:70vh; border-radius:14px; object-fit:contain; margin:0 auto; }
+.spf-lbx { appearance:none; position:absolute; top:-14px; right:-14px; width:36px; height:36px; border-radius:50%; border:0; background:#fff; color:#0F2747; font-size:22px; line-height:1; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25); padding:0; margin:0; }
+.spf-lbacts { display:flex; justify-content:center; margin-top:12px; }
+.spf-lbchg { appearance:none; border:1px solid #E2E8F0; background:#fff; color:#0F2747; border-radius:10px; padding:9px 16px; font:600 14px "IBM Plex Sans", sans-serif; cursor:pointer; width:auto; margin:0; }
+.spf-lbchg:hover { border-color:#BFD3F2; }
