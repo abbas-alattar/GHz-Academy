@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./portal.css?v=r2" />
   <link rel="stylesheet" href="./ghz-responsive.css" />
-  <link rel="stylesheet" href="./AuthPageV2.css?v=r2" />
+  <link rel="stylesheet" href="./AuthPageV2.css?v=r3" />
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
 </head>
 <body>
@@ -93,7 +93,7 @@
     import { ensureLocalPersistence, broadcastLogin, watchCrossTab } from "./auth-sync.js?v=auth9";
     import { markLoginActivity } from "./lastActive.js";
     import { assignStudentIdTx } from "./studentId.js";
-    import { renderAuthPageV2 } from "./AuthPageV2.js?v=r2";
+    import { renderAuthPageV2 } from "./AuthPageV2.js?v=r3";
 
     const err = document.getElementById("err");
     const ok = document.getElementById("ok");
@@ -101,7 +101,7 @@
     const hide = (el) => { el.style.display = "none"; el.textContent = ""; };
     const friendly = (e) => {
       const c = e?.code || "";
-      if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Email or password is not correct.";
+      if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "The email or password you entered is incorrect. Please try again.";
       if (c.includes("email-already-in-use")) return "That email already has an account. Try logging in.";
       if (c.includes("weak-password")) return "Use at least 6 characters for your password.";
       if (c.includes("too-many")) return "Too many attempts. Please wait a moment.";

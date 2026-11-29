@@ -37,6 +37,20 @@ function AuthBanner() {
   );
 }
 
+const ALERT_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
+function alertTitle(msg) {
+  const m = String(msg || "").toLowerCase();
+  if (/password|credential|not correct|incorrect/.test(m)) return "Couldn't log you in";
+  if (/network|connection/.test(m)) return "Connection problem";
+  if (/disabled/.test(m)) return "Account disabled";
+  if (/too many/.test(m)) return "Too many attempts";
+  return "Something went wrong";
+}
+function alertBox(msg) {
+  return e("div", { id: "ap2-alert", className: "ap2-alert ap2-alert-x", role: "alert", key: String(msg) },
+    e("span", { className: "ap2-alert-ico", dangerouslySetInnerHTML: { __html: ALERT_ICO } }),
+    e("span", { className: "ap2-alert-txt" }, e("strong", null, alertTitle(msg)), e("span", null, msg)));
+}
 function PhoneField({ iso, local, onIso, onLocal, err }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -247,7 +261,7 @@ function Page({ api }) {
           e("div", { className: "ap2-check" }, "✓"),
           e("h2", null, "Check your email to verify your account"),
           e("p", null, email || lemail),
-          err ? e("div", { id: "ap2-alert", className: "ap2-alert", role: "alert" }, err) : null,
+          err ? alertBox(err) : null,
           e("button", { type: "button", className: "ap2-btn", disabled: wait > 0 || busy, onClick: async () => {
             setWait(30);
             const r = await api.resend();
@@ -277,7 +291,7 @@ function Page({ api }) {
           e(Field, { label: "Email", type: "email", value: lemail, onChange: setLemail, auto: "email", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
           e(Field, { label: "Password", type: showL ? "text" : "password", value: lpw, onChange: setLpw, auto: "current-password", icon: ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"), extra: e("button", { type: "button", className: "ap2-eye", onClick: () => setShowL((v) => !v) }, showL ? "Hide" : "Show") }),
           e("button", { type: "button", className: "ap2-forgot", onClick: openReset }, "Forgot password?"),
-          err ? e("div", { id: "ap2-alert", className: "ap2-alert", role: "alert" }, err) : null,
+          err ? alertBox(err) : null,
           e("button", { className: "ap2-btn", type: "submit", disabled: busy }, busy ? e("span", { className: "ap2-spin" }, "Logging in…") : "Log in")
         ) : e("form", { onSubmit: onSignup },
           e(Field, { label: "Full name", type: "text", value: name, onChange: setName, auto: "name", icon: ico("M12 12a4 4 0 100-8 4 4 0 000 8z M4 20a8 8 0 0116 0") }),
@@ -310,7 +324,7 @@ function Page({ api }) {
             e("input", { type: "checkbox", checked: agree, onChange: (ev) => setAgree(ev.target.checked) }),
             e("span", null, "I agree to the ", e("a", { href: "./terms/", target: "_blank", rel: "noopener noreferrer" }, "Terms & Conditions"), " and ", e("a", { href: "./privacy/", target: "_blank", rel: "noopener noreferrer" }, "Privacy Policy"))
           ),
-          err ? e("div", { id: "ap2-alert", className: "ap2-alert", role: "alert" }, err) : null,
+          err ? alertBox(err) : null,
           e("button", { className: "ap2-btn", type: "submit", disabled: !valid || busy }, busy ? e("span", { className: "ap2-spin" }, "Creating account…") : "Create student account")
         )
       )
