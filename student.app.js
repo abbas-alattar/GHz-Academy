@@ -39,7 +39,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       });
       try { console.log("[ghz-perf] painted from cache in " + Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - (window.__ghzT0 || tPaint)) + " ms"); } catch (_) {}
     })();
-    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r3")).renderMyRegistrationsV2(a);
+    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r4")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
     const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r2")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
@@ -1370,12 +1370,26 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           onBrowse: () => showView("browsev2"),
           onClassic: () => showSecErr(document.getElementById('regsV2Root'), new Error('Registrations failed')),
           onPaid: (id) => openPayModal(id),
-          onResume: async (id) => {
+          onResume: async (id, btn) => {
             const r = regs.find((x) => x.id === id);
-            const c = catalog.find((x) => x.id === r?.courseId);
-            if (!c || !currentUser) return;
-            const us = await getDoc(doc(db, "users", currentUser.uid));
-            await openCheckout({ user: currentUser, profile: us.exists() ? us.data() : {}, course: c, existing: r });
+            if (!r || !currentUser) return;
+            const label = btn ? btn.textContent : "";
+            if (btn) { btn.disabled = true; btn.textContent = "Opening…"; }
+            try {
+              // The course may not be listed in Browse anymore (e.g. registration closed): read it directly.
+              let c = catalog.find((x) => x.id === r.courseId);
+              if (!c && r.courseId) {
+                const cs = await getDoc(doc(db, "courses", r.courseId));
+                if (cs.exists()) c = { id: cs.id, ...cs.data() };
+              }
+              if (!c) { tell("This course is no longer available. Please contact the academy."); return; }
+              const us = await getDoc(doc(db, "users", currentUser.uid));
+              await openCheckout({ user: currentUser, profile: us.exists() ? us.data() : {}, course: c, existing: r });
+            } catch (e) {
+              tell(friendlyError(e));
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = label; }
+            }
           },
           onReceipt: async (id) => {
             const r = regs.find((x) => x.id === id);

@@ -77,7 +77,15 @@ service cloud.firestore {
           && resource.data.status == 'cancelled'
           && request.resource.data.status == 'pending_payment'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt'])
-          && courseOpen(resource.data.courseId));
+          && courseOpen(resource.data.courseId))
+        // A rejected payment can be resubmitted by the student (same fields as a normal payment).
+        || (isSignedIn()
+          && isActive()
+          && resource.data.uid == request.auth.uid
+          && resource.data.status == 'rejected'
+          && request.resource.data.status == 'payment_submitted'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'paymentMethod', 'paymentRef', 'paymentDate']));
       allow delete: if isAdmin();
     }
 

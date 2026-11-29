@@ -242,7 +242,6 @@ export function renderMyRegistrationsV2(opts) {
     const empty = qq || tab !== "all"
       ? `<div class="srg-empty"><div>🔍</div><p>No registrations here</p><button class="srg-btn ghost" type="button" data-mr2-tab="all">Show all</button></div>`
       : `<div class="srg-empty"><div>📋</div><p>No registrations yet</p><span>Find a course that fits you and register in a few steps.</span><button class="srg-btn pri" type="button" data-mr2-browse>Browse courses</button></div>`;
-    const paid = regs.filter((r) => kindOf(r.status) === "enrolled").reduce((sum, r) => { const n = Number(r.amount); return sum + (Number.isFinite(n) && n > 0 && String(r.currency || "USD").toUpperCase() === "USD" ? n : 0); }, 0);
     const tabBtn = (id, label, n) => `<button type="button" class="srg-tab${tab === id ? " on" : ""}" data-mr2-tab="${id}">${label}<b${id === "pending" && n ? ' class="hot"' : ""}>${n}</b></button>`;
     const hadFocus = document.activeElement?.matches?.("[data-mr2-q]");
     host.innerHTML = `<div class="mr2-wrap srg">
@@ -252,7 +251,6 @@ export function renderMyRegistrationsV2(opts) {
         <span class="srg-sm">✅ <b>${nEn}</b> enrolled</span>
         <span class="srg-sm">⏳ <b>${nRev}</b> in review</span>
         <span class="srg-sm${nPend ? " hot" : ""}">💳 <b>${nPend}</b> action needed</span>
-        <span class="srg-sm">💵 <b>${paid ? paid + " USD" : "—"}</b> paid</span>
       </div>
       <div class="srg-tabs" role="tablist">
         ${tabBtn("all", "All", regs.length)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("review", "In review", nRev)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Cancelled / Rejected", nClosed)}
