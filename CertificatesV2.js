@@ -1,4 +1,4 @@
-import { renderCertificate, CERT_CSS, codeOf, verifyUrl, whenCert, openCertificateTab } from "./renderCertificate.js";
+import { renderCertificate, CERT_CSS, codeOf, verifyUrl, whenCert, openCertificateTab, withCourseDetails } from "./renderCertificate.js?v=r2";
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
@@ -100,7 +100,7 @@ export function renderCertificatesV2(opts) {
     const certs = asArray(opts.certs);
     const enrolls = asArray(opts.enrolls);
     const courses = opts.courses || {};
-    const issued = certs.filter((c) => String(c.status || "issued") === "issued").map((c) => ({ ...c, courseTitle: c.courseTitle || courses[c.courseId]?.title || c.courseId }))
+    const issued = certs.filter((c) => String(c.status || "issued") === "issued").map((c) => withCourseDetails({ ...c, studentName: c.studentName || student.name }, courses[c.courseId]))
       .sort((x, y) => { const t = (v) => (v?.toMillis ? v.toMillis() : (v?.seconds ? v.seconds * 1000 : Date.parse(v) || 0)); return t(y.issuedAt) - t(x.issuedAt); });
     const revoked = certs.filter((c) => String(c.status) === "revoked");
     const certCourse = new Set(certs.map((c) => c.courseId));
@@ -154,12 +154,12 @@ export function renderCertificatesV2(opts) {
       }
       if (view) {
         const c = certs.find((x) => x.id === view.getAttribute("data-cv2-view"));
-        if (c) openPrint({ ...c, courseTitle: c.courseTitle || courses[c.courseId]?.title }, student, false);
+        if (c) openPrint(withCourseDetails({ ...c, studentName: c.studentName || student.name }, courses[c.courseId]), student, false);
         return;
       }
       if (pdf) {
         const c = certs.find((x) => x.id === pdf.getAttribute("data-cv2-pdf"));
-        if (c) openPrint({ ...c, courseTitle: c.courseTitle || courses[c.courseId]?.title }, student, true);
+        if (c) openPrint(withCourseDetails({ ...c, studentName: c.studentName || student.name }, courses[c.courseId]), student, true);
         return;
       }
       if (link) {
