@@ -1,7 +1,7 @@
 import { friendlyError } from "./friendlyError.js?v=r2";
 import { db } from "./firebase-config.js?v=auth10";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { renderCertificate, CERT_CSS, withCourseDetails } from "./renderCertificate.js?v=r2";
+import { renderCertificate, CERT_CSS, withCourseDetails } from "./renderCertificate.js?v=r3";
 
 const root = document.getElementById("root");
 const fail = (step, e) => {

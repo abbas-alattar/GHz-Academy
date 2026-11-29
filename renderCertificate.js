@@ -159,7 +159,7 @@ export function renderCertificate(certData) {
     tr.length ? ["Trainer" + (tr.length > 1 ? "s" : ""), tr.join(", ")] : null
   ].filter(Boolean);
   const topics = Array.isArray(c.topics) ? c.topics.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5) : [];
-  const sig = absUrl("./director-signature.png");
+  const sig = absUrl("./director-signature.png?v=1");
   return `<div class="cv2-page">
     <div class="cv2-fr"></div><div class="cv2-fr2"></div>
     <span class="cv2-cn cv2-c1"></span><span class="cv2-cn cv2-c2"></span><span class="cv2-cn cv2-c3"></span><span class="cv2-cn cv2-c4"></span>

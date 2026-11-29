@@ -1,4 +1,4 @@
-import { renderCertificate, CERT_CSS, codeOf, verifyUrl, whenCert, openCertificateTab, withCourseDetails } from "./renderCertificate.js?v=r2";
+import { renderCertificate, CERT_CSS, codeOf, verifyUrl, whenCert, openCertificateTab, withCourseDetails } from "./renderCertificate.js?v=r3";
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
