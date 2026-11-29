@@ -148,7 +148,7 @@ function ensureCss() {
   const link = document.createElement("link");
   link.id = "sgr-css";
   link.rel = "stylesheet";
-  link.href = "./StudentGradesRecord.css?v=r1";
+  link.href = "./StudentGradesRecord.css?v=r2";
   document.head.appendChild(link);
 }
 
@@ -206,6 +206,23 @@ function CourseRow({ course, opts, onPopup }) {
   );
 }
 
+function ProgressRow({ course }) {
+  // Courses that are not completed show only how the grade is made up (no scores).
+  const comps = Array.isArray(course.scheme?.components) ? course.scheme.components : [];
+  return e("div", { className: "sgr-ip" },
+    e("div", { className: "sgr-ip-top" },
+      e("div", null,
+        e("div", { className: "sgr-cn" }, course.title || "Course"),
+        e("div", { className: "sgr-cm" }, "Trainer(s): " + trainerLabel(course) + (course.scheme ? " · Pass mark " + fmt(passMarkOf(course.scheme)) : ""))),
+      e("span", { className: "sgr-tag" }, "Grades after completion")),
+    comps.length
+      ? e("div", { className: "sgr-dist" },
+          e("span", { className: "sgr-dist-l" }, "Grade distribution"),
+          comps.map((c, i) => e("span", { className: "sgr-w", key: String(c.id || c.title || i) },
+            componentLabel(c.title), e("b", null, (Number(c.weight) || 0) + "%"))))
+      : e("div", { className: "sgr-dist" }, e("span", { className: "sgr-cm" }, course.schemeErr ? "Grade distribution could not load. Please refresh the page." : "Grade distribution not set yet.")));
+}
+
 function App({ opts }) {
   const [popup, setPopup] = useState(printState.popup);
   const courses = asArray(opts.courses);
@@ -257,9 +274,7 @@ function App({ opts }) {
         ) : e("p", { className: "sgr-empty" }, "No completed courses yet. Your final results will appear here once a course is completed.")),
       open.length ? e("div", { className: "sgr-sec" },
         e("h3", null, "In progress"),
-        open.map((c, i) => e("div", { className: "sgr-ip", key: "o-" + i + "-" + (c.id || c.title || "x") },
-          e("div", null, e("div", { className: "sgr-cn" }, c.title || "Course"), e("div", { className: "sgr-cm" }, "Trainer(s): " + trainerLabel(c))),
-          e("span", { className: "sgr-tag" }, "Grades after completion")))) : null,
+        open.map((c, i) => e(CardBound, { key: "o-" + i + "-" + (c.id || c.title || "x"), title: c.title }, e(ProgressRow, { course: c })))) : null,
       e("p", { className: "sgr-foot" }, "Grades appear here once a course is marked completed.")
     )
   );
