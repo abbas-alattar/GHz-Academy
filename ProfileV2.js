@@ -234,7 +234,7 @@ function paint(host, opts) {
           <div class="spf-comph">${ring}<div><b>${pct >= 100 ? "Profile complete 🎉" : "Profile " + pct + "% complete"}</b><small>${esc(hint)}</small></div></div>
           ${missing.length ? `<p class="spf-ml">Still missing</p><div class="spf-miss">${missing.slice(0, 8).map((k) => `<span>${esc(LABELS[k])}</span>`).join("")}${missing.length > 8 ? `<span>+${missing.length - 8} more</span>` : ""}</div>` : ""}
         </div>
-        ${isStudent ? `<nav class="pv2-card spf-nav" aria-label="Profile sections"><a href="#spf-personal">👤 Personal information</a><a href="#spf-pro">💼 Professional background</a><a href="#spf-emg">🆘 Emergency contact</a><a href="#spf-docs">📎 Documents</a></nav>` : ""}
+        ${isStudent ? `<nav class="pv2-card spf-nav" aria-label="Jump to a section"><p class="spf-ml" style="margin:2px 10px 6px">Jump to</p><button type="button" data-spf-jump="spf-personal">👤 Personal information</button><button type="button" data-spf-jump="spf-pro">💼 Professional background</button><button type="button" data-spf-jump="spf-emg">🆘 Emergency contact</button><button type="button" data-spf-jump="spf-docs">📎 Documents</button></nav>` : ""}
       </aside>
       <div class="spf-main">
         ${sec("👤", "Personal information", "Your name appears on certificates exactly as written here.", `<div class="pv2-grid">
@@ -295,7 +295,7 @@ async function handleFile(kind, file, opts) {
 
 function ensureCss() {
   if (document.getElementById("spf-css")) return;
-  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "spf-css"; l.rel = "stylesheet"; l.href = "./StudentProfile.css?v=r2"; document.head.appendChild(l);
 }
 
 export async function renderProfileV2(opts) {
@@ -347,6 +347,18 @@ export async function renderProfileV2(opts) {
     };
 
     host.onclick = async (e) => {
+      const j = e.target?.closest?.("[data-spf-jump]");
+      if (j) {
+        e.preventDefault();
+        const sec = host.querySelector("#" + j.getAttribute("data-spf-jump"));
+        if (sec) {
+          sec.scrollIntoView({ behavior: "smooth", block: "start" });
+          sec.classList.remove("spf-flash"); void sec.offsetWidth; sec.classList.add("spf-flash");
+          const first = sec.querySelector("input:not([readonly]), select, textarea");
+          if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) {} }, 450);
+        }
+        return;
+      }
       const t = e.target?.closest?.("[data-pv2-photo],[data-pv2-save],[data-pv2-discard],[data-pv2-view],[data-pv2-replace],[data-pv2-del],[data-pv2-drop],[data-classic],[data-pv2-copyid]");
       if (!t) return;
       if (t.hasAttribute("data-classic")) { opts.onClassic?.(); return; }
