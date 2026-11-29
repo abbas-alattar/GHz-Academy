@@ -226,7 +226,8 @@ export async function exportAdminPdf({
   previewWin = null,
   centered = false,   // centre the values in every column except the first (names)
   grid = false,       // outer and inner border lines
-  foot = null         // a final summary row, e.g. ["Class average", "84.5", ...]
+  foot = null,        // a final summary row, e.g. ["Class average", "84.5", ...]
+  info = ""           // replaces the "filters · N rows" line under the header
 } = {}) {
   const pack = await ensureLibs();
   const jsPDF = pack.jsPDF || pack.default || window.jspdf?.jsPDF;
@@ -270,7 +271,7 @@ export async function exportAdminPdf({
       if (data.pageNumber === 1) {
         doc.setFontSize(9);
         doc.setTextColor(71, 85, 105);
-        const line = (filters ? filters + " · " : "") + rows.length + " row" + (rows.length === 1 ? "" : "s");
+        const line = info ? String(info) : (filters ? filters + " · " : "") + rows.length + " row" + (rows.length === 1 ? "" : "s");
         doc.text(line, 14, 38);
         if (summary) doc.text(String(summary), 14, 43);
       }

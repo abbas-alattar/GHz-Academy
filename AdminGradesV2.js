@@ -171,8 +171,9 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
     centered: true,
     grid: true,
     foot: ["", "Class average", "", ...footParts, footAvg, ""],
+    info: "Trainer(s): " + ((trainerNames.length ? trainerNames : (Array.isArray(course?.trainerNames) ? course.trainerNames : [])).filter(Boolean).join(", ") || "—") + "   ·   #Reg: " + (pack?.rows || []).length
+      + (q.trim() || stF !== "All" ? "   ·   Showing: " + [q.trim() ? "search \"" + q.trim() + "\"" : "", stF !== "All" ? stF : ""].filter(Boolean).join(", ") : ""),
     filters: (course?.title || "Course") + " · " + trainerLine + (q ? " · Search " + q : "") + (stF !== "All" ? " · " + stF : ""),
-    summary: "Class overall average " + classAvgLabel,
     columns: [
       { key: "n", label: "#" }, { key: "student", label: "Student" }, { key: "sid", label: "Student ID" },
       ...components.map((c) => ({ key: c.id, label: (c.title || "") + " (" + (Number(c.weight) || 0) + "%)" })),

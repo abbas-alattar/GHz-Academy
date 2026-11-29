@@ -500,6 +500,7 @@ function CourseSheet({ pack, course, uid, go }) {
     centered: true,
     grid: true,
     foot: ["Class average", ...foot, classAvg, ""],
+    info: "Trainer(s): " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—") + "   ·   #Reg: " + ens.length,
     filters: (Array.isArray(course.trainerNames) ? course.trainerNames.join(", ") : course.trainerName || ""),
     columns: [{ key: "n", label: "Student" }, ...comps.map((c) => ({ key: c.id, label: c.title })), { key: "avg", label: "Average" }, { key: "st", label: "Status" }],
     rows: rows.map((r) => { const o = { n: nameWithId(r.en.studentName, id7(r.en)).label, avg: r.info.avg == null ? "—" : fmt1(r.info.avg), st: r.info.csv }; comps.forEach((c) => { const v = displayed(r, c); o[c.id] = parseScore(v) == null ? "—" : fmt1(v); }); return o; })
@@ -900,6 +901,7 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
     centered: true,
     grid: true,
     foot: ["Class average", classAvg],
+    info: "Trainer(s): " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—") + "   ·   #Reg: " + ens.length,
     columns: [{ key: "n", label: "Student" }, { key: "avg", label: "Average" }],
     rows: vis.map((en) => ({ n: en.studentName, avg: avgOf(en) == null ? "—" : fmt1(avgOf(en)) }))
   });
