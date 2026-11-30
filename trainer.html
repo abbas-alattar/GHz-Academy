@@ -167,9 +167,9 @@ setTimeout(function () {
     import { portalStatus, statusBadgeHtml } from "./portal-status.js?v=r2";
     import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
     import { deliveryDaysHtml } from "./DeliveryDays.js";
-    const renderCourseContentV1 = async (a) => (await import("./CourseContentV1.js?v=docx2-r2")).renderCourseContentV1(a);
+    const renderCourseContentV1 = async (a) => (await import("./CourseContentV1.js?v=docx2-r4")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await import("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2";
+    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2-r2";
     window.__trainerBooted = true;
     const bootFail = (step, e) => {
       console.error(step, e);

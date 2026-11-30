@@ -96,7 +96,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
     }
     if (nameV === "coursecontent" && cid) {
       const host = document.getElementById("cc1Root");
-      runSection(host, () => import("./CourseContentV1.js?v=docx2-r2").then((m) => () => { m.renderCourseContentV1({ host, loading: true }); m.renderCourseContentV1({ host, courseId: cid, role: "trainer", uid, name }); }));
+      runSection(host, () => import("./CourseContentV1.js?v=docx2-r4").then((m) => () => { m.renderCourseContentV1({ host, loading: true }); m.renderCourseContentV1({ host, courseId: cid, role: "trainer", uid, name }); }));
     }
     if (nameV === "roster" && cid) {
       const host = document.getElementById("cr1Root");

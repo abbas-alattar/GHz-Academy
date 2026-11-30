@@ -165,7 +165,7 @@
     import { showConfirmDialog } from "./ConfirmDialog.js";
     const LA = (p) => import(p);
     const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt2-r7")).renderAdminCoursesV2(host, opts);
-    const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r2")).renderCourseContentV1(a);
+    const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r4")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
     const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt3-r7")).bootCourseFormV2(host, opts || {});
     const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt3-r7")).unmountCourseFormV2(); } catch (_) {} };

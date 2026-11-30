@@ -262,7 +262,7 @@ function cardHtml(c, opts) {
       </div></div>
     </article>`;
   }
-  // Active course
+  // Active course — wide card
   const started = list.length ? held > 0 || (nx && nx !== list[0]) : false;
   const startY = ymdOf(c.startDate) || (list[0] ? ymdOf(list[0].s.date) : "");
   const startMs = startY ? localPartsMs(startY, "00:00") : NaN;
@@ -270,10 +270,12 @@ function cardHtml(c, opts) {
   const upcoming = !started && daysTo != null && daysTo > 0;
   const pill = upcoming ? `<span class="smc-pill open">● Starts in ${daysTo} day${daysTo === 1 ? "" : "s"}</span>` : `<span class="smc-pill on">● Ongoing</span>`;
   const pct = list.length ? Math.round((held / list.length) * 100) : null;
-  const prog = list.length ? `<div class="smc-prog"><span class="smc-bar"><i style="width:${Math.max(pct, held ? 4 : 0)}%"></i></span>Session ${held} of ${list.length}</div>` : "";
-  const nextLine = nx ? `${upcoming || !held ? "First class" : "Next class"}: ${usDay(ymdOf(nx.s.date))}${nx.s.startTime || nx.s.time ? " · " + fmtClock(nx.s.startTime || nx.s.time) : ""}` : (startY && upcoming ? "Starts " + usDay(startY) : "No upcoming class");
+  const prog = list.length
+    ? `<div class="smc-prog2"><div class="smc-prow"><span>Course progress</span><b>${pct}%</b></div><span class="smc-bar"><i style="width:${Math.max(pct, held ? 3 : 0)}%"></i></span><small>${held} of ${list.length} sessions completed</small></div>`
+    : `<div class="smc-prog2"><small>Sessions will appear once they are scheduled.</small></div>`;
+  const nextTxt = nx ? `${usDay(ymdOf(nx.s.date))}${nx.s.startTime || nx.s.time ? " · " + fmtClock(nx.s.startTime || nx.s.time) : ""}` : (startY && upcoming ? usDay(startY) : "No upcoming class");
   const sched = scheduleLine(c);
-  // to-do tags
+  const fact = (ico, label, val, cls) => `<div class="smc-fact${cls ? " " + cls : ""}"><span class="smc-fi">${ico}</span><span><small>${esc(label)}</small><b>${esc(val)}</b></span></div>`;
   const tags = [];
   if (opts.progressReady) {
     const subs = opts.subs && typeof opts.subs === "object" ? opts.subs : {};
@@ -281,34 +283,53 @@ function cardHtml(c, opts) {
     const todayY = new Date().toISOString().slice(0, 10);
     const hwOpen = asArray(opts.assigns).filter((a) => a.courseId === c.id && String(a.status || "Published") === "Published" && !(subs[a.id] || subList.some((x) => x.assignmentId === a.id)) && (!ymdOf(a.dueDate) || ymdOf(a.dueDate) >= todayY))
       .sort((x, y) => String(ymdOf(x.dueDate) || "9").localeCompare(String(ymdOf(y.dueDate) || "9")));
-    if (hwOpen.length) { const d = ymdOf(hwOpen[0].dueDate); tags.push(`<span class="smc-td hw">📄 ${hwOpen.length} homework${hwOpen.length > 1 ? "s" : ""} due${d ? " " + esc(usDay(d).split(",")[0]) : ""}</span>`); }
+    if (hwOpen.length) { const d = ymdOf(hwOpen[0].dueDate); tags.push(`<button type="button" class="smc-td hw" data-mc2-go="homework">${icoMat()}${hwOpen.length} homework due${d ? " " + esc(usDay(d).split(",")[0]) : ""}</button>`); }
     const taken = new Set(asArray(opts.attempts).map((x) => x.quizId));
     const qzOpen = asArray(opts.quizzes).filter((q) => q.courseId === c.id && String(q.status || "Published") === "Published" && !taken.has(q.id) && (!ymdOf(q.closeDate || q.dueDate) || ymdOf(q.closeDate || q.dueDate) >= todayY));
-    if (qzOpen.length) { const d = ymdOf(qzOpen[0].closeDate || qzOpen[0].dueDate); tags.push(`<span class="smc-td qz">❓ ${qzOpen.length} quiz${qzOpen.length > 1 ? "zes" : ""} open${d ? " · closes " + esc(usDay(d).split(",")[0]) : ""}</span>`); }
-    if (att != null) tags.push(`<span class="smc-td at">✅ Attendance ${att}%</span>`);
+    if (qzOpen.length) { const d = ymdOf(qzOpen[0].closeDate || qzOpen[0].dueDate); tags.push(`<button type="button" class="smc-td qz" data-mc2-go="quizzes">${icoCheck()}${qzOpen.length} quiz${qzOpen.length > 1 ? "zes" : ""} open${d ? " · closes " + esc(usDay(d).split(",")[0]) : ""}</button>`); }
   }
-  return `<article class="smc-c">
+  const attTxt = att != null ? att + "%" : "—";
+  const attCls = att == null ? "" : (att >= 80 ? "ok" : att >= 60 ? "mid" : "bad");
+  return `<article class="smc-c smc-wide">
     <div class="smc-im">${cover}${pill}</div>
     <div class="smc-b">
-      ${lv ? `<span class="smc-lvl">${esc(lv)}</span>` : ""}
+      <div class="smc-toprow">${lv ? `<span class="smc-lvl">${esc(lv)}</span>` : "<span></span>"}${tr.length ? `<div class="smc-tr"><span class="smc-avs">${tr.slice(0, 3).map((n, i) => `<i style="background:${AV[i % AV.length]}">${esc(trainerInitials(n))}</i>`).join("")}</span><span>${esc(tr.join(", "))}</span></div>` : ""}</div>
       <h3>${esc(title)}</h3>
       ${prog}
-      <div class="smc-meta">
-        <div><span class="smc-i">📅</span>${esc(nextLine)}</div>
-        ${sched ? `<div><span class="smc-i">🕕</span>${esc(sched)} <span class="smc-mut">(Beirut)</span></div>` : ""}
+      <div class="smc-facts">
+        ${fact(icoCal(), nx && held ? "Next class" : (upcoming || !held ? "First class" : "Next class"), nextTxt)}
+        ${fact(icoClock(), "Schedule (Beirut)", sched || "To be announced")}
+        ${fact(icoCheck(), "Attendance", attTxt, attCls)}
       </div>
       ${tags.length ? `<div class="smc-tags">${tags.join("")}</div>` : ""}
-      ${trHtml}
-    </div>
-    <div class="smc-foot">
-      <div class="smc-links"><button type="button" class="smc-lk" data-mc2-mat="${esc(c.id)}">📚 Materials</button><button type="button" class="smc-lk" data-mc2-sched="${esc(c.id)}">📅 Schedule</button></div>
-      <button type="button" class="smc-btn" data-mc2-open="${esc(c.id)}">Open course</button>
+      <div class="smc-foot">
+        <div class="smc-links"><button type="button" class="smc-lk" data-mc2-mat="${esc(c.id)}">${icoMat()}Materials</button><button type="button" class="smc-lk" data-mc2-sched="${esc(c.id)}">${icoSched()}Schedule</button></div>
+        <button type="button" class="smc-btn" data-mc2-open="${esc(c.id)}">Open course <span aria-hidden="true">→</span></button>
+      </div>
     </div>
   </article>`;
 }
+function upNextHtml(active, opts) {
+  const now = Date.now();
+  let best = null;
+  active.forEach((c) => {
+    const nx = courseSessions(c, opts.sessions).find((x) => x.t >= now - 30 * 60000);
+    if (nx && (!best || nx.t < best.t)) best = { c, t: nx.t, s: nx.s };
+  });
+  if (!best) return "";
+  const diff = best.t - now;
+  const mins = Math.round(diff / 60000);
+  const when = diff <= 0 ? "Happening now" : (mins < 60 ? "In " + mins + " min" : (mins < 24 * 60 ? "In " + Math.round(mins / 60) + " h" : "In " + Math.ceil(mins / 1440) + " day" + (Math.ceil(mins / 1440) === 1 ? "" : "s")));
+  const time = [fmtClock(best.s.startTime || best.s.time), best.s.endTime ? fmtClock(best.s.endTime) : ""].filter(Boolean).join(" – ");
+  return `<div class="smc-next">
+    <div class="smc-next-ico">${icoCal()}</div>
+    <div class="smc-next-t"><small>Up next · ${esc(when)}</small><b>${esc(best.c.title || "Course")}</b><span>${esc(usDay(ymdOf(best.s.date)))}${time ? " · " + esc(time) + " (Beirut)" : ""}${best.s.title && !/^session$/i.test(best.s.title) ? " · " + esc(best.s.title) : ""}</span></div>
+    <button type="button" class="smc-btn smc-btn-w" data-mc2-open="${esc(best.c.id)}">Open course →</button>
+  </div>`;
+}
 function ensureCss() {
   if (document.getElementById("smc-css")) return;
-  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r2"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r3"; document.head.appendChild(l);
 }
 
 export function renderMyCoursesV2(opts) {
@@ -350,13 +371,14 @@ export function renderMyCoursesV2(opts) {
     host.innerHTML = `<div class="smc${opts.stale ? " is-stale" : ""}">
       <div class="smc-head">
         <div><h2>My courses</h2><p>${opts.stale ? "Updating courses…" : "Your learning journey at GHz Academy."}</p></div>
-        <label class="smc-search"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search my courses…" aria-label="Search my courses" data-smc-q value="${esc(state.q || "")}" /></label>
+        <label class="smc-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search my courses…" aria-label="Search my courses" data-smc-q value="${esc(state.q || "")}" /></label>
       </div>
       <div class="smc-tabs" role="tablist">
         <button type="button" role="tab" class="smc-tab${tab==="active"?" on":""}" data-mc2-tab="active">Active<b>${active.length}</b></button>
         <button type="button" role="tab" class="smc-tab${tab==="completed"?" on":""}" data-mc2-tab="completed">Completed<b>${done.length}</b></button>
       </div>
-      ${list.length ? `<div class="smc-grid">${list.map((c) => cardHtml(c, extra)).join("")}</div>` : empty}
+      ${tab === "active" && !q ? upNextHtml(active, extra) : ""}
+      ${list.length ? `<div class="${tab === "active" ? "smc-list" : "smc-grid"}">${list.map((c) => cardHtml(c, extra)).join("")}</div>` : empty}
     </div>`;
     const qi = host.querySelector("[data-smc-q]");
     if (qi) {
@@ -365,8 +387,9 @@ export function renderMyCoursesV2(opts) {
     }
 
     host.onclick = (e) => {
-      const t = e.target?.closest?.("[data-mc2-tab],[data-mc2-open],[data-mc2-browse],[data-mc2-result],[data-mc2-sched],[data-mc2-mat]");
+      const t = e.target?.closest?.("[data-mc2-tab],[data-mc2-open],[data-mc2-browse],[data-mc2-result],[data-mc2-sched],[data-mc2-mat],[data-mc2-go]");
       if (!t) return;
+      if (t.hasAttribute("data-mc2-go")) { location.hash = t.getAttribute("data-mc2-go"); return; }
       if (t.hasAttribute("data-mc2-tab")) {
         state.tab = t.getAttribute("data-mc2-tab") === "completed" ? "completed" : "active";
         renderMyCoursesV2(opts);

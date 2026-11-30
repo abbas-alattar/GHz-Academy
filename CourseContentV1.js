@@ -13,6 +13,7 @@ import { sessionStatus } from "./sessionStatus.js";
 import { formatGrade } from "./gradeCalc.js?v=r4";
 import { getCourseResult } from "./student-dash-data.js?v=stu11-r2";
 import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
+import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
 
 const roots = new WeakMap();
 const TYPES = [
@@ -83,7 +84,7 @@ async function pdfPagesFromFile(file, onProgress) {
 function ensureCss() {
   if (document.getElementById("cc1-css")) return;
   const l = document.createElement("link");
-  l.id = "cc1-css"; l.rel = "stylesheet"; l.href = "./CourseContentV1.css?v=r2";
+  l.id = "cc1-css"; l.rel = "stylesheet"; l.href = "./CourseContentV1.css?v=r3";
   document.head.appendChild(l);
 }
 class Boundary extends Component {
@@ -127,6 +128,24 @@ function sessionRange(list) {
 function lastSessionDate(list) {
   const dates = (list || []).map((x) => x.date).filter(Boolean).sort();
   return dates.length ? dates[dates.length - 1] : "";
+}
+function sessMs(s, useEnd) {
+  const d = String(s?.date || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return NaN;
+  const t = String((useEnd ? (s.endTime || s.startTime) : s.startTime) || s.time || (useEnd ? "23:59" : "00:00")).match(/(\d{1,2}):(\d{2})/);
+  const [y, m, dd] = d.split("-").map(Number);
+  return new Date(y, m - 1, dd, t ? Number(t[1]) : 0, t ? Number(t[2]) : 0).getTime();
+}
+function clock12(raw) {
+  const m = String(raw || "").match(/(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  const h = Number(m[1]);
+  return ((h % 12) || 12) + ":" + m[2] + " " + (h < 12 ? "AM" : "PM");
+}
+function niceDay(s) {
+  const ms = sessMs(s);
+  if (!Number.isFinite(ms)) return "Date to be announced";
+  return new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 function initials(n) {
   const p = String(n || "").split(/\s+/).filter(Boolean);
@@ -620,6 +639,8 @@ function App({ opts }) {
   const [denied, setDenied] = useState(false);
   const [courseResult, setCourseResult] = useState({ status: "loading" });
   const bar = useRef(null);
+  const coverRef = useRef(null);
+  useEffect(() => { try { if (coverRef.current) hydrateCovers(coverRef.current, { eager: 1 }); } catch (_) {} }, [course?.id, course?.coverUpdatedAt]);
   const ink = useRef(null);
   const completed = String(course?.status || "") === "Completed";
   const canEdit = (role === "trainer" || role === "admin") && !completed;
@@ -715,33 +736,51 @@ function App({ opts }) {
       }, txt);
     }
   }
-  return e("div", { className: "cc1" },
+  const live = sess.filter((x) => String(x.status || "") !== "Cancelled");
+  const nowMs = Date.now();
+  const heldN = live.filter((x) => { const t = sessMs(x, true); return Number.isFinite(t) && t <= nowMs; }).length;
+  const nextS = live.map((x) => ({ x, t: sessMs(x) })).filter((o) => Number.isFinite(o.t) && o.t >= nowMs - 30 * 60000).sort((p, q) => p.t - q.t)[0];
+  const pct = live.length ? Math.round(heldN / live.length * 100) : null;
+  const short = String(course?.short || course?.summary || "").trim();
+  const tile = (ico, label, val, sub) => e("div", { className: "cc2-tile" },
+    e("span", { className: "cc2-ti" }, ico),
+    e("span", { className: "cc2-tt" }, e("small", null, label), e("b", null, val), sub ? e("em", null, sub) : null));
+  return e("div", { className: "cc1 cc2" },
     e("a", { className: "cc1-back", href: back }, "← Back to courses"),
-    e("div", { className: "cc1-hero" },
-      e("h1", { className: "cc1-title" }, course?.title || "Course content"),
-      e("div", { className: "cc1-hero-row" },
-        course ? e("span", { className: "cc1-st " + String(course.status || "").replace(/\s/g, "") }, courseStatusLabel(course)) : null
-      ),
-      resultBanner,
-      e("div", { className: "cc1-stats" }, (function () {
-        const matTxt = matLoad ? "—" : (mats.length === 1 ? "1 material" : mats.length + " materials");
-        const sesTxt = sessLoad ? "—" : (sess.length === 1 ? "1 session" : sess.length + " sessions");
-        const startBit = formatCourseDate(course?.startDate);
-        const endBit = formatCourseDate(course?.endDate) || formatCourseDate(lastSessionDate(sess));
-        let dates = "";
-        if (startBit) dates += " · starts " + startBit;
-        if (endBit) dates += " · ends " + endBit;
-        else if (startBit) dates += " · ends To be announced";
-        return matTxt + " · " + sesTxt + dates;
-      })()),
-      trainers.length ? e("div", { className: "cc1-avs" }, trainers.map(av)) : null
+    e("section", { className: "cc2-hero" },
+      e("div", { className: "cc2-cover", ref: coverRef, dangerouslySetInnerHTML: { __html: course ? coverMarkup(course, "cc2-coverart") : "" } }),
+      e("div", { className: "cc2-info" },
+        e("div", { className: "cc2-chips" },
+          course ? e("span", { className: "cc1-st " + String(course.status || "").replace(/\s/g, "") }, courseStatusLabel(course)) : null,
+          course?.level ? e("span", { className: "cc2-lvl" }, course.level) : null
+        ),
+        e("h1", { className: "cc2-title" }, course?.title || "Course content"),
+        short ? e("p", { className: "cc2-short" }, short) : null,
+        trainers.length ? e("div", { className: "cc2-trs" }, trainers.map((p) => e("span", { key: p.id, className: "cc2-tr" },
+          e("span", { className: "cc1-av" }, initials(displayTrainerName(p.name))), displayTrainerName(p.name)))) : null,
+        resultBanner,
+        live.length && !completed ? e("div", { className: "cc2-prog" },
+          e("div", { className: "cc2-prow" }, e("span", null, "Course progress"), e("b", null, pct + "%")),
+          e("span", { className: "cc2-bar" }, e("i", { style: { width: Math.max(pct, heldN ? 3 : 0) + "%" } })),
+          e("small", null, heldN + " of " + live.length + " sessions completed")) : null
+      )
+    ),
+    e("div", { className: "cc2-tiles" },
+      tile("📄", "Materials", matLoad ? "—" : String(mats.length), matLoad ? "" : (mats.length === 1 ? "file & link" : "files & links")),
+      tile("📅", "Sessions", sessLoad ? "—" : (completed ? String(live.length) : heldN + " / " + live.length), completed ? "held" : "completed"),
+      tile("⏰", completed ? "Ended" : "Next class", completed ? (endShown) : (nextS ? niceDay(nextS.x).replace(/, \d{4}$/, "") : "—"), completed ? "" : (nextS ? [clock12(nextS.x.startTime || nextS.x.time), clock12(nextS.x.endTime)].filter(Boolean).join(" – ") : "No upcoming class")),
+      tile("🏁", completed ? "Started" : "Ends", completed ? showDate(course?.startDate) : endShown, (function () {
+        const tt = String(course?.sessionTime || "").split(/\s*[-–]\s*/);
+        const tm = tt[0] ? clock12(tt[0]) + (tt[1] ? " – " + clock12(tt[1]) : "") : "";
+        return [days.length ? days.join(", ") : "", tm || timeLine].filter(Boolean).join(" · ");
+      })())
     ),
     headErr ? e(TabErr, { code: headErr, onRetry: loadHead }) : null,
     e("div", { className: "cc1-tabbar", ref: bar },
       e("div", { className: "cc1-ink", ref: ink }),
-      e("button", { type: "button", className: tab === "materials" ? "on" : "", onClick: () => goTab("materials") }, "📄 Materials"),
-      e("button", { type: "button", className: tab === "sessions" ? "on" : "", onClick: () => goTab("sessions") }, "📅 Sessions"),
-      e("button", { type: "button", className: tab === "overview" ? "on" : "", onClick: () => goTab("overview") }, "ℹ Overview")
+      e("button", { type: "button", className: tab === "materials" ? "on" : "", onClick: () => goTab("materials") }, "Materials", !matLoad ? e("span", { className: "cc2-tc" }, String(mats.length)) : null),
+      e("button", { type: "button", className: tab === "sessions" ? "on" : "", onClick: () => goTab("sessions") }, "Sessions", !sessLoad ? e("span", { className: "cc2-tc" }, String(live.length)) : null),
+      e("button", { type: "button", className: tab === "overview" ? "on" : "", onClick: () => goTab("overview") }, "Overview")
     ),
     tab === "materials" ? (matLoad ? e("div", null, e("div", { className: "cc1-skel" }), e("div", { className: "cc1-skel" })) :
       e(Materials, { courseId, canEdit, items: mats, err: matErr, onRetry: loadMats, onChanged: (item) => {
@@ -759,14 +798,24 @@ function App({ opts }) {
       }, user: { uid }, name: opts.name, course })) : null,
     tab === "sessions" ? e("div", { className: "cc1-pane" },
       sessLoad ? e("div", { className: "cc1-skel" }) : sessErr ? e(TabErr, { code: sessErr, onRetry: loadSess }) :
-      (sess.length ? e("div", { className: "cc1-tl" }, sess.map((s) => {
-        const range = [colonTime(s.startTime), colonTime(s.endTime)].filter(Boolean).join(" – ") || "Time to be announced";
-        return e("div", { key: s.id, className: "cc1-srow" },
-          e("div", null, e("strong", null, s.date || "To be announced")),
-          e("div", { className: "cc1-rd" }),
-          e("div", { className: "cc1-sc" },
-            e("div", { className: "cc1-shead" }, e("strong", null, s.title || "Class session"), e("span", { className: "cc1-spill" }, sessionStatus(s))),
-            e("p", { className: "cc1-time" }, range)
+      (sess.length ? e("ol", { className: "cc2-tl" }, sess.map((s, i) => {
+        const cancelled = String(s.status || "") === "Cancelled";
+        const endT = sessMs(s, true), startT = sessMs(s);
+        const isNext = nextS && nextS.x.id === s.id;
+        const done = !cancelled && Number.isFinite(endT) && endT <= nowMs;
+        const live2 = !cancelled && Number.isFinite(startT) && startT <= nowMs && endT > nowMs;
+        const kind = cancelled ? "cx" : live2 ? "now" : done ? "done" : isNext ? "next" : "up";
+        const lab = cancelled ? "Cancelled" : live2 ? "Live now" : done ? "Completed" : isNext ? "Next class" : "Upcoming";
+        const range = [clock12(s.startTime || s.time), clock12(s.endTime)].filter(Boolean).join(" – ") || "Time to be announced";
+        const ttl = String(s.title || "").trim();
+        return e("li", { key: s.id, className: "cc2-s " + kind },
+          e("span", { className: "cc2-dot" }, done ? "✓" : String(i + 1)),
+          e("div", { className: "cc2-sc" },
+            e("div", { className: "cc2-sh" },
+              e("strong", null, ttl && !/^session$/i.test(ttl) ? ttl : "Session " + (i + 1)),
+              e("span", { className: "cc2-sp " + kind }, lab)),
+            e("p", null, niceDay(s) + " · " + range + (s.location ? " · " + s.location : "")),
+            s.note || s.description ? e("p", { className: "cc2-sn" }, String(s.note || s.description)) : null
           )
         );
       })) : e("div", { className: "cc1-empty" }, e("p", null, "No sessions yet.")))
