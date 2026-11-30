@@ -4,7 +4,7 @@ const CSS_BY_HREF = [
   [/admin-announcements/, ["./AdminAnnouncementsV2.css?v=r2", "./AdminPdfExport.css"]],
   [/admin-certificates/, ["./AdminCertificatesV2.css?v=r2", "./AdminPdfExport.css"]],
   [/admin-messages/, ["./AdminPdfExport.css"]],
-  [/admin\.html/, ["./AdminDashboardV2.css?v=r2", "./AdminCoursesV2.css?v=r5", "./CourseFormV2.css?v=r4", "./AdminRegistrationsV2.css?v=r2", "./AdminStudentsV2.css?v=r2", "./AdminTrainersV2.css?v=r2", "./TrainerFormV2.css?v=r2", "./AdminPdfExport.css"]]
+  [/admin\.html/, ["./AdminDashboardV2.css?v=r2", "./AdminCoursesV2.css?v=r5", "./CourseFormV2.css?v=r5", "./AdminRegistrationsV2.css?v=r2", "./AdminStudentsV2.css?v=r2", "./AdminTrainersV2.css?v=r2", "./TrainerFormV2.css?v=r2", "./AdminPdfExport.css"]]
 ];
 
 export function ensureStyles(hrefs) {

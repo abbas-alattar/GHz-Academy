@@ -1,4 +1,4 @@
-import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
+import { createElement as e, useEffect, useMemo, useRef, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
@@ -58,6 +58,47 @@ function pretty(hhmm) {
 
 function Field({ label, children, help, err, htmlFor }) {
   return e("label", { htmlFor }, label, children, err ? e("span", { className: "cfv2-err" }, err) : help ? e("span", { className: "cfv2-help" }, help) : null);
+}
+
+function TrainerPicker({ trainers, selected, onToggle, ini, hueBg }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const boxRef = useRef(null), inRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (ev) => { if (boxRef.current && !boxRef.current.contains(ev.target)) setOpen(false); };
+    const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); setOpen(false); } };
+    document.addEventListener("mousedown", onDown); document.addEventListener("keydown", onKey, true);
+    setTimeout(() => inRef.current?.focus(), 20);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey, true); };
+  }, [open]);
+  const sel = selected.map((id) => trainers.find((t) => t.id === id)).filter(Boolean);
+  const qq = q.trim().toLowerCase();
+  const list = trainers.filter((t) => !qq || String(t.name || "").toLowerCase().includes(qq) || String(t.email || "").toLowerCase().includes(qq))
+    .sort((a, b) => (selected.includes(b.id) - selected.includes(a.id)) || String(a.name).localeCompare(String(b.name)));
+  return e("div", { className: "cf3-tp", ref: boxRef, id: "ctrain" },
+    e("button", { type: "button", className: "cf3-tp-field" + (open ? " open" : ""), "aria-haspopup": "listbox", "aria-expanded": open, onClick: () => setOpen((o) => !o) },
+      sel.length
+        ? e("span", { className: "cf3-tp-chips" }, sel.map((t) => e("span", { key: t.id, className: "cf3-tp-chip" },
+            e("span", { className: "cf3-av sm", style: { background: hueBg(t.name) } }, ini(t.name)), t.name,
+            e("span", { role: "button", tabIndex: 0, className: "cf3-tp-x", "aria-label": "Remove " + t.name, onClick: (ev) => { ev.stopPropagation(); onToggle(t.id); }, onKeyDown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); onToggle(t.id); } } }, "×"))))
+        : e("span", { className: "cf3-tp-ph" }, "Select trainers…"),
+      e("span", { className: "cf3-tp-caret", "aria-hidden": "true" }, "▾")
+    ),
+    open ? e("div", { className: "cf3-tp-pop", role: "listbox", "aria-multiselectable": "true" },
+      e("div", { className: "cf3-tp-search" }, e("input", { ref: inRef, value: q, placeholder: "Search trainers by name or email", onChange: (ev) => setQ(ev.target.value), "aria-label": "Search trainers" })),
+      e("div", { className: "cf3-tp-list" },
+        list.length ? list.map((t) => {
+          const on = selected.includes(t.id);
+          return e("button", { type: "button", key: t.id, role: "option", "aria-selected": on, className: "cf3-tp-opt" + (on ? " on" : ""), onClick: () => onToggle(t.id) },
+            e("span", { className: "cf3-chk" }, on ? "✓" : ""),
+            e("span", { className: "cf3-av", style: { background: hueBg(t.name) } }, ini(t.name)),
+            e("span", { className: "cf3-tr-t" }, e("b", null, t.name), t.email ? e("small", null, t.email) : null));
+        }) : e("p", { className: "cf3-tp-none" }, "No trainers match “" + q + "”")
+      ),
+      e("div", { className: "cf3-tp-foot" }, e("span", null, selected.length + " selected"), e("button", { type: "button", className: "cf3-btn pri sm", onClick: () => setOpen(false) }, "Done"))
+    ) : null
+  );
 }
 
 function Form({ course, trainers: trainersProp, onClose, onSave }) {
@@ -256,13 +297,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
           sec("team", "Trainers", "Pick one or more trainers. They will see this course in their portal.",
             trLoad ? e("p", { className: "cfv2-help" }, "Loading trainers…") : null,
             trErr ? e("p", { className: "cfv2-err" }, "Trainers could not load. ", e("button", { type: "button", className: "cfv2-can", onClick: loadTrainers }, "Retry")) : null,
-            e("div", { className: "cf3-trs", id: "ctrain" }, (Array.isArray(trainers) ? trainers : []).map((t) => {
-              const on = trainerIds.includes(t.id);
-              return e("button", { type: "button", key: t.id, className: "cf3-tr" + (on ? " on" : ""), "aria-pressed": on, onClick: () => toggleTr(t.id) },
-                e("span", { className: "cf3-av", style: { background: hueBg(t.name) } }, ini(t.name)),
-                e("span", { className: "cf3-tr-t" }, e("b", null, t.name), t.email ? e("small", null, t.email) : null),
-                e("span", { className: "cf3-chk" }, on ? "✓" : ""));
-            })),
+            e(TrainerPicker, { trainers: Array.isArray(trainers) ? trainers : [], selected: trainerIds, onToggle: toggleTr, ini, hueBg }),
             !trLoad && !trErr && !trainers.length ? e("p", { className: "cfv2-help" }, "No trainers yet. Add one from the Trainers page.") : null
           ),
           sec("pricing", "Price & status", "",

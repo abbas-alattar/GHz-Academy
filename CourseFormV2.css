@@ -203,3 +203,30 @@
 .cf3-trs .cf3-tr-t b { min-width:160px; }
 .cf3-trs .cf3-chk { border-radius:6px; }
 @media (max-width: 760px) { .cf3-trs .cf3-tr-t { flex-direction:column; gap:0; } .cf3-trs .cf3-tr-t b { min-width:0; } }
+
+/* Trainer dropdown (multi-select with search) */
+.cf3-tp { position:relative; }
+.cf3-tp-field { width:100%; min-height:48px; display:flex; align-items:center; gap:8px; padding:6px 12px; border:1px solid #D5DDE8; border-radius:12px; background:#fff; cursor:pointer; text-align:left; font:inherit; }
+.cf3-tp-field:hover { border-color:#94A3B8; }
+.cf3-tp-field.open, .cf3-tp-field:focus-visible { border-color:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.15); outline:0; }
+.cf3-tp-chips { flex:1; display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.cf3-tp-chip { display:inline-flex; align-items:center; gap:6px; padding:3px 4px 3px 3px; border-radius:999px; background:#EFF6FF; border:1px solid #BFDBFE; color:#1E3A8A; font-size:13px; font-weight:600; }
+.cf3-av.sm { width:22px; height:22px; flex:0 0 22px; font-size:9.5px; }
+.cf3-tp-x { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; color:#1D4ED8; font-size:15px; line-height:1; cursor:pointer; }
+.cf3-tp-x:hover { background:#DBEAFE; }
+.cf3-tp-ph { flex:1; color:#94A3B8; font-size:14.5px; }
+.cf3-tp-caret { color:#64748B; font-size:12px; margin-left:auto; }
+.cf3-tp-pop { position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:30; background:#fff; border:1px solid #E2E8F0; border-radius:14px; box-shadow:0 18px 40px rgba(15,39,71,.18); overflow:hidden; }
+.cf3-tp-search { padding:10px; border-bottom:1px solid #EEF2F7; }
+.cf3-tp-search input { height:40px !important; }
+.cf3-tp-list { max-height:280px; overflow:auto; padding:6px; }
+.cf3-tp-opt { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; border:0; border-radius:10px; background:transparent; cursor:pointer; font:inherit; }
+.cf3-tp-opt:hover { background:#F8FAFC; }
+.cf3-tp-opt.on { background:#EFF6FF; }
+.cf3-tp-opt .cf3-chk { border-radius:6px; }
+.cf3-tp-opt.on .cf3-chk { background:#2563EB; border-color:#2563EB; }
+.cf3-tp-opt .cf3-tr-t { flex-direction:column; }
+.cf3-tp-none { margin:10px; color:#64748B; font-size:13.5px; }
+.cf3-tp-foot { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-top:1px solid #EEF2F7; background:#FBFCFE; font-size:13px; color:#64748B; }
+.cf3-btn.sm { height:32px; padding:0 14px; font-size:13px; }
+.cf3-sec#cf3-team { overflow:visible; }
