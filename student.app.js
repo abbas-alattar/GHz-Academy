@@ -39,7 +39,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       });
       try { console.log("[ghz-perf] painted from cache in " + Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - (window.__ghzT0 || tPaint)) + " ms"); } catch (_) {}
     })();
-    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r9")).renderMyRegistrationsV2(a);
+    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r10")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
     const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r8")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);

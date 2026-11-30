@@ -200,8 +200,12 @@ function inTab(r, tab) {
   return true;
 }
 
+// In review first, then action needed, enrolled, and cancelled/rejected; newest first within each group.
+const KIND_RANK = { review: 0, pending: 1, enrolled: 2, rejected: 3, cancelled: 4 };
 function sortRegs(list) {
   return [...list].sort((a, b) => {
+    const ra = KIND_RANK[kindOf(a.status)] ?? 5, rb = KIND_RANK[kindOf(b.status)] ?? 5;
+    if (ra !== rb) return ra - rb;
     const cmp = activityMs(b) - activityMs(a);
     if (cmp !== 0) return cmp;
     return String(a.id || "").localeCompare(String(b.id || ""));
@@ -248,12 +252,12 @@ export function renderMyRegistrationsV2(opts) {
       <div class="srg-head"><div><h2>My registrations</h2><p>Track your course registrations and payments.</p></div>
         <label class="srg-in"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search course or reference…" aria-label="Search registrations" value="${esc(state.q)}" data-mr2-q /></label></div>
       <div class="srg-sum">
-        <span class="srg-sm">✅ <b>${nEn}</b> enrolled</span>
         <span class="srg-sm">⏳ <b>${nRev}</b> in review</span>
+        <span class="srg-sm">✅ <b>${nEn}</b> enrolled</span>
         <span class="srg-sm${nPend ? " hot" : ""}">💳 <b>${nPend}</b> action needed</span>
       </div>
       <div class="srg-tabs" role="tablist">
-        ${tabBtn("all", "All", regs.length)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("review", "In review", nRev)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Cancelled / Rejected", nClosed)}
+        ${tabBtn("all", "All", regs.length)}${tabBtn("review", "In review", nRev)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Cancelled / Rejected", nClosed)}
       </div>
       ${list.length ? `<div class="srg-list">${list.map((r) => rowHtml(r, { catalog, emailVerified: !!opts.emailVerified })).join("")}</div>` : empty}
     </div>`;
