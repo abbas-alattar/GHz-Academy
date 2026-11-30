@@ -499,6 +499,47 @@
     .faq-wa:hover { background: #16A34A; }
     .btn-ghost-dark { background: #fff; color: var(--ink); border: 1px solid var(--line); }
     @media (max-width: 640px) { .faq-search { min-width: 0; width: 100%; } .faq-tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; } .faq-tabs button { white-space: nowrap; flex: 0 0 auto; width: auto; } .faq-more-acts { width: 100%; } .faq-more-acts .btn { flex: 1; justify-content: center; text-align: center; } }
+
+    /* FAQ design A: split layout */
+    #faq .faq-split { display: grid; grid-template-columns: 340px minmax(0,1fr); gap: 40px; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 36px; margin-top: 8px; }
+    #faq .faq-side h2 { margin: 6px 0 8px; }
+    .faq-intro { color: var(--muted); margin: 0 0 18px; }
+    #faq .faq-tabs { flex-direction: column; flex-wrap: nowrap; background: transparent; padding: 0; gap: 4px; border-radius: 0; }
+    #faq .faq-tabs button { display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 11px 14px; border-radius: 12px; font-size: 14.5px; box-shadow: none; }
+    #faq .faq-tabs button:hover { background: #F8FAFC; }
+    #faq .faq-tabs button.on { background: #EFF6FF; color: #1D4ED8; box-shadow: none; }
+    #faq .faq-tabs em { font-style: normal; background: #E2E8F0; color: #475569; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; }
+    #faq .faq-tabs button.on em { background: #DBEAFE; color: #1D4ED8; }
+    .faq-help { margin-top: 22px; border-radius: 18px; padding: 20px; color: #fff; background: radial-gradient(300px 160px at 0% 0%, rgba(46,200,255,.3), transparent 60%), linear-gradient(135deg,#0F2747,#1D4ED8); }
+    .faq-help b { font: 700 18px "Space Grotesk", sans-serif; }
+    .faq-help p { color: #BFDBFE; margin: 6px 0 14px; font-size: 14px; }
+    .faq-help-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .faq-help .faq-wa { display: inline-flex; align-items: center; gap: 6px; background: #22C55E; color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 14px; text-decoration: none; }
+    .faq-help .faq-wa:hover { background: #16A34A; }
+    .faq-help .faq-msg { display: inline-flex; align-items: center; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; text-decoration: none; }
+    #faq .faq-main { min-width: 0; }
+    #faq .faq-search { width: 100%; max-width: 420px; margin-bottom: 8px; }
+    #faq .faq-list { width: 100%; margin: 0; }
+    #faq .faq-item { border: 0; border-bottom: 1px solid #EEF2F7; border-radius: 0; margin: 0; background: transparent; }
+    #faq .faq-item button { padding: 18px 4px; font-weight: 600; color: #0F2747; }
+    #faq .faq-ico { width: 30px; height: 30px; border-radius: 50%; background: #F1F5F9; color: #475569; align-items: center; font-size: 16px; }
+    #faq .faq-item.open .faq-ico { background: #2563EB; color: #fff; transform: none; }
+    #faq .faq-item .ans { padding: 0 4px; }
+    #faq .faq-item.open .ans { padding: 0 4px 18px; line-height: 1.6; max-width: 680px; }
+    @media (max-width: 900px) {
+      #faq .faq-split { display: flex; flex-direction: column; gap: 0; padding: 22px; }
+      #faq .faq-side > .faq-tabs { margin-bottom: 14px; }
+      .faq-help { margin-top: 18px; }
+      #faq .faq-tabs { flex-direction: row; overflow-x: auto; }
+      #faq .faq-tabs button { flex: 0 0 auto; white-space: nowrap; }
+      .faq-help { order: 3; }
+      #faq .faq-side { display: contents; }
+      #faq .faq-side > .kicker, #faq .faq-side > h2, #faq .faq-side > .faq-intro { order: 0; }
+      #faq .faq-side > .faq-tabs { order: 1; }
+      #faq .faq-main { order: 2; }
+      #faq .faq-search { max-width: none; }
+    }
+    @media (max-width: 480px) { #faq .faq-split { padding: 18px 14px; border-radius: 18px; } .faq-help-acts a { flex: 1; justify-content: center; } }
 </style>
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
   <style id="land-phone-contact">
@@ -809,17 +850,25 @@
 
   <section id="faq">
     <div class="wrap">
-      <div class="kicker">FAQ</div>
-      <h2>Questions, answered.</h2>
-      <div class="faq-tools">
+      <div class="faq-split">
+      <aside class="faq-side">
+        <div class="kicker">FAQ</div>
+        <h2>Questions, answered.</h2>
+        <p class="faq-intro">Everything about registering, classes and certificates.</p>
         <div class="faq-tabs" role="tablist" aria-label="FAQ topics">
-          <button type="button" class="on" data-faq-cat="all">All</button>
-          <button type="button" data-faq-cat="reg">Registration &amp; payment</button>
-          <button type="button" data-faq-cat="courses">Courses &amp; classes</button>
-          <button type="button" data-faq-cat="cert">Certificates</button>
+          <button type="button" class="on" data-faq-cat="all">All questions <em data-faq-n="all"></em></button>
+          <button type="button" data-faq-cat="reg">Registration &amp; payment <em data-faq-n="reg"></em></button>
+          <button type="button" data-faq-cat="courses">Courses &amp; classes <em data-faq-n="courses"></em></button>
+          <button type="button" data-faq-cat="cert">Certificates <em data-faq-n="cert"></em></button>
         </div>
+        <div class="faq-help">
+          <b>Still have questions?</b>
+          <p>Talk to the academy directly.</p>
+          <div class="faq-help-acts"><a class="faq-wa" href="https://wa.me/96176908224?text=Hello%20GHz%20Academy%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">💬 Chat on WhatsApp</a><a class="faq-msg" href="#contact">Send a message</a></div>
+        </div>
+      </aside>
+      <div class="faq-main">
         <label class="faq-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="faqQ" placeholder="Search questions…" aria-label="Search questions" autocomplete="off"></label>
-      </div>
       <div class="faq-list" id="faqList">
         <div class="faq-item open" data-cat="reg">
           <button type="button" aria-expanded="true" aria-controls="faq-a8" id="faq-q8">How can I register a course? <span class="faq-ico" aria-hidden="true">−</span></button>
@@ -918,31 +967,7 @@
         </div>
         <p class="faq-none" id="faqNone" hidden>No questions match your search. <a href="https://wa.me/96176908224" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></p>
       </div>
-      <div class="faq-more">
-        <div><h3>Still have questions?</h3><p class="faq-more-sub">Chat with the academy on WhatsApp or send us a message.</p></div>
-        <div class="faq-more-acts"><a class="btn faq-wa" href="https://wa.me/96176908224?text=Hello%20GHz%20Academy%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">💬 Chat on WhatsApp</a><a class="btn btn-ghost-dark" href="#contact">Send a message</a></div>
       </div>
-    </div>
-  </section>
-  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-    {"@type":"Question","name":"How can I register a course?","acceptedAnswer":{"@type":"Answer","text":"Registering takes just three simple steps. Create an account, register for your course, then pay."}},
-    {"@type":"Question","name":"What courses are available?","acceptedAnswer":{"@type":"Answer","text":"Please check the Explore Courses section above to see all available courses."}},
-    {"@type":"Question","name":"Who are the courses designed for?","acceptedAnswer":{"@type":"Answer","text":"Our courses are designed for telecom students and for anyone with a basic wireless background who is ready to grow. Whether you are just starting your journey or building on what you already know, you will find a course here that takes your skills to the next level."}},
-    {"@type":"Question","name":"Are the courses online or in person?","acceptedAnswer":{"@type":"Answer","text":"All our courses are delivered online."}},
-    {"@type":"Question","name":"What prerequisites are required?","acceptedAnswer":{"@type":"Answer","text":"The prerequisites for each course are listed on its registration page."}},
-    {"@type":"Question","name":"Who are the trainers?","acceptedAnswer":{"@type":"Answer","text":"Our trainers have years of experience at leading telecom companies worldwide."}},
-    {"@type":"Question","name":"Will I receive a certificate?","acceptedAnswer":{"@type":"Answer","text":"Yes. You receive a certificate after completing the course."}},
-    {"@type":"Question","name":"How long is each course?","acceptedAnswer":{"@type":"Answer","text":"Each course outline and its duration are available on the course registration page."}}
-  ]}
-  </script>
-
-  <section class="cta-band" id="contact">
-    <div class="wrap cta-inner">
-      <div>
-        <div class="kicker">NEXT STEP</div>
-        <h2>Take the Next Step in Your Telecom Career</h2>
-        <p class="sub" style="color:#c9d7e8">Tell us which training interests you, and we’ll help you explore the relevant details.</p>
       </div>
       <form id="interestForm">
         <label for="name">Full name</label>
@@ -1150,6 +1175,8 @@
         apply();
       }));
       q?.addEventListener("input", apply);
+      const all = [...document.querySelectorAll("#faqList .faq-item")];
+      document.querySelectorAll("[data-faq-n]").forEach((n) => { const c = n.dataset.faqN; n.textContent = c === "all" ? all.length : all.filter((it) => it.dataset.cat === c).length; });
     })();
     if (faqList) {
       const showFaq = () => faqList.classList.add("in");
