@@ -9,6 +9,13 @@ const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 
 const state = { tab: "active", q: "" };
+// Last non-empty data, so a later partial update never wipes progress that was already shown.
+const lastData = {};
+function keep(key, val) {
+  const empty = val == null || (Array.isArray(val) ? !val.length : (typeof val === "object" ? !Object.keys(val).length : false));
+  if (!empty) { lastData[key] = val; return val; }
+  return lastData[key] !== undefined ? lastData[key] : val;
+}
 
 function initials(title) {
   const t = String(title ?? "").trim();
@@ -298,12 +305,11 @@ function cardHtml(c, opts) {
       ${prog}
       <div class="smc-facts">
         ${fact(icoCal(), nx && held ? "Next class" : (upcoming || !held ? "First class" : "Next class"), nextTxt)}
-        ${fact(icoClock(), "Schedule (Beirut)", sched || "To be announced")}
         ${fact(icoCheck(), "Attendance", attTxt, attCls)}
       </div>
       ${tags.length ? `<div class="smc-tags">${tags.join("")}</div>` : ""}
       <div class="smc-foot">
-        <div class="smc-links"><button type="button" class="smc-lk" data-mc2-mat="${esc(c.id)}">${icoMat()}Materials</button><button type="button" class="smc-lk" data-mc2-sched="${esc(c.id)}">${icoSched()}Schedule</button></div>
+        <div class="smc-links"><button type="button" class="smc-lk" data-mc2-mat="${esc(c.id)}">${icoMat()}Materials</button></div>
         <button type="button" class="smc-btn" data-mc2-open="${esc(c.id)}">Open course <span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -329,7 +335,7 @@ function upNextHtml(active, opts) {
 }
 function ensureCss() {
   if (document.getElementById("smc-css")) return;
-  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r3"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "smc-css"; l.rel = "stylesheet"; l.href = "./StudentMyCourses.css?v=r4"; document.head.appendChild(l);
 }
 
 export function renderMyCoursesV2(opts) {
@@ -340,6 +346,8 @@ export function renderMyCoursesV2(opts) {
   try {
     ensureCss();
     if (opts.loading) {
+      if (host.querySelector(".smc-c, .smc-empty")) return true; // keep what is already on screen
+      host.__smcHtml = "";
       host.innerHTML = `<div class="smc"><div class="smc-head"><div><h2>My courses</h2><p>Your learning journey at GHz Academy.</p></div></div><div class="smc-grid"><div class="smc-skc"></div><div class="smc-skc"></div></div></div>`;
       return true;
     }
@@ -351,24 +359,25 @@ export function renderMyCoursesV2(opts) {
     const tab = state.tab === "completed" ? "completed" : "active";
     const list = (tab === "completed" ? done : active).filter(match);
     const extra = {
-      progressReady: opts.progressReady === true || (asArray(opts.sessions).length + asArray(opts.assigns).length + asArray(opts.attendance).length) > 0,
-      sessions: asArray(opts.sessions),
-      assigns: asArray(opts.assigns),
-      subs: opts.subs ?? {},
-      attendance: asArray(opts.attendance),
-      results: opts.results ?? {},
-      quizzes: asArray(opts.quizzes),
-      attempts: asArray(opts.attempts),
-      certs: asArray(opts.certs),
-      uid: opts.uid || ""
+      sessions: asArray(keep("sessions", asArray(opts.sessions))),
+      assigns: asArray(keep("assigns", asArray(opts.assigns))),
+      subs: keep("subs", opts.subs ?? {}),
+      attendance: asArray(keep("attendance", asArray(opts.attendance))),
+      results: keep("results", opts.results ?? {}),
+      quizzes: asArray(keep("quizzes", asArray(opts.quizzes))),
+      attempts: asArray(keep("attempts", asArray(opts.attempts))),
+      certs: asArray(keep("certs", asArray(opts.certs))),
+      uid: keep("uid", opts.uid || "")
     };
+    extra.progressReady = opts.progressReady === true || lastData.progressReady === true || (extra.sessions.length + extra.assigns.length + extra.attendance.length) > 0;
+    if (extra.progressReady) lastData.progressReady = true;
     const empty = q
       ? `<div class="smc-empty"><p>No courses match “${esc(state.q)}”.</p></div>`
       : (tab === "completed"
         ? `<div class="smc-empty"><p>No completed courses yet</p><span>Finished courses, results and certificates will show here.</span></div>`
         : `<div class="smc-empty"><p>You're not enrolled in an active course yet</p><button class="smc-btn" type="button" data-mc2-browse>Browse courses</button></div>`);
     const hadFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-smc-q]");
-    host.innerHTML = `<div class="smc${opts.stale ? " is-stale" : ""}">
+    const html = `<div class="smc${opts.stale ? " is-stale" : ""}">
       <div class="smc-head">
         <div><h2>My courses</h2><p>${opts.stale ? "Updating courses…" : "Your learning journey at GHz Academy."}</p></div>
         <label class="smc-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search my courses…" aria-label="Search my courses" data-smc-q value="${esc(state.q || "")}" /></label>
@@ -380,6 +389,16 @@ export function renderMyCoursesV2(opts) {
       ${tab === "active" && !q ? upNextHtml(active, extra) : ""}
       ${list.length ? `<div class="${tab === "active" ? "smc-list" : "smc-grid"}">${list.map((c) => cardHtml(c, extra)).join("")}</div>` : empty}
     </div>`;
+    if (host.__smcHtml === html && host.querySelector(".smc")) { opts.onReady?.(); return true; }
+    // keep already-loaded course photos so they don't flash on every update
+    const oldCovers = new Map();
+    host.querySelectorAll("[data-cover-id][data-cover-hydrated='1']").forEach((n) => { if (!oldCovers.has(n.getAttribute("data-cover-id"))) oldCovers.set(n.getAttribute("data-cover-id"), n); });
+    host.__smcHtml = html;
+    host.innerHTML = html;
+    host.querySelectorAll("[data-cover-id]").forEach((n) => {
+      const old = oldCovers.get(n.getAttribute("data-cover-id"));
+      if (old) { oldCovers.delete(n.getAttribute("data-cover-id")); n.replaceWith(old); }
+    });
     const qi = host.querySelector("[data-smc-q]");
     if (qi) {
       qi.addEventListener("input", () => { state.q = qi.value; renderMyCoursesV2(opts); });

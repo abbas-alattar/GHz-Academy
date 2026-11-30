@@ -751,7 +751,19 @@ function App({ opts }) {
       e("div", { className: "cc2-cover", ref: coverRef, dangerouslySetInnerHTML: { __html: course ? coverMarkup(course, "cc2-coverart") : "" } }),
       e("div", { className: "cc2-info" },
         e("div", { className: "cc2-chips" },
-          course ? e("span", { className: "cc1-st " + String(course.status || "").replace(/\s/g, "") }, courseStatusLabel(course)) : null,
+          course ? (role === "student"
+            ? (function () {
+              // Students are already enrolled: show progress, not registration labels.
+              const firstT = live.map((x) => sessMs(x)).filter(Number.isFinite).sort((p, q) => p - q)[0];
+              const startT = Number.isFinite(firstT) ? firstT : (course.startDate ? sessMs({ date: String(course.startDate).slice(0, 10) }) : NaN);
+              if (completed) return e("span", { className: "cc1-st Completed" }, "Completed");
+              if (Number.isFinite(startT) && startT > nowMs && heldN === 0) {
+                const d = Math.ceil((startT - nowMs) / 86400000);
+                return e("span", { className: "cc1-st soon cc2-starts" }, d <= 1 ? "Starts tomorrow" : "Starts in " + d + " days");
+              }
+              return e("span", { className: "cc1-st Open" }, "Ongoing");
+            })()
+            : e("span", { className: "cc1-st " + String(course.status || "").replace(/\s/g, "") }, courseStatusLabel(course))) : null,
           course?.level ? e("span", { className: "cc2-lvl" }, course.level) : null
         ),
         e("h1", { className: "cc2-title" }, course?.title || "Course content"),
@@ -769,7 +781,7 @@ function App({ opts }) {
       tile("📄", "Materials", matLoad ? "—" : String(mats.length), matLoad ? "" : (mats.length === 1 ? "file & link" : "files & links")),
       tile("📅", "Sessions", sessLoad ? "—" : (completed ? String(live.length) : heldN + " / " + live.length), completed ? "held" : "completed"),
       tile("⏰", completed ? "Ended" : "Next class", completed ? (endShown) : (nextS ? niceDay(nextS.x).replace(/, \d{4}$/, "") : "—"), completed ? "" : (nextS ? [clock12(nextS.x.startTime || nextS.x.time), clock12(nextS.x.endTime)].filter(Boolean).join(" – ") : "No upcoming class")),
-      tile("🏁", completed ? "Started" : "Ends", completed ? showDate(course?.startDate) : endShown, (function () {
+      tile("🏁", completed ? "Started" : "Ends", completed ? showDate(course?.startDate) : endShown, role === "student" ? "" : (function () {
         const tt = String(course?.sessionTime || "").split(/\s*[-–]\s*/);
         const tm = tt[0] ? clock12(tt[0]) + (tt[1] ? " – " + clock12(tt[1]) : "") : "";
         return [days.length ? days.join(", ") : "", tm || timeLine].filter(Boolean).join(" · ");

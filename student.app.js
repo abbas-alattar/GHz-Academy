@@ -25,7 +25,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
     const renderBrowseCoursesV2 = async (a) => (await L("./BrowseCoursesV2.js?v=stu11-r11")).renderBrowseCoursesV2(a);
-    const renderMyCoursesV2 = async (a) => (await L("./MyCoursesV2.js?v=stu11-r9")).renderMyCoursesV2(a);
+    const renderMyCoursesV2 = async (a) => (await L("./MyCoursesV2.js?v=stu11-r10")).renderMyCoursesV2(a);
     (async () => {
       const h = ((location.hash || "").replace("#","").split("/")[0] || "").replace(/v2$/, "");
       if (h !== "courses") return;
@@ -994,7 +994,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         const cidRaw = window.__ccCourseId || ((location.hash||"").match(/^#course\/([^/?#]+)/)||[])[1];
         const cid = cidRaw ? decodeURIComponent(cidRaw) : "";
         try {
-          const m = await import("./CourseContentV1.js?v=docx2-r4");
+          const m = await import("./CourseContentV1.js?v=docx2-r5");
           try { m.renderCourseContentV1({ host, loading: true }); } catch (_) {}
           if (!cid) return;
           m.renderCourseContentV1({ host, courseId: cid, role: "student", uid: user.uid, name: window.__ghzLiveName || "" });

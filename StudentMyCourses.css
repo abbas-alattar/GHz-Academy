@@ -145,3 +145,4 @@
   .smc-wide .smc-foot .smc-lk { flex:1; justify-content:center; }
   .smc-wide .smc-foot > .smc-btn { width:100% !important; justify-content:center; }
 }
+.smc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
