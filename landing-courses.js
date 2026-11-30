@@ -51,7 +51,7 @@ function lpSched(c) {
 }
 function lpWhen(c) {
   const st = lpMs(c.startDate); const today = new Date(); today.setHours(0, 0, 0, 0);
-  if (!Number.isFinite(st)) return { badge: c.status === "Open" ? "Ongoing" : "Open for registration", line: "Dates to be announced", soon: c.status !== "Open" };
+  if (!Number.isFinite(st)) return { badge: c.status === "Coming soon" ? "Coming soon" : "Open for registration", line: "Dates to be announced", soon: true };
   const d = Math.round((st - today.getTime()) / 86400000);
   const nice = new Date(st).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   if (d > 0) return { badge: d === 1 ? "Starts tomorrow" : d <= 60 ? "Starts in " + d + " days" : "Open for registration", line: "Starts " + nice, soon: true };
