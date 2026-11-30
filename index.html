@@ -540,6 +540,30 @@
       #faq .faq-search { max-width: none; }
     }
     @media (max-width: 480px) { #faq .faq-split { padding: 18px 14px; border-radius: 18px; } .faq-help-acts a { flex: 1; justify-content: center; } }
+
+    /* Register interest section */
+    .cta-band { background: radial-gradient(700px 360px at 0% 0%, rgba(46,200,255,.18), transparent 60%), radial-gradient(600px 300px at 100% 100%, rgba(37,99,235,.25), transparent 60%), var(--navy2); }
+    .ri { align-items: center; gap: 48px; }
+    .ri-copy .sub { color: #C9D7E8; max-width: 520px; }
+    .ri-points { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+    .ri-points li { display: flex; gap: 14px; align-items: flex-start; }
+    .ri-points i { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center; font-style: normal; font-size: 18px; }
+    .ri-points span { display: flex; flex-direction: column; color: #BFD0E6; font-size: 14px; }
+    .ri-points b { color: #fff; font-size: 15px; }
+    .ri-wa { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; color: #4ADE80; font-weight: 700; text-decoration: none; border-bottom: 1px dashed rgba(74,222,128,.5); padding-bottom: 2px; }
+    .ri-wa:hover { color: #86EFAC; }
+    form.ri-form { border-radius: 22px; padding: 28px; gap: 8px; box-shadow: 0 30px 60px rgba(0,0,0,.25); }
+    .ri-fh { display: flex; flex-direction: column; margin-bottom: 8px; }
+    .ri-fh b { font: 700 20px "Space Grotesk", sans-serif; color: #0F2747; }
+    .ri-fh span { color: #64748B; font-size: 14px; }
+    .ri-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ri-2 > div { display: grid; gap: 8px; }
+    form.ri-form label { font-size: 13px; font-weight: 600; color: #334155; margin-top: 6px; }
+    form.ri-form input, form.ri-form select, form.ri-form textarea { border-radius: 12px; border-color: #D5DDE8; background: #F8FAFC; transition: border-color .15s, box-shadow .15s, background .15s; }
+    form.ri-form input:focus, form.ri-form select:focus, form.ri-form textarea:focus { outline: 0; background: #fff; border-color: #2563EB; box-shadow: 0 0 0 4px rgba(37,99,235,.12); }
+    form.ri-form button[type="submit"] { margin-top: 10px; height: 50px; border-radius: 12px; font-weight: 700; font-size: 15px; box-shadow: 0 10px 22px rgba(37,99,235,.3); }
+    .ri-privacy { margin: 4px 0 0; text-align: center; font-size: 12.5px; color: #64748B; }
+    @media (max-width: 760px) { .ri-2 { grid-template-columns: 1fr; gap: 0; } form.ri-form { padding: 20px; } }
 </style>
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
   <style id="land-phone-contact">
@@ -969,19 +993,40 @@
       </div>
       </div>
       </div>
-      <form id="interestForm">
-        <label for="name">Full name</label>
-        <input id="name" name="name" required autocomplete="name" />
-        <label for="email">Email address</label>
-        <input id="email" name="email" type="email" required autocomplete="email" />
+    </div>
+  </section>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How can I register a course?", "acceptedAnswer": {"@type": "Answer", "text": "Create an account, register for your course, then complete your payment to confirm your seat."}}, {"@type": "Question", "name": "What courses are available?", "acceptedAnswer": {"@type": "Answer", "text": "We offer practical telecom engineering courses, from RF and LTE fundamentals to 5G, antennas, fiber optics and microwave transmission. New courses are added regularly. See all current courses"}}, {"@type": "Question", "name": "Who are the courses designed for?", "acceptedAnswer": {"@type": "Answer", "text": "Telecom students, fresh graduates and engineers with a basic wireless background who want to grow. Whether you are starting out or building on what you already know, each course page lists its level (Foundation, Intermediate or Advanced) so you can pick the right one."}}, {"@type": "Question", "name": "Are the courses online or in person?", "acceptedAnswer": {"@type": "Answer", "text": "All courses are delivered online, live with your trainer, on Google Meet or Zoom . You join from anywhere and can ask questions in real time."}}, {"@type": "Question", "name": "What language are the classes taught in?", "acceptedAnswer": {"@type": "Answer", "text": "Classes are taught mainly in English ."}}, {"@type": "Question", "name": "What times are the classes?", "acceptedAnswer": {"@type": "Answer", "text": "Each course has its own days and times, shown on the course page in Beirut time . Your schedule and upcoming sessions also appear in your student portal once you are enrolled."}}, {"@type": "Question", "name": "What prerequisites are required?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the course level. Foundation courses only need a basic engineering or technical background; Intermediate and Advanced courses list their prerequisites on the course page. Check a course’s requirements"}}, {"@type": "Question", "name": "How long is each course?", "acceptedAnswer": {"@type": "Answer", "text": "Course length varies by topic. The number of sessions, start and end dates, and the full outline are shown on each course page. Browse courses"}}, {"@type": "Question", "name": "What happens if I miss a class? Are sessions recorded?", "acceptedAnswer": {"@type": "Answer", "text": "This depends on the course: recordings and make-up options are decided by the trainer and the academy. If you know you will miss a session, let your trainer or the academy know in advance."}}, {"@type": "Question", "name": "Who are the trainers?", "acceptedAnswer": {"@type": "Answer", "text": "Our trainers are telecom engineers with years of hands-on experience building and running live networks at leading telecom companies. Each course page shows its trainers, and you can meet the academy’s leadership below ."}}, {"@type": "Question", "name": "What payment methods do you accept?", "acceptedAnswer": {"@type": "Answer", "text": "You can pay with Whish Money , OMT , Western Union or Payoneer . Card payment is coming soon. The exact amount and transfer details are shown when you register."}}, {"@type": "Question", "name": "When is my seat confirmed?", "acceptedAnswer": {"@type": "Answer", "text": "After you send the payment and press “I have paid”, the academy checks it — usually within 24 hours. You then get a notification and the course opens in your student portal. You can follow the status any time in My registrations ."}}, {"@type": "Question", "name": "Can I cancel my registration? What about refunds?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, you can cancel a registration yourself from My registrations in your student portal. Refunds depend on the case — please contact the academy and we will look at your situation."}}, {"@type": "Question", "name": "Will I receive a certificate?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. When you complete a course successfully you receive a certificate in your student portal that you can download and share."}}, {"@type": "Question", "name": "How is the certificate earned?", "acceptedAnswer": {"@type": "Answer", "text": "Your trainer assesses your overall performance during the course — for example your participation, homework, quizzes and final work. Students who meet the course requirements receive the certificate."}}, {"@type": "Question", "name": "Can employers verify my certificate?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every certificate has a unique QR code and reference, so anyone can scan it and confirm it was issued by GHz Academy."}}]}</script>
+
+  <section class="cta-band" id="contact">
+    <div class="wrap cta-inner ri">
+      <div class="ri-copy">
+        <div class="kicker">NEXT STEP</div>
+        <h2>Take the Next Step in Your Telecom Career</h2>
+        <p class="sub">Not sure which course fits you? Tell us what you are interested in and the academy will get back to you with the right options.</p>
+        <ul class="ri-points">
+          <li><i>🎯</i><span><b>Personal course advice</b>Based on your background and goals.</span></li>
+          <li><i>📅</i><span><b>First to know</b>About new courses and start dates.</span></li>
+          <li><i>🤝</i><span><b>No commitment</b>Registering interest is free.</span></li>
+        </ul>
+        <a class="ri-wa" href="https://wa.me/96176908224?text=Hello%20GHz%20Academy%2C%20I%27d%20like%20to%20know%20more%20about%20your%20courses." target="_blank" rel="noopener noreferrer">💬 Prefer WhatsApp? Chat with us</a>
+      </div>
+      <form id="interestForm" class="ri-form">
+        <div class="ri-fh"><b>Register your interest</b><span>Takes less than a minute.</span></div>
+        <div class="ri-2">
+          <div><label for="name">Full name</label>
+          <input id="name" name="name" required autocomplete="name" placeholder="e.g. Sara Haddad" /></div>
+          <div><label for="email">Email address</label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" /></div>
+        </div>
         <label for="course">Course of interest</label>
         <select id="course" name="course">
           <option value="">Not sure yet</option>
         </select>
         <label for="msg">Message (optional)</label>
-        <textarea id="msg" name="message" rows="3" maxlength="2000"></textarea>
+        <textarea id="msg" name="message" rows="3" maxlength="2000" placeholder="Your background, goals or any question…"></textarea>
         <p class="hp" style="position:absolute;left:-9999px" aria-hidden="true"><label>Company website<input id="companyWebsite" name="company" tabindex="-1" autocomplete="off" /></label></p>
-        <button class="btn btn-blue" type="submit">Register interest</button>
+        <button class="btn btn-blue" type="submit">Register interest <span aria-hidden="true">→</span></button>
+        <p class="ri-privacy">🔒 We only use your details to reply to you.</p>
         <div class="err" id="err"></div>
         <div class="ok" id="ok"></div>
       </form>
@@ -1020,7 +1065,6 @@
       </div>
       <div class="foot-bottom">
         <span>© 2026 GHz Academy</span>
-        <span class="foot-credit">Developed by Abbas Alattar</span>
         <span>All rights reserved</span>
       </div>
     </div>
