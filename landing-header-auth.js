@@ -93,6 +93,7 @@ function setMobileGuest(show) {
 function setFaqRegCta(loggedIn) {
   const cta = document.querySelector(".reg-actions a.reg-cta");
   if (!cta) return;
+  loggedIn = true; // the FAQ always shows a single "Browse courses" button
   if (loggedIn) {
     cta.textContent = "Browse courses";
     cta.setAttribute("href", "./courses.html");
