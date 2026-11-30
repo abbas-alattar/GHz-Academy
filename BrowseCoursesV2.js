@@ -223,9 +223,29 @@ function portalCardsHtml(rows, opts) {
     }
   }).join("");
 }
+function hiTitle(title, q) {
+  const t = String(title || ""); const i = q ? t.toLowerCase().indexOf(q) : -1;
+  if (i < 0) return esc(t);
+  return esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+}
+function suggRows(visible, q) {
+  const who = (c) => (Array.isArray(c?.trainerNames) ? c.trainerNames.join(", ") : String(c?.trainerName || ""));
+  const score = (c) => {
+    const t = String(c?.title || "").toLowerCase();
+    if (t.startsWith(q)) return 0;
+    if (t.split(/[\s:&,()-]+/).some((w) => w.startsWith(q))) return 1;
+    if (t.includes(q)) return 2;
+    if (who(c).toLowerCase().includes(q)) return 3;
+    if (String(c?.short || c?.description || "").toLowerCase().includes(q)) return 4;
+    return 9;
+  };
+  return visible.map((c) => ({ c, s: score(c) })).filter((r) => r.s < 9)
+    .sort((a, b) => a.s - b.s || String(a.c.title || "").localeCompare(String(b.c.title || ""))).slice(0, 6)
+    .map((r) => ({ c: r.c, sub: [showLab(r.c).indexOf("Scheduled") === 0 ? schedTxt(r.c) : (showLab(r.c).indexOf("Ongoing") === 0 && /closed/i.test(showLab(r.c)) ? "Registration closed" : showLab(r.c)), who(r.c)].filter(Boolean).join(" · ") }));
+}
 function ensurePortalCss() {
   if (document.getElementById("sbr-css")) return;
-  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r3"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "sbr-css"; l.rel = "stylesheet"; l.href = "./StudentBrowse.css?v=r4"; document.head.appendChild(l);
 }
 
 export function renderBrowseCoursesV2(opts) {
@@ -258,7 +278,7 @@ export function renderBrowseCoursesV2(opts) {
       if (!host.querySelector(".sbr")) {
         host.innerHTML = `<div class="sbr v2-wrap">
           <div class="sbr-head"><div><h2>Explore courses</h2></div>
-            <div class="sbr-tools"><label class="sbr-search"><svg class="sbr-mag" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" /></label><div data-sbr-tp></div></div></div>
+            <div class="sbr-tools"><div class="sbr-sbox"><label class="sbr-search"><svg class="sbr-mag" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search courses or trainers…" autocomplete="off" data-v2="search" aria-label="Search courses" role="combobox" aria-expanded="false" aria-controls="sbrSugg" aria-autocomplete="list" /></label><div class="sbr-sugg" id="sbrSugg" role="listbox" hidden></div></div><div data-sbr-tp></div></div></div>
           <div class="sbr-tabs" role="tablist" data-sbr-tabs></div>
           <div data-v2-results></div></div>`;
       }
@@ -319,6 +339,7 @@ export function renderBrowseCoursesV2(opts) {
       }
     };
     host.__sbrPaint = paintResults; // search always uses the latest course list
+    host.__sbrVisible = visible;
     paintResults();
     hydrateCovers(host, { thumb: true, eager: 3 });
 
@@ -364,10 +385,45 @@ export function renderBrowseCoursesV2(opts) {
     }
     if (searchEl && searchEl.dataset.bound !== "1") {
       searchEl.dataset.bound = "1";
+      const sugg = host.querySelector(".sbr-sugg");
+      let items = [], act = -1;
+      const close = () => { if (!sugg) return; sugg.hidden = true; sugg.innerHTML = ""; items = []; act = -1; searchEl.setAttribute("aria-expanded", "false"); };
+      const mark = () => sugg?.querySelectorAll(".sbr-sg").forEach((el, i) => { el.classList.toggle("on", i === act); el.setAttribute("aria-selected", i === act ? "true" : "false"); if (i === act) el.scrollIntoView({ block: "nearest" }); });
+      const open = () => {
+        if (!sugg) return;
+        const q = String(searchEl.value || "").trim().toLowerCase();
+        if (!q) return close();
+        items = suggRows(host.__sbrVisible || [], q); act = items.length ? 0 : -1;
+        sugg.innerHTML = `<div class="sbr-sg-h">Courses</div>` + (items.length
+          ? items.map((r, i) => `<button type="button" class="sbr-sg${i === 0 ? " on" : ""}" role="option" data-sg="${i}"><span class="sbr-sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span class="sbr-sg-t"><b>${hiTitle(r.c.title || "Course", q)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="sbr-sg-k" aria-hidden="true">↵</span></button>`).join("")
+          : `<div class="sbr-sg-none">No courses match “${esc(searchEl.value.trim())}”</div>`);
+        sugg.hidden = false; searchEl.setAttribute("aria-expanded", "true");
+      };
+      const pick = (i) => {
+        const r = items[i]; if (!r) return;
+        close();
+        const card = host.querySelector(`.sbr-c[data-cid="${(window.CSS && CSS.escape) ? CSS.escape(r.c.id) : r.c.id}"]`);
+        const link = card?.querySelector("a.v2-details");
+        if (link) { link.click(); return; }
+        if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.add("sbr-flash"); setTimeout(() => card.classList.remove("sbr-flash"), 1600); }
+      };
       searchEl.addEventListener("input", () => {
         state.search = searchEl.value ?? "";
         (host.__sbrPaint || paintResults)();
+        open();
       });
+      searchEl.addEventListener("focus", open);
+      searchEl.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { close(); return; }
+        if (!items.length || sugg?.hidden) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); act = (act + 1) % items.length; mark(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); act = (act - 1 + items.length) % items.length; mark(); }
+        else if (e.key === "Enter" && act >= 0) { e.preventDefault(); pick(act); }
+      });
+      sugg?.addEventListener("mousedown", (e) => e.preventDefault());
+      sugg?.addEventListener("click", (e) => { const b = e.target.closest?.("[data-sg]"); if (b) pick(Number(b.dataset.sg)); });
+      sugg?.addEventListener("mousemove", (e) => { const b = e.target.closest?.("[data-sg]"); if (b && Number(b.dataset.sg) !== act) { act = Number(b.dataset.sg); mark(); } });
+      searchEl.addEventListener("blur", () => setTimeout(close, 120));
     }
     bindTimePopovers(host);
     opts.onReady?.();
