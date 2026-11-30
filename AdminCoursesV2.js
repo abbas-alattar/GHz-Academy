@@ -259,23 +259,22 @@ function Card({ c, users, n, ex, actions, hi }) {
   return e("div", { ref: cardRef, role: "row", className: "act-row s-" + b.k + (hi ? " act-hi" : "") + (st === "Archived" ? " act-arch" : "") },
     e("div", { className: "act-c act-course", role: "cell" },
       e("button", { type: "button", className: "act-title", onClick: () => actions.edit(c), title: c.title || "Untitled" }, c.title || "Untitled"),
-      e("span", { className: "act-sub" }, sub || "—"),
-      (st === "Draft" || (live && setup.done < setup.total))
-        ? e("div", { className: "act-setup", title: setup.missing.length ? "Missing: " + setup.missing.join(", ") : "" },
-            e("div", { className: "act-prog" }, e("i", { style: { width: Math.round(setup.done / setup.total * 100) + "%" } })),
-            e("small", null, "Setup " + setup.done + "/" + setup.total + (setup.missing.length ? " · missing " + setup.missing.join(", ").toLowerCase() : "")))
-        : null
+      e("span", { className: "act-sub" },
+        e("span", null, sub || "—"),
+        (st === "Draft" || (live && setup.done < setup.total))
+          ? e("span", { className: "act-setup-tag", title: "Missing: " + setup.missing.join(", "), onClick: () => actions.edit(c) }, "Setup " + setup.done + "/" + setup.total)
+          : null)
     ),
     e("div", { className: "act-c act-trc", role: "cell" },
       tr.empty
         ? e("span", { className: "act-warn" }, svg(IC.warn, 14), "No trainer")
-        : e("span", { className: "act-tr" }, e("span", { className: "act-av", style: { background: avBg(tr.names[0]) } }, initials(tr.names[0])), e("span", { className: "act-trn", title: tr.all }, tr.label + (tr.extra ? " +" + tr.extra : "")))
+        : e("ul", { className: "act-trs" }, tr.names.map((nm) => e("li", { key: nm, className: "act-tr" }, e("span", { className: "act-av", style: { background: avBg(nm) } }, initials(nm)), e("span", { className: "act-trn" }, nm))))
     ),
     e("div", { className: "act-c act-stc", role: "cell" },
       e("span", { className: "act-badge " + b.k }, b.text.split(" · ")[0]),
       b.text.indexOf(" · ") > 0 ? e("small", null, b.text.split(" · ").slice(1).join(" · ").replace(/^./, (m) => m.toUpperCase())) : null),
     e("div", { className: "act-c act-sched", role: "cell" },
-      e("span", null, schedMain),
+      st === "Completed" || !when ? e("span", null, schedMain) : e("span", null, days || "Days not set", prettyTime(c.sessionTime) ? e("b", { className: "act-time" }, prettyTime(c.sessionTime)) : null),
       schedSub ? e("small", { className: /No sessions/.test(schedSub) ? "warn" : "" }, schedSub) : null
     ),
     e("div", { className: "act-c act-num", role: "cell", "data-l": "Students" }, st === "Draft" ? "—" : String(students || 0)),
@@ -396,7 +395,7 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
       e("label", { className: "acc-search" }, svg(IC.search, 16), e("input", { placeholder: "Search title or trainer", value: q, onChange: (ev) => setQ(ev.target.value), "aria-label": "Search courses" }))
     ),
     e("div", { className: "act-table", role: "table", "aria-label": "Courses" },
-      e("div", { className: "act-head", role: "row" }, ["Course", "Trainer", "Status", "Schedule", "Students", "Paid", "Next step", ""].map((h, i) => e("div", { key: i, role: "columnheader", className: i === 4 || i === 5 ? "act-num" : "" }, h))),
+      e("div", { className: "act-head", role: "row" }, ["Course", "Trainers", "Status", "Schedule", "Students", "Paid", "Next step", ""].map((h, i) => e("div", { key: i, role: "columnheader", className: i === 4 || i === 5 ? "act-num" : "" }, h))),
       !courses.length && loading
         ? [1, 2, 3, 4].map((i) => e("div", { className: "act-row act-skrow", key: i }, e("div", { className: "act-sk" })))
         : rows.length
