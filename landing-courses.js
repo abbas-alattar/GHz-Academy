@@ -2,7 +2,7 @@ import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs, query, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r7";
-import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r7";
+import { stripCoverFields, hydrateCovers, coverMarkup } from "./coverFor.js?v=stu11-r7";
 import { publicCardActions, moneyLabel } from "./courseCardActions.js?v=r3";
 
 const PUBLIC = ["Open", "Coming soon", "Closed"];
@@ -71,6 +71,34 @@ try {
     }
     throw err;
   }
+
+  // "Next course starting" strip: the soonest course that is still open for registration.
+  try {
+    const box = document.getElementById("nextCourse");
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const ms = (v) => { const t = v && typeof v.toDate === "function" ? v.toDate().getTime() : Date.parse(String(v || "").slice(0, 10) + "T00:00:00"); return Number.isFinite(t) ? t : NaN; };
+    const open = list.filter((c) => c.status === "Open" || c.status === "Coming soon");
+    const upcoming = open.filter((c) => ms(c.startDate) >= today.getTime()).sort((x, y) => ms(x.startDate) - ms(y.startDate));
+    const pick = upcoming[0] || open[0];
+    if (box && pick) {
+      const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+      const st = ms(pick.startDate);
+      const days = Number.isFinite(st) ? Math.round((st - today.getTime()) / 86400000) : null;
+      const when = Number.isFinite(st) ? new Date(st).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Dates to be announced";
+      const tm = String(pick.sessionTime || "").match(/(\d{1,2}):(\d{2})/);
+      const time = tm ? ((Number(tm[1]) % 12) || 12) + ":" + tm[2] + " " + (Number(tm[1]) < 12 ? "AM" : "PM") + " (Beirut)" : "";
+      const trainers = Array.isArray(pick.trainerNames) ? pick.trainerNames.join(", ") : String(pick.trainerName || "");
+      const label = days == null ? "Open for registration" : (days <= 0 ? "Starting now" : days === 1 ? "Starts tomorrow" : days <= 30 ? "Starts in " + days + " days" : "Next course");
+      const seats = Number(pick.seats) > 0 ? " · " + Number(pick.seats) + " seats" : "";
+      box.innerHTML = `<div class="nx-cv">${coverMarkup(pick, "nx-cover")}</div>
+        <div class="nx-t"><span class="nx-k"><i></i>${esc(label)}</span><b>${esc(pick.title || "Course")}</b>
+          <span>${esc(when)}${time ? " · " + esc(time) : ""}${trainers ? " · " + esc(trainers) : ""}${esc(seats)}</span></div>
+        <div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
+        <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div>`;
+      box.hidden = false;
+      hydrateCovers(box);
+    }
+  } catch (_) {}
 
   const openCount = list.filter((c) => c.status === "Open").length;
   if (openLabel) openLabel.hidden = openCount < 1;
