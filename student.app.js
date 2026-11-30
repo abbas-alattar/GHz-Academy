@@ -24,7 +24,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import "./ghz-perf.js";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
-    const renderBrowseCoursesV2 = async (a) => (await L("./BrowseCoursesV2.js?v=stu11-r11")).renderBrowseCoursesV2(a);
+    const renderBrowseCoursesV2 = async (a) => (await L("./BrowseCoursesV2.js?v=stu11-r12")).renderBrowseCoursesV2(a);
     const renderMyCoursesV2 = async (a) => (await L("./MyCoursesV2.js?v=stu11-r10")).renderMyCoursesV2(a);
     (async () => {
       const h = ((location.hash || "").replace("#","").split("/")[0] || "").replace(/v2$/, "");
@@ -613,7 +613,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         ev.preventDefault();
         const c = (Array.isArray(catalog) ? catalog : []).find((x) => x.id === decodeURIComponent(id));
         if (!c) return;
-        const { openModal } = await import("./PublicCoursesV1.js?v=12-r9");
+        const { openModal } = await import("./PublicCoursesV1.js?v=12-r10");
         openModal(c, "student", catalog);
       };
     };

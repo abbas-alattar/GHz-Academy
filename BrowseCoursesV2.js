@@ -318,6 +318,7 @@ export function renderBrowseCoursesV2(opts) {
         try { window.__ghzPageMark && null; console.log("[ghz-perf] page browse first-card", Math.round(performance.now() - t0) + "ms"); } catch {}
       }
     };
+    host.__sbrPaint = paintResults; // search always uses the latest course list
     paintResults();
     hydrateCovers(host, { thumb: true, eager: 3 });
 
@@ -365,7 +366,7 @@ export function renderBrowseCoursesV2(opts) {
       searchEl.dataset.bound = "1";
       searchEl.addEventListener("input", () => {
         state.search = searchEl.value ?? "";
-        paintResults();
+        (host.__sbrPaint || paintResults)();
       });
     }
     bindTimePopovers(host);
