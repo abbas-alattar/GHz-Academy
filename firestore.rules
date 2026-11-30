@@ -85,8 +85,18 @@ service cloud.firestore {
           && resource.data.status == 'rejected'
           && request.resource.data.status == 'payment_submitted'
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'paymentMethod', 'paymentRef', 'paymentDate']));
-      allow delete: if isAdmin();
+            .hasOnly(['status', 'paymentMethod', 'paymentRef', 'paymentDate']))
+        // Student cancels a registration that is waiting for payment or in review.
+        || (isSignedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.status in ['pending_payment', 'payment_submitted']
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      // Student can remove their own cancelled or rejected registration.
+      allow delete: if isAdmin()
+        || (isSignedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.status in ['cancelled', 'rejected']);
     }
 
     match /enrollments/{id} {

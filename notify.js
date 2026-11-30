@@ -208,6 +208,15 @@ export function notifyRegistrationReceived({ regId, courseId, courseTitle, stude
   })));
 }
 
+export function notifyRegistrationCancelled({ regId, courseId, courseTitle, studentName }) {
+  if (!regId) return Promise.resolve(0);
+  return fire(adminUids().then((uids) => notifyUsers(uids, {
+    type: "regReceived", sourceId: regId + "_cancelled_" + Date.now(), courseId, courseTitle,
+    title: "Registration cancelled", message: (studentName || "{actor}") + " cancelled their registration for " + (courseTitle || "a course"),
+    link: "./admin.html#registrations"
+  })));
+}
+
 export function notifyPaymentSubmitted({ regId, courseId, courseTitle, studentName }) {
   if (!regId) return Promise.resolve(0);
   return fire(adminUids().then((uids) => notifyUsers(uids, {

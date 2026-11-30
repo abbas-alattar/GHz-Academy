@@ -135,7 +135,7 @@ export async function openCheckout({ user, profile, course, existing }) {
   const holdEnd = holdUntil(existing);
   let expired = holdEnd < Date.now() && !free && String(existing?.status || "") === "pending_payment";
 
-  const root = el(`<div class="co-page" role="dialog" aria-label="Secure registration"></div>`);
+  const root = el(`<div class="co-page co-v4" role="dialog" aria-label="Secure registration"></div>`);
   document.body.appendChild(root);
   const close = () => { try { clearInterval(tickTimer); root.remove(); } catch (_) {} };
   // Paid: Details & method -> Pay -> Done (internal steps 0, 2, 3). Free: Details -> Done (0, 3).
@@ -357,7 +357,7 @@ export async function openCheckout({ user, profile, course, existing }) {
       const ask = method.askConf || { senderName: true };
       const askCode = !!(ask.mtcn || ask.paymentId);
       const codeLabel = ask.mtcn ? "MTCN" : (ask.paymentId ? "Payment ID" : "");
-      const ready = !!(pay.sender && (!askCode || pay.conf));
+      const ready = !!pay.sender;
       const backBtn = `<button type="button" class="co-backbtn co-back" aria-label="Back"><span aria-hidden="true">‹</span> Back</button>`;
       body.innerHTML = `<div class="co-payhead"><span class="co-ltile"><img class="co-logo" src="${esc(L[method.id] || "./pay-wu.png")}" alt="" /></span><div><h2 class="co-h">Pay with ${esc(method.label)}</h2><p class="co-help">${esc(verifyText)}</p></div></div>
         <div class="co-navy">
@@ -368,7 +368,7 @@ export async function openCheckout({ user, profile, course, existing }) {
         <div class="co-nsteps">${steps}</div>
         <div class="co-drows">${detailRows}</div>
         <div class="co-2in">
-          ${askCode ? `<div><label class="co-lab" for="coConf">${esc(codeLabel)}</label><input class="co-in" id="coConf" value="${esc(pay.conf)}" />${fieldErr.conf ? `<p class="co-ferr">${esc(fieldErr.conf)}</p>` : ""}</div>` : ""}
+          <div><label class="co-lab" for="coConf">${esc(codeLabel || "Transfer code / reference")} <span class="co-opt">optional</span></label><input class="co-in" id="coConf" value="${esc(pay.conf)}" placeholder="${askCode ? "If you have it" : "e.g. receipt or transaction number"}" /></div>
           <div><label class="co-lab" for="coSend">Sender name</label><input class="co-in" id="coSend" value="${esc(pay.sender)}" />${fieldErr.sender ? `<p class="co-ferr">${esc(fieldErr.sender)}</p>` : ""}</div>
         </div>
         ${noteOpen ? `<label class="co-lab" for="coNote">Note (optional)</label><textarea class="co-ta" id="coNote">${esc(pay.note)}</textarea>` : `<button type="button" class="co-link" id="coNoteTog">Add a note (optional)</button>`}
@@ -391,7 +391,7 @@ export async function openCheckout({ user, profile, course, existing }) {
           sender: root.querySelector("#coSend")?.value.trim() || "",
           note: root.querySelector("#coNote")?.value.trim() || pay.note
         };
-        root.querySelectorAll(".co-pay").forEach((btn) => { btn.disabled = !(pay.sender && (!askCode || pay.conf)); });
+        root.querySelectorAll(".co-pay").forEach((btn) => { btn.disabled = !pay.sender; });
       };
       ["coConf", "coSend", "coNote"].forEach((id) => root.querySelector("#" + id)?.addEventListener("input", syncPay));
       const nt = root.querySelector("#coNoteTog");
@@ -402,9 +402,8 @@ export async function openCheckout({ user, profile, course, existing }) {
       onAll(".co-pay", async () => {
         syncPay();
         fieldErr = {};
-        if (askCode && !pay.conf) fieldErr.conf = "Enter the " + codeLabel + ".";
         if (!pay.sender) fieldErr.sender = "Enter the sender name.";
-        if (fieldErr.conf || fieldErr.sender) { paint(); return; }
+        if (fieldErr.sender) { paint(); return; }
         const btns = [...root.querySelectorAll(".co-pay")];
         const prog = root.querySelector("#coProg");
         root.querySelectorAll(".co-in,.co-ta").forEach((n) => { n.disabled = true; });

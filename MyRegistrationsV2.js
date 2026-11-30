@@ -112,20 +112,23 @@ function reasonText(r) {
 
 function actions(r, kind, course, opts) {
   const id = esc(r?.id ?? "");
-  const why = kind === "rejected" ? reasonText(r) : "";
   if (kind === "pending") {
-    return `<button class="srg-btn pri" type="button" data-mr2-resume="${id}">💳 Complete payment</button>
-      <button class="srg-btn ghost" type="button" data-mr2-cancel="${id}">Cancel</button>`;
+    return `<button class="srg-btn pri" type="button" data-mr2-resume="${id}">Complete payment</button>
+      <button class="srg-btn ghost danger" type="button" data-mr2-cancel="${id}">Cancel registration</button>`;
   }
-  if (kind === "review") return `<span class="srg-wait">⏳ Awaiting confirmation</span>`;
+  if (kind === "review") {
+    return `<span class="srg-wait"><i></i>Awaiting confirmation</span>
+      <button class="srg-btn ghost danger" type="button" data-mr2-cancel="${id}">Cancel registration</button>`;
+  }
   if (kind === "enrolled") {
     const cid = encodeURIComponent(String(r?.courseId ?? ""));
-    return `<a class="srg-btn pri" href="./course.html?id=${cid}">Open course</a><a class="srg-btn ghost" href="./receipt.html#${id}" target="_blank" rel="noopener">🧾 Receipt</a>`;
+    return `<a class="srg-btn pri" href="./student.html#course/${cid}">Open course</a><a class="srg-btn ghost" href="./receipt.html#${id}" target="_blank" rel="noopener">Receipt</a>`;
   }
   if (kind === "cancelled" || kind === "rejected") {
     const bits = [];
     if (kind === "rejected") bits.push(`<button class="srg-btn pri" type="button" data-mr2-resume="${id}">Resubmit payment</button>`);
     if (canRegisterForCourse(course || {}) && opts.emailVerified) bits.push(`<button class="srg-btn ghost" type="button" data-mr2-reopen="${id}">Register again</button>`);
+    bits.push(`<button class="srg-btn link danger" type="button" data-mr2-delete="${id}">Remove</button>`);
     return bits.join("");
   }
   return "";
@@ -140,7 +143,7 @@ function schedLine(course) {
 
 function ensureCss() {
   if (document.getElementById("srg-css")) return;
-  const l = document.createElement("link"); l.id = "srg-css"; l.rel = "stylesheet"; l.href = "./StudentRegistrations.css?v=r1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.id = "srg-css"; l.rel = "stylesheet"; l.href = "./StudentRegistrations.css?v=r2"; document.head.appendChild(l);
 }
 function stepsHtml(kind, free) {
   // Registered → Payment submitted → Enrolled (free courses skip payment)
@@ -167,26 +170,30 @@ function rowHtml(r, opts) {
   const cover = coverMarkup(course || { id: r?.courseId, title }, "srg-thumb");
   const sched = schedLine(course);
   const hint = kind === "pending" ? "Complete your payment to secure your seat."
-    : kind === "review" ? "We received your payment. The academy will confirm it shortly."
+    : kind === "review" ? "We received your payment details. The academy will confirm your seat shortly."
     : kind === "rejected" ? "Your payment could not be confirmed. Please check the details and resubmit."
     : kind === "cancelled" ? "This registration was cancelled." : "";
-  return `<article class="srg-card ${kind}">
-    <div class="srg-top">
-      <div class="srg-cv">${cover}</div>
-      <div class="srg-ct">
-        <div class="srg-tl"><h3>${esc(title)}</h3><span class="srg-pill ${kind}">${esc(chipLabel(kind))}</span></div>
-        ${sched ? `<p class="srg-sub">🕕 ${esc(sched)}</p>` : ""}
+  const submittedLabel = kind === "enrolled" || kind === "review" ? "Submitted" : "Registered";
+  return `<article class="srg-tk ${kind}">
+    <div class="srg-tk-main">
+      <div class="srg-tk-cv">${cover}</div>
+      <div class="srg-tk-body">
+        <div class="srg-tk-tl"><span class="srg-pill ${kind}"><i></i>${esc(chipLabel(kind))}</span>${sched ? `<span class="srg-sub">${esc(sched)}</span>` : ""}</div>
+        <h3>${esc(title)}</h3>
         ${stepsHtml(kind, free)}
+        <div class="srg-facts">
+          ${free ? `<span><small>Payment</small><b>No payment needed</b></span>` : (mm.name && mm.name !== "—" ? `<span><small>Method</small><b class="srg-meth">${mm.src ? `<img src="${esc(mm.src)}" alt="" height="16">` : ""}${esc(mm.name)}</b></span>` : "")}
+          ${!free && pay.ghz ? `<span><small>Reference</small><b class="srg-ref">${esc(pay.ghz)}<button type="button" class="srg-copy" data-copy="${esc(pay.ghz)}" aria-label="Copy reference">Copy</button></b></span>` : ""}
+          <span><small>${submittedLabel}</small><b>${esc(when.d)}${when.t ? ` <em>${esc(when.t)}</em>` : ""}</b></span>
+        </div>
+        ${hint || why ? `<p class="srg-note ${kind}">${why ? `<b>Reason:</b> ${esc(why)}` : esc(hint)}</p>` : ""}
       </div>
+    </div>
+    <div class="srg-tk-stub">
+      <small>${free ? "Course fee" : "Amount"}</small>
+      <b class="srg-amt">${esc(priceTag(r))}</b>
       <div class="srg-acts">${actions(r, kind, course, opts)}</div>
     </div>
-    <div class="srg-info">
-      <div><span>Amount</span><b>${esc(priceTag(r))}</b></div>
-      ${free ? `<div><span>Payment method</span><b class="srg-mut">No payment needed</b></div>` : (mm.name && mm.name !== "—" ? `<div><span>Payment method</span><b class="srg-meth">${mm.src ? `<img src="${esc(mm.src)}" alt="" height="18">` : ""}${esc(mm.name)}</b></div>` : "")}
-      ${!free && pay.ghz ? `<div><span>Reference</span><b class="srg-ref">${esc(pay.ghz)}<button type="button" class="srg-copy" data-copy="${esc(pay.ghz)}" aria-label="Copy reference">Copy</button></b></div>` : ""}
-      <div><span>${kind === "enrolled" || kind === "review" ? "Submitted" : "Date"}</span><b>${esc(when.d)}${when.t ? ` <small>${esc(when.t)}</small>` : ""}</b></div>
-    </div>
-    ${hint || why ? `<div class="srg-note ${kind}">${why ? `<b>Reason:</b> ${esc(why)}` : esc(hint)}</div>` : ""}
   </article>`;
 }
 
@@ -250,14 +257,15 @@ export function renderMyRegistrationsV2(opts) {
     const hadFocus = document.activeElement?.matches?.("[data-mr2-q]");
     host.innerHTML = `<div class="mr2-wrap srg">
       <div class="srg-head"><div><h2>My registrations</h2><p>Track your course registrations and payments.</p></div>
-        <label class="srg-in"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search course or reference…" aria-label="Search registrations" value="${esc(state.q)}" data-mr2-q /></label></div>
-      <div class="srg-sum">
-        <span class="srg-sm">⏳ <b>${nRev}</b> in review</span>
-        <span class="srg-sm">✅ <b>${nEn}</b> enrolled</span>
-        <span class="srg-sm${nPend ? " hot" : ""}">💳 <b>${nPend}</b> action needed</span>
+        <label class="srg-in"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search course or reference…" aria-label="Search registrations" value="${esc(state.q)}" data-mr2-q /></label></div>
+      <div class="srg-kpis">
+        <div class="srg-kpi rev"><i>⏳</i><span><b>${nRev}</b><small>In review</small></span></div>
+        <div class="srg-kpi pend${nPend ? " hot" : ""}"><i>💳</i><span><b>${nPend}</b><small>Action needed</small></span></div>
+        <div class="srg-kpi en"><i>🎓</i><span><b>${nEn}</b><small>Enrolled</small></span></div>
+        <div class="srg-kpi cl"><i>🗂</i><span><b>${nClosed}</b><small>Cancelled / rejected</small></span></div>
       </div>
       <div class="srg-tabs" role="tablist">
-        ${tabBtn("all", "All", regs.length)}${tabBtn("review", "In review", nRev)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Cancelled / Rejected", nClosed)}
+        ${tabBtn("all", "All", regs.length)}${tabBtn("review", "In review", nRev)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Closed", nClosed)}
       </div>
       ${list.length ? `<div class="srg-list">${list.map((r) => rowHtml(r, { catalog, emailVerified: !!opts.emailVerified })).join("")}</div>` : empty}
     </div>`;
@@ -278,7 +286,7 @@ export function renderMyRegistrationsV2(opts) {
         try { navigator.clipboard.writeText(copy.getAttribute("data-copy") || ""); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = prev; }, 2000); } catch (_) {}
         return;
       }
-      const t = e.target?.closest?.("[data-mr2-tab],[data-mr2-browse],[data-mr2-paid],[data-mr2-resume],[data-mr2-receipt],[data-mr2-cancel],[data-mr2-reopen]");
+      const t = e.target?.closest?.("[data-mr2-tab],[data-mr2-browse],[data-mr2-paid],[data-mr2-resume],[data-mr2-receipt],[data-mr2-cancel],[data-mr2-reopen],[data-mr2-delete]");
       if (!t) return;
       if (t.hasAttribute("data-mr2-tab")) {
         state.tab = t.getAttribute("data-mr2-tab") || "all";
@@ -291,6 +299,7 @@ export function renderMyRegistrationsV2(opts) {
       if (t.hasAttribute("data-mr2-receipt")) { opts.onReceipt?.(t.getAttribute("data-mr2-receipt"), t); return; }
       if (t.hasAttribute("data-mr2-cancel")) { opts.onCancel?.(t.getAttribute("data-mr2-cancel"), t); return; }
       if (t.hasAttribute("data-mr2-reopen")) { opts.onReopen?.(t.getAttribute("data-mr2-reopen"), t); return; }
+      if (t.hasAttribute("data-mr2-delete")) { opts.onDelete?.(t.getAttribute("data-mr2-delete"), t); return; }
     };
     opts.onReady?.();
     return true;

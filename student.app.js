@@ -39,9 +39,9 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       });
       try { console.log("[ghz-perf] painted from cache in " + Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - (window.__ghzT0 || tPaint)) + " ms"); } catch (_) {}
     })();
-    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r10")).renderMyRegistrationsV2(a);
+    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r11")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
-    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r8")).openCheckout(a);
+    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r9")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
@@ -1422,9 +1422,40 @@ import { friendlyError } from "./friendlyError.js?v=r2";
             catch (e) { tell("Could not download receipt."); }
           },
           onCancel: async (id) => {
-            if (!await ask("Cancel this registration?")) return;
-            await updateDoc(doc(db,"registrations", id), { status:"cancelled" });
+            const r = regs.find((x) => x.id === id);
+            if (!r) return;
+            const inReview = String(r.status || "") === "payment_submitted";
+            const ok = await ask({
+              title: "Cancel your registration?",
+              message: (r.courseTitle ? "“" + r.courseTitle + "” will be cancelled and removed from your registrations. " : "This registration will be cancelled and removed. ")
+                + (inReview ? "If you already sent a payment, contact us on WhatsApp (+961 76 908 224) and we'll arrange it with you." : "You can register again later if seats are still available."),
+              confirmLabel: "Yes, cancel it",
+              tone: "danger"
+            });
+            if (!ok) return;
+            const ref = doc(db, "registrations", id);
+            try {
+              await updateDoc(ref, { status: "cancelled" });
+            } catch (e) {
+              if (/permission/i.test(String(e?.code || e))) {
+                tell({ title: "Couldn't cancel online", message: "This registration can't be cancelled from here yet. Please contact us on WhatsApp (+961 76 908 224) and we'll cancel it for you.", tone: "warn" });
+              } else tell(friendlyError(e));
+              return;
+            }
+            try { await deleteDoc(ref); } catch (_) { /* stays as cancelled if removal isn't allowed */ }
+            try { await import("./notify.js?v=r3").then((m) => m.settle?.(m.notifyRegistrationCancelled?.({ regId: id, courseId: r.courseId, courseTitle: r.courseTitle, studentName: r.studentName }))); } catch (_) {}
             location.reload();
+          },
+          onDelete: async (id) => {
+            const r = regs.find((x) => x.id === id);
+            const ok = await ask({ title: "Remove this registration?", message: "It will be removed from your list. This can't be undone.", confirmLabel: "Remove", tone: "danger" });
+            if (!ok) return;
+            try { await deleteDoc(doc(db, "registrations", id)); location.reload(); }
+            catch (e) {
+              tell(/permission/i.test(String(e?.code || e))
+                ? { title: "Couldn't remove it", message: "Removing registrations isn't enabled yet. It will stay in your Closed tab.", tone: "warn" }
+                : friendlyError(e));
+            }
           },
           onReopen: (id, btn) => reopenReg(id, btn),
           onReady: () => {
