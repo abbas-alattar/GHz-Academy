@@ -115,127 +115,188 @@ function peopleIco() {
     e("circle", { cx: "9", cy: "7", r: "4" }),
     e("path", { d: "M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", strokeLinecap: "round" }));
 }
-function Row({ c, users, n, actions, hi }) {
+/* ---------- Option A: course cards ---------- */
+const DAY = 86400000;
+function todayMs() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function ymdMs(s) { const p = parseYmd(s); return p ? new Date(p.y, p.mo - 1, p.d).getTime() : NaN; }
+function tsMs(v) { try { if (!v) return 0; if (v.toMillis) return v.toMillis(); if (v.toDate) return v.toDate().getTime(); if (typeof v.seconds === "number") return v.seconds * 1000; const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; } catch { return 0; } }
+function prettyTime(t) {
+  const m = String(t || "").match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  if (!m) return String(t || "").trim();
+  const f = (h, mi) => { h = +h; return ((h % 12) || 12) + (mi !== "00" ? ":" + mi : "") + (h < 12 ? " AM" : " PM"); };
+  const a = f(m[1], m[2]), b = f(m[3], m[4]);
+  return (a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a) + "–" + b;
+}
+function setupOf(c) {
+  const items = [
+    ["Title and description", !!String(c.title || "").trim() && !!String(c.short || "").trim()],
+    ["Trainer", !!(c.trainerIds || (c.trainerId ? [c.trainerId] : [])).length],
+    ["Start date", !!String(c.startDate || "").trim()],
+    ["Days and time", (Array.isArray(c.days) && c.days.length > 0) && !!String(c.sessionTime || "").trim()],
+    ["Price", c.price !== undefined && c.price !== null && String(c.price) !== "" && Number(c.price) >= 0]
+  ];
+  return { done: items.filter((x) => x[1]).length, total: items.length, missing: items.filter((x) => !x[1]).map((x) => x[0]) };
+}
+function badgeOf(c) {
+  const st = c.status || "", lab = statusLabel(c), t0 = todayMs();
+  const s = ymdMs(c.startDate), en = ymdMs(c.endDate);
+  if (st === "Draft") return { text: "Draft", k: "dr" };
+  if (st === "Completed") return { text: "Completed", k: "cp" };
+  if (st === "Archived") return { text: "Archived", k: "dr" };
+  if (lab.indexOf("Scheduled") === 0) {
+    if (!Number.isFinite(s)) return { text: "Scheduled · start date not set", k: "sc" };
+    const d = Math.round((s - t0) / DAY);
+    return { text: "Scheduled · " + (d <= 0 ? "starts today" : d === 1 ? "starts tomorrow" : "starts in " + d + " days"), k: "sc" };
+  }
+  let txt = "Ongoing";
+  if (Number.isFinite(s) && s <= t0) {
+    const wk = Math.floor((t0 - s) / (7 * DAY)) + 1;
+    const of = Number.isFinite(en) && en > s ? Math.max(wk, Math.ceil((en - s + DAY) / (7 * DAY))) : 0;
+    txt += " · week " + wk + (of ? " of " + of : "");
+  }
+  if (st === "Closed") txt += " · registration closed";
+  return { text: txt, k: "on" };
+}
+function nextSession(sessions, c) {
+  const t0 = todayMs();
+  const up = (sessions || []).filter((x) => x.courseId === c.id && String(x.status || "") !== "Cancelled")
+    .map((x) => ({ ...x, ms: ymdMs(x.date || x.sessionDate) })).filter((x) => Number.isFinite(x.ms) && x.ms >= t0).sort((a, b) => a.ms - b.ms)[0];
+  if (!up) return "";
+  const d = Math.round((up.ms - t0) / DAY);
+  const when = d === 0 ? "today" : d === 1 ? "tomorrow" : new Date(up.ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return "next session " + when;
+}
+const money = (n) => Number(n || 0).toLocaleString("en-US");
+const svg = (d, s = 16) => e("svg", { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, e("path", { d }));
+const IC = {
+  cal: "M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4", warn: "M12 3l10 18H2z M12 10v5 M12 18h.01", book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z",
+  users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", cash: "M2 6h20v12H2z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", flag: "M4 22V4h12l-2 4 2 4H4",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-3.5-3.5", plus: "M12 5v14 M5 12h14"
+};
+
+function Card({ c, users, n, ex, actions, hi }) {
   const [open, setOpen] = useState(false);
-  const [tip, setTip] = useState(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
-  const moreRef = useRef(null);
-  const menuRef = useRef(null);
-  const moreTipRef = useRef(null);
-  const placeMenu = () => {
-    const btn = moreRef.current;
-    if (!btn) return;
-    const r = btn.getBoundingClientRect();
-    const menuW = 200;
-    const menuH = (menuRef.current && menuRef.current.offsetHeight) || 220;
-    const pad = 8;
-    let top = r.bottom + 4;
-    let left = r.right - menuW;
-    if (top + menuH > window.innerHeight - pad) top = r.top - menuH - 4;
-    if (top < pad) top = pad;
-    if (left < pad) left = pad;
-    if (left + menuW > window.innerWidth - pad) left = Math.max(pad, window.innerWidth - menuW - pad);
-    setMenuPos({ top, left });
-  };
-  useLayoutEffect(() => { if (open) placeMenu(); }, [open]);
+  const moreRef = useRef(null), menuRef = useRef(null), cardRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const r = moreRef.current?.getBoundingClientRect(); if (!r) return;
+    const W = 210, H = (menuRef.current && menuRef.current.offsetHeight) || 260, pad = 8;
+    let top = r.bottom + 4, left = r.right - W;
+    if (top + H > window.innerHeight - pad) top = r.top - H - 4;
+    setMenuPos({ top: Math.max(pad, top), left: Math.min(Math.max(pad, left), window.innerWidth - W - pad) });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
     const onKey = (ev) => { if (ev.key === "Escape") close(); };
-    const onDown = (ev) => {
-      const t = ev.target;
-      if (moreRef.current && moreRef.current.contains(t)) return;
-      if (menuRef.current && menuRef.current.contains(t)) return;
-      close();
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("hashchange", close);
-    window.addEventListener("popstate", close);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("hashchange", close);
-      window.removeEventListener("popstate", close);
-    };
+    const onDown = (ev) => { if (moreRef.current?.contains(ev.target) || menuRef.current?.contains(ev.target)) return; close(); };
+    window.addEventListener("keydown", onKey); window.addEventListener("mousedown", onDown); window.addEventListener("scroll", close, true); window.addEventListener("hashchange", close);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onDown); window.removeEventListener("scroll", close, true); window.removeEventListener("hashchange", close); };
   }, [open]);
-  const tr = trainerBits(c, users);
-  const del = delivery(c);
+  useEffect(() => { if (hi && cardRef.current) cardRef.current.scrollIntoView({ block: "center", behavior: "smooth" }); }, [hi]);
+
   const st = c.status || "";
-  let main = null;
-  if (st === "Completed") main = { label: "Reopen", ghost: true, fn: () => actions.reopen(c) };
-  else if (st === "Open" || st === "Closed") main = { label: "Complete", ghost: false, fn: () => actions.complete(c) };
-  else if (st === "Coming soon") main = { label: "Publish", ghost: false, fn: () => actions.publish(c) };
-  else if (st === "Archived") main = { label: "Restore", ghost: true, fn: () => actions.restore(c) };
-  return e("div", { className: "acv2-row" + (hi ? " acv2-hi" : ""), style: { "--acv2-edge": hue(c.id) } },
-    e("div", { className: "acv2-cell acv2-cell-cover" },
-      e("div", { className: "acv2-thumb", dangerouslySetInnerHTML: { __html: coverMarkup(c, "acv2-thumbart") } }),
-      e("div", { className: "acv2-txt" },
-        e("p", { className: "acv2-title", title: c.title || "Untitled" }, c.title || "Untitled")
+  const tr = trainerBits(c, users);
+  const b = badgeOf(c);
+  const setup = setupOf(c);
+  const regs = (ex.registrations || []).filter((r) => r.courseId === c.id);
+  const review = regs.filter((r) => r.status === "payment_submitted");
+  const paid = regs.filter((r) => r.status === "enrolled" || r.status === "confirmed").reduce((s2, r) => s2 + (Number(r.amount) || 0), 0);
+  const students = n == null ? (ex.enrollments || []).filter((x) => x.courseId === c.id).length : n;
+  const ses = (ex.sessions || []).filter((x) => x.courseId === c.id);
+  const certs = (ex.certificates || []).filter((x) => x.courseId === c.id && (x.status || "issued") === "issued").length;
+  const grades = (ex.gradeScores || []).filter((g) => g.courseId === c.id).map((g) => Number(g.average ?? g.total)).filter((x) => Number.isFinite(x));
+  const avg = grades.length ? Math.round(grades.reduce((a, x) => a + x, 0) / grades.length) : null;
+  const live = st === "Open" || st === "Closed" || st === "Coming soon";
+  const days = Array.isArray(c.days) ? c.days.filter(Boolean).join(" · ") : "";
+  const when = [days, prettyTime(c.sessionTime)].filter(Boolean).join(" · ");
+  const nx = live ? nextSession(ex.sessions, c) : "";
+  let schedLine = "";
+  if (st === "Completed") schedLine = "Finished" + (tsMs(c.completedAt) ? " " + Math.max(0, Math.round((Date.now() - tsMs(c.completedAt)) / DAY)) + " days ago" : "") + (avg != null ? " · average grade " + avg + "%" : "");
+  else if (st === "Draft") schedLine = "Not visible to students";
+  else schedLine = [when || "Days and time not set", live ? (nx || (ses.length ? "" : "no sessions yet")) : ""].filter(Boolean).join(" · ");
+  const openReview = () => { const tools = window.__ghzAdminTools; if (tools?.openReview) tools.openReview(review[0]?.id); else location.hash = "#registrations"; };
+  const goCerts = () => { try { window.__ghzShowView?.("certificates"); window.dispatchEvent(new CustomEvent("ghz-open-cert", { detail: { courseId: c.id, q: "" } })); } catch (_) {} };
+  const goGrades = () => { try { window.__ghzShowView?.("grades"); } catch (_) {} };
+
+  // Buttons: a few visible ones + the next step highlighted
+  const btn = (label, fn, cls) => e("button", { type: "button", key: label, className: "acc-btn" + (cls ? " " + cls : ""), onClick: fn }, label);
+  let left = [], next = null;
+  if (st === "Draft") { left = [btn(setup.done === setup.total ? "Edit" : "Continue setup", () => actions.edit(c))]; }
+  else if (st === "Coming soon" || (st === "Open" && b.k === "sc")) {
+    left = [btn("Edit", () => actions.edit(c)), btn("Content", () => actions.content(c))];
+    if (tr.empty) next = btn("Assign trainer", () => actions.edit(c), "warn");
+    else if (review.length) next = btn("Review " + review.length, openReview, "ok");
+    else if (!ses.length) next = btn("Add sessions", () => actions.content(c), "pri");
+  } else if (st === "Open" || st === "Closed") {
+    left = [btn("Edit", () => actions.edit(c)), btn("Content", () => actions.content(c)), btn("Roster", () => actions.roster(c))];
+    if (review.length) next = btn("Review " + review.length, openReview, "ok");
+  } else if (st === "Completed") {
+    left = [btn("Grades", goGrades), btn("Roster", () => actions.roster(c))];
+    if (students > certs) next = btn("Issue certificates", goCerts, "ok");
+  } else if (st === "Archived") { next = btn("Restore", () => actions.restore(c), "pri"); }
+
+  if (next && left.length > 2) left = left.slice(0, 2);
+  const mi = (label, fn, cls, dis) => e("button", { type: "button", role: "menuitem", key: label, className: cls || "", disabled: !!dis, onClick: () => { setOpen(false); fn(); } }, label);
+  const menu = [
+    mi("Edit", () => actions.edit(c)), mi("Course content", () => actions.content(c)), mi("Roster", () => actions.roster(c)), mi("Grade distribution", () => actions.gd(c)),
+    st === "Coming soon" ? mi("Start course now (Ongoing)", () => actions.publish(c)) : null,
+    (st === "Open" || st === "Closed") ? mi(st === "Open" ? "Close registration" : "Open registration", () => actions.setReg?.(c, st === "Open" ? "Closed" : "Open")) : null,
+    (st === "Open" || st === "Closed") ? mi("Mark completed", () => actions.complete(c)) : null,
+    st === "Completed" ? mi("Reopen course", () => actions.reopen(c)) : null,
+    st === "Archived" ? mi("Restore", () => actions.restore(c)) : mi("Archive", () => actions.askArchive(c), "amber"),
+    mi("Delete", () => actions.askDel(c), "red")
+  ].filter(Boolean);
+
+  const stat = (v, l, tone) => e("div", { key: l }, e("b", { className: tone || "" }, v), e("span", null, l));
+  return e("article", { ref: cardRef, className: "acc-card" + (hi ? " acc-hi" : "") + (st === "Archived" ? " acc-arch" : "") },
+    e("div", { className: "acc-cov", onClick: () => actions.edit(c), role: "button", tabIndex: -1, "aria-label": "Edit " + (c.title || "course") },
+      e("div", { className: "acc-art", dangerouslySetInnerHTML: { __html: coverMarkup(c, "acc-cover") } }),
+      e("span", { className: "acc-badge " + b.k }, b.text)
+    ),
+    e("div", { className: "acc-b" },
+      e("h3", { title: c.title || "Untitled" }, c.title || "Untitled"),
+      st === "Draft" ? null : (tr.empty
+        ? e("div", { className: "acc-warn" }, svg(IC.warn, 15), "No trainer assigned")
+        : e("div", { className: "acc-tr" }, e("span", { className: "acc-av", style: { background: avBg(tr.names[0]) } }, initials(tr.names[0])), e("span", { title: tr.all }, tr.label + (tr.extra ? " +" + tr.extra : "")))),
+      e("div", { className: "acc-line" }, svg(IC.cal, 15), e("span", null, schedLine)),
+      (st === "Draft" || (live && setup.done < setup.total))
+        ? e("div", { className: "acc-setup", title: setup.missing.length ? "Missing: " + setup.missing.join(", ") : "" },
+            e("div", { className: "acc-setup-h" }, e("span", null, "Setup" + (setup.missing.length ? " · missing " + setup.missing.join(", ").toLowerCase() : "")), e("b", null, setup.done + " of " + setup.total)),
+            e("div", { className: "acc-prog" }, e("i", { style: { width: Math.round(setup.done / setup.total * 100) + "%" } })))
+        : null,
+      st === "Draft" ? null : e("div", { className: "acc-stats" },
+        stat(String(students || 0), "Students"),
+        stat(money(paid), "USD paid"),
+        st === "Completed" ? stat(certs + "/" + (students || 0), "Certificates", students > certs ? "amber" : "") : stat(String(review.length), "To review", review.length ? "amber" : "")
       )
     ),
-    e("div", { className: "acv2-tr" },
-      tr.empty
-        ? e("div", { className: "acv2-av empty" })
-        : e("div", { className: "acv2-av", style: { background: avBg(tr.names[0]) } }, initials(tr.names[0])),
-      e("div", { className: "acv2-trtxt" },
-        tr.empty ? e("span", { className: "acv2-un" }, tr.label) : tr.shown.map((nm) => e("span", { className: "acv2-trname", key: nm }, nm)),
-        tr.extra ? e("span", {
-          className: "acv2-trmore", ref: moreTipRef,
-          onMouseEnter: () => {
-            const r = moreTipRef.current && moreTipRef.current.getBoundingClientRect();
-            if (r) setTip({ top: r.bottom + 6, left: r.left, text: tr.all });
-          },
-          onMouseLeave: () => setTip(null)
-        }, "+" + tr.extra + " more") : null
-      ),
-      tip ? createPortal(e("div", {
-        className: "acv2-tip", role: "tooltip",
-        style: { position: "fixed", top: tip.top, left: tip.left, zIndex: 10060 }
-      }, tip.text), document.body) : null
-    ),
-    e("div", null,
-      e("span", { className: "acv2-st " + statusChipKind(c), title: statusLabel(c) }, statusChipShort(c)),
-      registrationOpenLabel(c) ? e("p", { className: "acv2-regtag" + (canRegisterForCourse(c) ? " open" : " shut") }, registrationOpenLabel(c)) : null
-    ),
-    e("div", { className: "acv2-del" },
-      e("div", { className: "acv2-del-main", dangerouslySetInnerHTML: { __html: icon("calendar") + (del.dayLine || "") } }),
-      e("p", { className: "acv2-del-tz" }, "Beirut time")
-    ),
-    e("div", { className: "acv2-n" }, st === "Draft" ? "—" : String(n == null ? 0 : n)),
-    e("div", { className: "acv2-acts", onClick: (ev) => ev.stopPropagation() },
-      main ? e("button", { type: "button", className: "acv2-main" + (main.ghost ? " ghost" : ""), onClick: main.fn }, main.label) : null,
-      e("button", { type: "button", className: "acv2-more", ref: moreRef, "aria-expanded": open, "aria-haspopup": "menu", onClick: (ev) => { ev.stopPropagation(); setOpen((o) => !o); } }, "⋯"),
-      open ? createPortal(e("div", {
-        className: "acv2-menu acv2-menu-portal", role: "menu", ref: menuRef,
-        style: { position: "fixed", top: menuPos.top, left: menuPos.left, zIndex: 10050 },
-        onClick: (ev) => ev.stopPropagation()
-      },
-        e("button", { type: "button", role: "menuitem", onClick: () => { setOpen(false); actions.edit(c); } }, "Edit"),
-        e("button", { type: "button", role: "menuitem", onClick: () => { setOpen(false); actions.roster(c); } }, "Roster"),
-        e("button", { type: "button", role: "menuitem", onClick: () => { setOpen(false); actions.content(c); } }, "Course content"),
-        e("button", { type: "button", role: "menuitem", onClick: () => { setOpen(false); actions.gd(c); } }, "Grade distribution"),
-        (st === "Open" || st === "Closed") ? e("button", { type: "button", role: "menuitem", onClick: () => { setOpen(false); actions.setReg?.(c, st === "Open" ? "Closed" : "Open"); } }, st === "Open" ? "Close registration" : "Open registration") : null,
-        st === "Coming soon" ? e("button", { type: "button", role: "menuitem", disabled: true, title: "Scheduled courses stay Coming soon" }, "Registration: Open") : null,
-        e("button", { type: "button", role: "menuitem", className: "amber", onClick: () => { setOpen(false); actions.askArchive(c); } }, "Archive"),
-        e("button", { type: "button", role: "menuitem", className: "red", onClick: () => { setOpen(false); actions.askDel(c); } }, "Delete")
-      ), document.body) : null
+    e("div", { className: "acc-f", onClick: (ev) => ev.stopPropagation() },
+      ...left, next,
+      e("button", { type: "button", className: "acc-btn acc-more", ref: moreRef, "aria-label": "More actions", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen((o) => !o) }, "⋯"),
+      open ? createPortal(e("div", { className: "acv2-menu acv2-menu-portal", role: "menu", ref: menuRef, style: { position: "fixed", top: menuPos.top, left: menuPos.left, zIndex: 10050, width: 210 } }, ...menu), document.body) : null
     )
   );
 }
 
-function isActiveStatus(st) { return st === "Open" || st === "Closed"; }
-const COURSE_TABS = ["Active", "All", "Scheduled", "Ongoing", "Completed", "Archived"];
+const COURSE_TABS = ["All", "Ongoing", "Scheduled", "Draft", "Completed", "Archived"];
+const TAB_LABEL = { All: "All", Ongoing: "Ongoing", Scheduled: "Scheduled", Draft: "Drafts", Completed: "Completed", Archived: "Archived" };
 function readCourseTab() {
   try {
     let t = sessionStorage.getItem("ghz-courses-tab");
-    if (t === "Open" || t === "Closed") t = "Ongoing";
+    if (t === "Open" || t === "Closed" || t === "Active") t = "Ongoing";
     if (t === "Coming soon") t = "Scheduled";
     if (COURSE_TABS.includes(t)) return t;
   } catch (_) {}
-  return "Active";
+  return "All";
+}
+function rankOf(c) {
+  const b = badgeOf(c).k, st = c.status || "";
+  if (st === "Archived") return 5;
+  if (st === "Completed") return 4;
+  if (st === "Draft") return 3;
+  return b === "on" ? 0 : 1;
 }
 function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs, onOptimize, actions }) {
   courses = Array.isArray(courses) ? courses : [];
@@ -246,115 +307,93 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
   const [q, setQ] = useState("");
   const [hi, setHi] = useState("");
   const [dlg, setDlg] = useState(null);
-  const pickTab = (t) => {
-    setTab(t);
-    try { sessionStorage.setItem("ghz-courses-tab", t); } catch (_) {}
-  };
+  const [tools, setTools] = useState(false);
+  const [ex, setEx] = useState({});
+  const pickTab = (t) => { setTab(t); try { sessionStorage.setItem("ghz-courses-tab", t); } catch (_) {} };
   useEffect(() => {
-    requestAnimationFrame(() => hydrateCovers(document.querySelector(".admin-courses")));
-  }, [courses, q, tab]);
+    let live = true;
+    const pull = () => import("./AdminTools.js?v=1").then((m) => m.getData()).then((d) => { if (live) setEx(d || {}); }).catch(() => {});
+    pull();
+    window.addEventListener("ghz-admin-changed", pull);
+    return () => { live = false; window.removeEventListener("ghz-admin-changed", pull); };
+  }, [courses]);
+  useEffect(() => { requestAnimationFrame(() => hydrateCovers(document.querySelector(".admin-courses"))); }, [courses, q, tab]);
   useEffect(() => {
-    const th = document.querySelector(".admin-courses .acv2-th");
-    if (!th) return;
-    const kids = [...th.children].map((el) => Math.round(el.getBoundingClientRect().width));
-    console.log("[ghz-layout]", { innerWidth: window.innerWidth, headers: kids, labels: ["Course","Trainer","Status","Delivery","Students","Actions"] });
-  }, [courses, q, tab]);
-  useEffect(() => {
-    const onHi = (ev) => {
-      const id = String(ev.detail?.id || "");
-      setHi(id);
-      setTab(readCourseTab());
-    };
+    const onHi = (ev) => { setHi(String(ev.detail?.id || "")); const t = readCourseTab(); setTab(ev.detail?.id ? "All" : t); };
     window.addEventListener("ghz-highlight-course", onHi);
     return () => window.removeEventListener("ghz-highlight-course", onHi);
   }, []);
+  useEffect(() => {
+    if (!tools) return;
+    const close = (ev) => { if (!ev.target.closest?.(".acc-tools")) setTools(false); };
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [tools]);
   const wrapped = {
     ...actions,
-    askArchive: (c) => setDlg({
-      title: "Archive this course?",
-      message: "It will move to Archived and stay out of the live catalogue.",
-      name: c.title,
-      tone: "caution",
-      confirmLabel: "Archive",
-      onConfirm: async () => { await actions.archive(c); setDlg(null); }
-    }),
-    askDel: (c) => setDlg({
-      title: "Delete this course?",
-      message: "This cannot be undone.",
-      name: c.title,
-      tone: "danger",
-      confirmLabel: "Delete",
-      onConfirm: async () => { await actions.del(c); setDlg(null); }
-    })
+    askArchive: (c) => setDlg({ title: "Archive this course?", message: "It will move to Archived and stay out of the live catalogue.", name: c.title, tone: "caution", confirmLabel: "Archive", onConfirm: async () => { await actions.archive(c); setDlg(null); } }),
+    askDel: (c) => setDlg({ title: "Delete this course?", message: "This cannot be undone.", name: c.title, tone: "danger", confirmLabel: "Delete", onConfirm: async () => { await actions.del(c); setDlg(null); } })
   };
-  const tabs = COURSE_TABS;
-  const nOf = (t) => {
-    if (t === "All") return courses.length;
-    return courses.filter((c) => matchesAdminCourseTab(c, t)).length;
-  };
+  const inTab = (c, t) => t === "All" ? true : t === "Draft" ? c.status === "Draft" : matchesAdminCourseTab(c, t);
+  const nOf = (t) => courses.filter((c) => inTab(c, t)).length;
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
-    return courses.filter((c) => {
-      if (!matchesAdminCourseTab(c, tab)) return false;
-      if (!qq) return true;
-      const tr = trainerBits(c, users).label.toLowerCase();
-      return String(c.title || "").toLowerCase().includes(qq) || tr.includes(qq);
-    });
+    return courses.filter((c) => inTab(c, tab) && (!qq || String(c.title || "").toLowerCase().includes(qq) || trainerBits(c, users).all.toLowerCase().includes(qq)))
+      .sort((a, b) => rankOf(a) - rankOf(b) || (ymdMs(a.startDate) || 9e15) - (ymdMs(b.startDate) || 9e15) || String(a.title || "").localeCompare(String(b.title || "")));
   }, [courses, users, tab, q]);
 
-  if (error) {
-    return e("div", { className: "admin-courses acv2" },
-      e("p", { className: "acv2-err" }, String(error)),
-      e("button", { type: "button", className: "acv2-add", onClick: onRetry }, "Try again"),);
-  }
+  // Summary tiles
+  const liveC = courses.filter((c) => c.status === "Open" || c.status === "Closed" || c.status === "Coming soon");
+  const enrolled = courses.filter((c) => c.status !== "Archived").reduce((s2, c) => s2 + (Number(counts[c.id]) || 0), 0);
+  const revenue = (ex.registrations || []).filter((r) => r.status === "enrolled" || r.status === "confirmed").reduce((s2, r) => s2 + (Number(r.amount) || 0), 0);
+  const attention = liveC.filter((c) => {
+    const noTr = !(c.trainerIds || (c.trainerId ? [c.trainerId] : [])).length;
+    const rev = (ex.registrations || []).some((r) => r.courseId === c.id && r.status === "payment_submitted");
+    const s0 = ymdMs(c.startDate), d = Number.isFinite(s0) ? (s0 - todayMs()) / DAY : 99;
+    const noSes = d >= 0 && d <= 14 && !(ex.sessions || []).some((x) => x.courseId === c.id);
+    return noTr || rev || noSes;
+  }).length;
 
-  return e("div", { className: "admin-courses acv2" },
-    e("div", { className: "acv2-head" },
-      e("div", null, e("h2", null, "Courses"), e("p", null, "Manage courses, trainers, schedules and grade distributions")),
-      e("div", { style: { display: "flex", gap: 8, alignItems: "center" } },
+  if (error) {
+    return e("div", { className: "admin-courses acv2" }, e("p", { className: "acv2-err" }, String(error)), e("button", { type: "button", className: "acv2-add", onClick: onRetry }, "Try again"));
+  }
+  const tile = (icon, tone, v, l) => e("div", { className: "acc-kpi", key: l }, e("span", { className: "acc-kpi-ic " + tone }, svg(icon, 18)), e("div", null, e("b", null, v), e("span", null, l)));
+  return e("div", { className: "admin-courses acv2 acc" },
+    e("div", { className: "acc-head" },
+      e("div", null, e("h2", null, "Courses"), e("p", null, courses.length + " course" + (courses.length === 1 ? "" : "s") + (attention ? " · " + attention + " need" + (attention === 1 ? "s" : "") + " attention" : " · everything on track"))),
+      e("div", { className: "acc-hacts" },
         e(AdminPdfButton, { page: "Courses", getData: () => ({
-          page: "Courses",
-          filters: "Status: " + tab + (q ? " · Search: " + q : ""),
-          summary: "Total " + rows.length,
-          columns: [
-            { key: "title", label: "Title" }, { key: "trainer", label: "Trainer" }, { key: "level", label: "Level" },
-            { key: "status", label: "Status" }, { key: "start", label: "Start date" }, { key: "delivery", label: "Delivery" }, { key: "students", label: "Students" }
-          ],
-          rows: rows.map((c) => {
-            const t = trainerBits(c, users);
-            const d = delivery(c);
-            return { title: c.title, trainer: t.label, level: c.level || "—", status: statusLabel(c), start: fmtPdfDate(c.startDate) === "—" ? (c.startDate || "—") : c.startDate, delivery: d.line, students: String(counts[c.id] ?? "—") };
-          })
+          page: "Courses", filters: "Status: " + TAB_LABEL[tab] + (q ? " · Search: " + q : ""), summary: "Total " + rows.length,
+          columns: [{ key: "title", label: "Title" }, { key: "trainer", label: "Trainer" }, { key: "level", label: "Level" }, { key: "status", label: "Status" }, { key: "start", label: "Start date" }, { key: "delivery", label: "Delivery" }, { key: "students", label: "Students" }],
+          rows: rows.map((c) => ({ title: c.title, trainer: trainerBits(c, users).label, level: c.level || "—", status: statusLabel(c), start: fmtPdfDate(c.startDate) === "—" ? (c.startDate || "—") : c.startDate, delivery: delivery(c).line, students: String(counts[c.id] ?? "—") }))
         }) }),
-        e("button", { type: "button", className: "acv2-add", onClick: onThumbs, style: { background: "#fff", color: "#0F2747", border: "1px solid #E2E8F0" } }, "Generate thumbnails"),
-        onOptimize ? e("button", { type: "button", className: "acv2-add", onClick: onOptimize, style: { background: "#fff", color: "#0F2747", border: "1px solid #E2E8F0" } }, "Optimize courses") : null,
-        e("button", { type: "button", className: "acv2-add", onClick: onAdd }, icoPlus(), "Add course")
+        e("div", { className: "acc-tools" },
+          e("button", { type: "button", className: "acc-btn lg", "aria-haspopup": "menu", "aria-expanded": tools, onClick: () => setTools((v) => !v) }, "⋯ Tools"),
+          tools ? e("div", { className: "acv2-menu acc-tools-menu", role: "menu" },
+            e("button", { type: "button", role: "menuitem", onClick: () => { setTools(false); onThumbs?.(); } }, "Generate thumbnails"),
+            onOptimize ? e("button", { type: "button", role: "menuitem", onClick: () => { setTools(false); onOptimize(); } }, "Optimize courses") : null) : null
+        ),
+        e("button", { type: "button", className: "acv2-add acc-new", onClick: onAdd }, svg(IC.plus, 16), "New course")
       )
     ),
-    e("div", { className: "acv2-bar" },
-      e("div", { className: "acv2-pills" }, tabs.map((t) => e("button", {
-        type: "button", key: t, className: "acv2-pill" + (tab === t ? " on" : ""), onClick: () => pickTab(t)
-      }, adminCourseTabLabel(t) + " " + nOf(t)))),
-      e("input", { className: "acv2-search", placeholder: "Search title or trainer", value: q, onChange: (ev) => setQ(ev.target.value) })
+    e("div", { className: "acc-kpis" },
+      tile(IC.book, "green", String(liveC.length), "Live courses"),
+      tile(IC.users, "blue", String(enrolled), "Students enrolled"),
+      tile(IC.cash, "amber", money(revenue) + " USD", "Confirmed revenue"),
+      tile(IC.flag, attention ? "red" : "green", String(attention), attention ? "Need attention" : "Need attention · none")
     ),
-    e("div", { className: "acv2-card" },
-      e("div", { className: "acv2-th" },
-        e("div", null, "Course"), e("div", null, "Trainer"), e("div", null, "Status"),
-        e("div", null, "Delivery"),
-        e("div", { className: "acv2-nhead", title: "Students enrolled", "aria-label": "Students enrolled" }, peopleIco()),
-        e("div", null, "Actions")
-      ),
-      !courses.length && loading ? [1, 2, 3, 4].map((i) => e("div", { className: "acv2-row", key: i }, e("div", { className: "acv2-sk" }), e("div", { className: "acv2-sk" }), e("div", { className: "acv2-sk" }), e("div", { className: "acv2-sk" }), e("div", { className: "acv2-sk" }), e("div", { className: "acv2-sk" }))) :
-      rows.length ? rows.map((c) => e(Row, { key: c.id, c, users, n: counts[c.id], actions: wrapped, hi: hi === c.id })) :
-      e("div", { className: "acv2-empty" },
-        e("p", null, tab === "Active" && !q.trim() ? "No active courses" : "No courses match your search"),
-        e("button", { type: "button", className: "acv2-edit", onClick: () => { pickTab("All"); setQ(""); } }, tab === "Active" && !q.trim() ? "View all courses" : "Clear filters")
-      )
+    e("div", { className: "acc-bar" },
+      e("div", { className: "acc-tabs", role: "tablist" }, COURSE_TABS.map((t) => e("button", { type: "button", key: t, role: "tab", "aria-selected": tab === t, className: "acc-tab" + (tab === t ? " on" : ""), onClick: () => pickTab(t) }, TAB_LABEL[t], e("em", null, nOf(t))))),
+      e("label", { className: "acc-search" }, svg(IC.search, 16), e("input", { placeholder: "Search title or trainer", value: q, onChange: (ev) => setQ(ev.target.value), "aria-label": "Search courses" }))
     ),
-    e(ConfirmDialog, {
-      open: !!dlg, title: dlg?.title, message: dlg?.message, name: dlg?.name, tone: dlg?.tone,
-      confirmLabel: dlg?.confirmLabel, onCancel: () => setDlg(null), onConfirm: dlg?.onConfirm
-    })
+    !courses.length && loading
+      ? e("div", { className: "acc-grid" }, [1, 2, 3].map((i) => e("div", { className: "acc-card acc-sk", key: i })))
+      : rows.length
+        ? e("div", { className: "acc-grid" }, rows.map((c) => e(Card, { key: c.id, c, users, n: counts[c.id], ex, actions: wrapped, hi: hi === c.id })))
+        : e("div", { className: "acc-empty" },
+            e("p", null, q.trim() ? "No courses match your search" : "No " + TAB_LABEL[tab].toLowerCase() + " courses"),
+            e("button", { type: "button", className: "acc-btn", onClick: () => { pickTab("All"); setQ(""); } }, q.trim() ? "Clear search" : "View all courses")),
+    e(ConfirmDialog, { open: !!dlg, title: dlg?.title, message: dlg?.message, name: dlg?.name, tone: dlg?.tone, confirmLabel: dlg?.confirmLabel, onCancel: () => setDlg(null), onConfirm: dlg?.onConfirm })
   );
 }
 
