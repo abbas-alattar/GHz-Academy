@@ -728,10 +728,11 @@
       }
     }
   </style>
-  <style>html.ghz-intro body{visibility:hidden}html.ghz-intro #ghz-logout-wave{visibility:visible}html.ghz-intro{background:#09162B}</style>
+  <style>html.ghz-intro body{visibility:hidden}html.ghz-intro #ghzIntro{visibility:visible}html.ghz-intro{background:#09162B}</style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
 <body>
+  <script src="./intro-wave.js?v=r1"></script>
   <nav id="siteNav">
     <a class="brand" href="#home" aria-label="GHz Academy">
       <svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg>
@@ -1348,7 +1349,6 @@
       });
     })();
   </script>
-  <script type="module" src="./logo-wave.js?v=r2"></script>
 </body>
 </html>
 
