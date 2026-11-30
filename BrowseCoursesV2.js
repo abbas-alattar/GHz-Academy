@@ -109,7 +109,7 @@ function cardsHtml(rows, opts) {
       const lv = String(c?.level || "").trim() || "Level TBC";
       const dur = formatDuration(c) || String(c?.duration || "").trim() || "Duration TBC";
       const kind = statusChipKind(c);
-      const lab = courseStatusLabel(c);
+      const lab = showLab(c);
       const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Price on request";
       const cover = coverMarkup(c, "cc1-cover");
       let acts = "";
@@ -118,7 +118,7 @@ function cardsHtml(rows, opts) {
       const btns = acts.replace(/<span class="v2-enrolled"[^>]*>[\s\S]*?<\/span>/, "");
       const badges = (lab === "Ongoing · Registration closed" || kind === "closed")
         ? `<span class="v2-stchip ongoing"><i class="v2-dot green"></i>Ongoing</span><span class="v2-stchip closed"><i class="v2-dot amber"></i>Closed</span>`
-        : `<span class="v2-stchip ${esc(kind)}"><i class="v2-dot ${kind === "sched-open" ? "blue" : (kind === "ongoing" ? "green" : "amber")}"></i>${esc(lab.indexOf("Scheduled") === 0 ? "Scheduled" : (lab.indexOf("Ongoing") === 0 ? "Ongoing" : lab))}</span>`;
+        : `<span class="v2-stchip ${esc(kind)}"><i class="v2-dot ${lab.indexOf("Scheduled") === 0 ? "blue" : (kind === "ongoing" ? "green" : "amber")}"></i>${esc(lab.indexOf("Scheduled") === 0 ? schedTxt(c) : (lab.indexOf("Ongoing") === 0 ? "Ongoing" : lab))}</span>`;
       let clock = "To be announced";
       try { clock = timeLine(c); } catch { clock = "To be announced"; }
       const clockMain = String(clock).replace(/ Beirut time$/i, "");
@@ -154,6 +154,25 @@ function sessionsOf(c) {
   const n = Number(c?.sessionCount ?? c?.totalSessions ?? (typeof c?.sessions === "number" ? c.sessions : NaN));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
+function noDate(c) {
+  const v = c?.startDate; if (!v) return true;
+  try { if (typeof v.toDate === "function") return false; } catch {}
+  return !Number.isFinite(Date.parse(String(v).slice(0, 10) + "T00:00:00"));
+}
+/** Open courses with no start date yet are shown as Scheduled, not Ongoing. */
+function showLab(c) {
+  const lab = courseStatusLabel(c);
+  return lab === "Ongoing" && noDate(c) ? "Scheduled · Open for registration" : lab;
+}
+function schedTxt(c) {
+  const v = c?.startDate; let t = NaN;
+  try { t = v && typeof v.toDate === "function" ? v.toDate().getTime() : Date.parse(String(v || "").slice(0, 10) + "T00:00:00"); } catch {}
+  if (!Number.isFinite(t)) return "Scheduled";
+  const a = new Date(t); a.setHours(0, 0, 0, 0); const b = new Date(); b.setHours(0, 0, 0, 0);
+  const d = Math.round((a - b) / 86400000);
+  if (d <= 0) return d === 0 ? "Scheduled · Starts today" : "Scheduled";
+  return d === 1 ? "Scheduled · Starts tomorrow" : "Scheduled · Starts in " + d + " days";
+}
 function portalCardsHtml(rows, opts) {
   return rows.map((c) => {
     try {
@@ -161,9 +180,9 @@ function portalCardsHtml(rows, opts) {
       const desc = String(c?.short ?? c?.description ?? "").trim();
       const lv = String(c?.level || "").trim();
       const kind = statusChipKind(c);
-      const lab = courseStatusLabel(c);
-      const pillTxt = lab.indexOf("Scheduled") === 0 ? "Open for registration" : (lab === "Ongoing" ? "Ongoing" : (kind === "closed" ? "Registration closed" : lab));
-      const pillCls = pillTxt === "Ongoing" ? "on" : (pillTxt === "Open for registration" ? "open" : (/closed/i.test(pillTxt) ? "closed" : "soon"));
+      const lab = showLab(c);
+      const pillTxt = lab.indexOf("Scheduled") === 0 ? schedTxt(c) : (lab === "Ongoing" ? "Ongoing" : (kind === "closed" ? "Registration closed" : lab));
+      const pillCls = pillTxt === "Ongoing" ? "on" : (pillTxt.indexOf("Scheduled") === 0 ? "open" : (/closed/i.test(pillTxt) ? "closed" : "soon"));
       let acts = "";
       try { acts = String(opts.cardActions?.(c) || ""); } catch {}
       const chipM = acts.match(/<span class="v2-enrolled"[^>]*>([\s\S]*?)<\/span>/);
@@ -235,7 +254,7 @@ export function renderBrowseCoursesV2(opts) {
     if (portal) {
       ensurePortalCss();
       const tabs = ["all", ...STATUSES].map((s) =>
-        `<button type="button" class="sbr-tab${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : (s === "Coming soon" ? "Open for registration" : "Ongoing"))}${confirmed || visible.length ? `<b>${counts[s] || 0}</b>` : ""}</button>`).join("");
+        `<button type="button" class="sbr-tab${status===s?" on":""}" data-v2="status" data-val="${esc(s)}">${s === "all" ? "All" : (s === "Closed" ? "Registration closed" : (s === "Coming soon" ? "Scheduled" : "Ongoing"))}${confirmed || visible.length ? `<b>${counts[s] || 0}</b>` : ""}</button>`).join("");
       if (!host.querySelector(".sbr")) {
         host.innerHTML = `<div class="sbr v2-wrap">
           <div class="sbr-head"><div><h2>Explore courses</h2></div>
