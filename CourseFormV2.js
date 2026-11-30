@@ -165,142 +165,158 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
     } finally { setSaving(false); }
   };
 
-  return e("div", { className: "cfv2-dim", onClick: (ev) => { if (ev.target === ev.currentTarget && !saving) onClose(); } },
-    e("div", { className: "cfv2", role: "dialog", "aria-modal": "true" },
-      e("div", { className: "cfv2-h" },
-        e("div", null, e("h2", null, c.id ? "Edit course" : "Add course"), e("p", null, title || "Untitled course")),
-        e("button", { type: "button", className: "cfv2-x", "aria-label": "Close", onClick: onClose }, "×")
-      ),
-      e("div", { className: "cfv2-b" },
-        e("section", { className: "cfv2-sec cfv2-check" + (blocked ? " bad" : "") },
-          e("div", { className: "cfv2-check-h" },
-            e("h3", null, "Setup checklist"),
-            e("span", null, checklist.filter((x) => x.ok).length + " of " + checklist.length + " done")
-          ),
-          e("div", { className: "cfv2-check-bar" }, e("i", { style: { width: Math.round(checklist.filter((x) => x.ok).length / checklist.length * 100) + "%" } })),
-          e("ul", null, checklist.map((x) => e("li", { key: x.k, className: x.ok ? "ok" : (x.req ? "req" : "opt") },
-            e("span", { className: "cfv2-tick", "aria-hidden": "true" }, x.ok ? "✓" : ""),
-            x.label,
-            !x.ok ? e("small", null, x.req ? "Required to publish" : "Recommended") : null
-          ))),
-          blocked ? e("p", { className: "cfv2-err" }, "This course can't be published as Scheduled or Ongoing until the required items are done. You can still save it as a Draft.") : null
+  const ini = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const hueBg = (n) => { let h = 0; String(n || "").split("").forEach((ch) => { h = (h * 17 + ch.charCodeAt(0)) % 360; }); return `linear-gradient(135deg,hsl(${h},62%,42%),hsl(${(h + 40) % 360},70%,56%))`; };
+  const zoneLabel = (ZONES.find((z) => z.id === zone) || ZONES[0]).label;
+  const trNames = trainerIds.map((id) => (trainers.find((t) => t.id === id) || {}).name).filter(Boolean);
+  const STAT_OPTS = [["Draft", "Draft", "Hidden from students"], ["Coming soon", "Scheduled", "Open for registration, not started"], ["Open", "Ongoing", "Running now"], ["Completed", "Completed", "Finished"], ["Archived", "Archived", "Out of the catalogue"]];
+  const statKey = status === "Closed" ? "Open" : status;
+  const secDone = {
+    basics: !!String(title).trim() && !!String(short).trim(),
+    content: outline.some((m) => String(m.title || "").trim()) || !!String(full).trim(),
+    schedule: days.length > 0 && !!startDate,
+    team: trainerIds.length > 0,
+    pricing: String(price).trim() !== "" && Number(price) >= 0,
+    cover: !!coverImage
+  };
+  const NAV = [["basics", "Basics"], ["content", "Content & outline"], ["schedule", "Schedule"], ["team", "Trainers"], ["pricing", "Price & status"], ["cover", "Cover photo"]];
+  const go = (id) => { const el = document.getElementById("cf3-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const fmtD = (d) => { if (!d) return ""; const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : d; };
+  const done = checklist.filter((x) => x.ok).length;
+  const sec = (id, ttl, hint, ...kids) => e("section", { className: "cf3-sec", id: "cf3-" + id, key: id },
+    e("div", { className: "cf3-sec-h" }, e("h3", null, ttl), hint ? e("p", null, hint) : null), ...kids);
+
+  return e("div", { className: "cfv2-dim cf3-dim", onClick: (ev) => { if (ev.target === ev.currentTarget && !saving) onClose(); } },
+    e("div", { className: "cfv2 cf3", role: "dialog", "aria-modal": "true", "aria-label": c.id ? "Edit course" : "New course" },
+      e("header", { className: "cf3-h" },
+        e("div", { className: "cf3-h-t" },
+          e("small", null, c.id ? "Edit course" : "New course"),
+          e("h2", null, title || "Untitled course")
         ),
-        e("section", { className: "cfv2-sec" },
-          e("h3", null, "Basics"),
-          e(Field, { label: "Title", err: errs.title }, e("input", { id: "ctitle", value: title, onChange: (ev) => setTitle(ev.target.value) })),
-          e(Field, { label: "Short description", help: String(short).length + "/140" }, e("input", { id: "cshort", maxLength: 140, value: short, onChange: (ev) => setShort(ev.target.value.slice(0, 140)) })),
-          e("div", null, e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Level"),
-            e("div", { className: "cfv2-pills", style: { marginTop: 8 } }, LEVELS.map((lv) => e("button", { type: "button", key: lv, className: "cfv2-pill" + (level === lv ? " on" : ""), onClick: () => setLevel(lv) }, lv))),
-            e("input", { id: "clev", type: "hidden", value: level })
+        e("div", { className: "cf3-h-acts" },
+          errs.publish ? e("span", { className: "cfv2-err cf3-herr" }, errs.publish) : null,
+          e("button", { type: "button", className: "cf3-btn ghost", onClick: onClose, disabled: saving }, "Cancel"),
+          e("button", { type: "button", className: "cf3-btn pri", id: "saveCourse", onClick: save, disabled: saving || blocked, title: blocked ? "Finish the required checklist items first" : "" }, saving ? "Saving…" : (c.id ? "Save changes" : "Create course")),
+          e("button", { type: "button", className: "cfv2-x cf3-x", "aria-label": "Close", onClick: onClose }, "×")
+        )
+      ),
+      e("div", { className: "cf3-body" },
+        e("nav", { className: "cf3-nav", "aria-label": "Sections" },
+          NAV.map(([id, lab]) => e("button", { type: "button", key: id, onClick: () => go(id) }, e("span", { className: "cf3-dot" + (secDone[id] ? " ok" : "") }, secDone[id] ? "✓" : ""), lab))
+        ),
+        e("div", { className: "cf3-main cfv2-b" },
+          sec("basics", "Basics", "What the course is and who it's for.",
+            e(Field, { label: "Course title", err: errs.title }, e("input", { id: "ctitle", value: title, placeholder: "e.g. 5G Radio Network Planning", onChange: (ev) => setTitle(ev.target.value) })),
+            e(Field, { label: "Short description", help: String(short).length + " / 140 · shown on course cards" }, e("input", { id: "cshort", maxLength: 140, value: short, placeholder: "One sentence that sells the course", onChange: (ev) => setShort(ev.target.value.slice(0, 140)) })),
+            e("div", { className: "cf3-grid2" },
+              e("div", null, e("span", { className: "cf3-lab" }, "Level"),
+                e("div", { className: "cf3-seg" }, LEVELS.map((lv) => e("button", { type: "button", key: lv, className: level === lv ? "on" : "", onClick: () => setLevel(lv) }, lv))),
+                e("input", { id: "clev", type: "hidden", value: level })),
+              e(Field, { label: "Duration" }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => setDuration(ev.target.value) }))
+            ),
+            e(Field, { label: "Prerequisites" }, e("input", { id: "cpre", value: prerequisites, placeholder: "e.g. Basic wireless background", onChange: (ev) => setPrerequisites(ev.target.value) }))
           ),
-          e(Field, { label: "Duration" }, e("input", { id: "cdur", value: duration, onChange: (ev) => setDuration(ev.target.value) })),
-          e("div", null,
-            e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Cover photo (optional)"),
-            e("p", { className: "cfv2-help" }, "Optional JPG or PNG. Cropped to 16:9 at 640×360, under 80 KB."),
+          sec("content", "Content & outline", "The full description and the modules students will cover.",
+            e(Field, { label: "Full description" }, e("textarea", { id: "cfull", value: full, placeholder: "Describe what students will learn and do…", onChange: (ev) => setFull(ev.target.value) })),
+            e("div", null, e("span", { className: "cf3-lab" }, "Outline · " + outline.length + " module" + (outline.length === 1 ? "" : "s")),
+              e("div", { className: "cf3-mods" }, outline.map((m, i) => e("div", {
+                className: "cfv2-mod cf3-mod", key: i, draggable: true,
+                onDragStart: () => setDrag(i), onDragOver: (ev) => ev.preventDefault(), onDrop: () => { if (drag != null) move(drag, i); setDrag(null); }
+              },
+                e("span", { className: "cf3-grip", "aria-hidden": "true" }, "⋮⋮"),
+                e("span", { className: "cfv2-num" }, String(i + 1)),
+                e("div", { className: "cf3-mod-f" },
+                  e("input", { "data-mt": true, placeholder: "Module title", value: m.title, onChange: (ev) => setOutline((list) => list.map((x, j) => j === i ? { ...x, title: ev.target.value } : x)) }),
+                  e("input", { "data-md": true, placeholder: "Short description (optional)", value: m.description, onChange: (ev) => setOutline((list) => list.map((x, j) => j === i ? { ...x, description: ev.target.value } : x)) })
+                ),
+                e("div", { className: "cf3-mod-a" },
+                  e("button", { type: "button", className: "cfv2-ib", "aria-label": "Move up", onClick: () => move(i, i - 1) }, "↑"),
+                  e("button", { type: "button", className: "cfv2-ib", "aria-label": "Move down", onClick: () => move(i, i + 1) }, "↓"),
+                  e("button", { type: "button", className: "cfv2-ib red", "aria-label": "Remove module", onClick: () => setOutline((list) => list.filter((_, j) => j !== i)) }, "✕")
+                )
+              ))),
+              e("button", { type: "button", className: "cfv2-addm", id: "addMod", onClick: () => setOutline((list) => [...list, { title: "", description: "" }]) }, "+ Add module")
+            )
+          ),
+          sec("schedule", "Schedule", "When the course runs. Times are shown to students in their own time too.",
+            e("div", null, e("span", { className: "cf3-lab" }, "Delivery days"),
+              e("div", { className: "cf3-days", id: "cdays" }, DAYS.map((d) => e("button", { type: "button", key: d, "data-day": d, className: days.includes(d) ? "on" : "", "aria-pressed": days.includes(d), onClick: () => toggleDay(d) }, d)))),
+            e("div", { className: "cf3-grid3" },
+              e(Field, { label: "From" }, e("input", { type: "time", value: from, onChange: (ev) => setFrom(ev.target.value) })),
+              e(Field, { label: "To" }, e("input", { type: "time", value: to, onChange: (ev) => setTo(ev.target.value) })),
+              e(Field, { label: "Timezone" }, e("select", { value: zone, onChange: (ev) => setZone(ev.target.value) }, ZONES.map((z) => e("option", { key: z.id, value: z.id }, z.label))))
+            ),
+            e("input", { id: "ctime", type: "hidden", value: sessionTime }),
+            e("div", { className: "cf3-grid2" },
+              e(Field, { label: "Start date" }, e("input", { id: "cstart", type: "date", value: startDate, onChange: (ev) => setStartDate(ev.target.value) })),
+              e(Field, { label: "End date", err: errs.endDate }, e("input", { id: "cend", type: "date", value: endDate, min: startDate || undefined, onChange: (ev) => setEndDate(ev.target.value) }))
+            ),
+            e("p", { className: "cf3-note" }, (days.length ? days.join(" · ") : "No days selected") + " · " + pretty(from) + " – " + pretty(to) + " (" + zoneLabel + ")")
+          ),
+          sec("team", "Trainers", "Pick one or more trainers. They will see this course in their portal.",
+            trLoad ? e("p", { className: "cfv2-help" }, "Loading trainers…") : null,
+            trErr ? e("p", { className: "cfv2-err" }, "Trainers could not load. ", e("button", { type: "button", className: "cfv2-can", onClick: loadTrainers }, "Retry")) : null,
+            e("div", { className: "cf3-trs", id: "ctrain" }, (Array.isArray(trainers) ? trainers : []).map((t) => {
+              const on = trainerIds.includes(t.id);
+              return e("button", { type: "button", key: t.id, className: "cf3-tr" + (on ? " on" : ""), "aria-pressed": on, onClick: () => toggleTr(t.id) },
+                e("span", { className: "cf3-av", style: { background: hueBg(t.name) } }, ini(t.name)),
+                e("span", { className: "cf3-tr-t" }, e("b", null, t.name), t.email ? e("small", null, t.email) : null),
+                e("span", { className: "cf3-chk" }, on ? "✓" : ""));
+            })),
+            !trLoad && !trErr && !trainers.length ? e("p", { className: "cfv2-help" }, "No trainers yet. Add one from the Trainers page.") : null
+          ),
+          sec("pricing", "Price & status", "",
+            e("div", { className: "cf3-grid2" },
+              e(Field, { label: "Price", help: "0 means the course is free" }, e("input", { id: "cprice", type: "number", min: 0, value: price, onChange: (ev) => setPrice(ev.target.value) })),
+              e(Field, { label: "Currency" }, e("input", { id: "ccur", value: currency, onChange: (ev) => setCurrency(ev.target.value.toUpperCase()) }))
+            ),
+            e("div", null, e("span", { className: "cf3-lab" }, "Status"),
+              e("div", { className: "cf3-stat" }, STAT_OPTS.map(([val, lab, hint]) => e("button", { type: "button", key: val, className: "st-" + val.replace(/\s/g, "") + (statKey === val ? " on" : ""), onClick: () => setStatus(val) }, e("b", null, lab), e("small", null, hint)))),
+              e("input", { id: "cstat", type: "hidden", value: status })),
+            (status === "Open" || status === "Closed") ? e("label", { className: "cf3-switch" },
+              e("input", { type: "checkbox", checked: status === "Open", onChange: (ev) => setStatus(ev.target.checked ? "Open" : "Closed") }),
+              e("span", { className: "cf3-sw" }),
+              e("span", null, e("b", null, status === "Open" ? "Registration open" : "Registration closed"), e("small", null, "Closing stops new registrations. Enrolled students are not affected."))
+            ) : null,
+            status === "Coming soon" ? e("p", { className: "cf3-note" }, "Scheduled courses are open for registration until they start.") : null
+          ),
+          sec("cover", "Cover photo", "Optional. Used on the website and student portal. JPG or PNG, cropped to 16:9.",
             e("input", { id: "ccover", type: "file", accept: "image/jpeg,image/png,.jpg,.jpeg,.png", style: { display: "none" }, onChange: async (ev) => {
-              const file = ev.target.files && ev.target.files[0];
-              ev.target.value = "";
-              if (!file) return;
-              setCoverErr("");
-              try {
-                const data = await compressCover(file);
-                setCoverImage(data);
-              } catch (er) {
-                setCoverErr(er && er.message === "too large" ? "That photo could not be made smaller than 150 KB." : "Please choose a JPG or PNG image.");
-              }
+              const file = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!file) return; setCoverErr("");
+              try { setCoverImage(await compressCover(file)); } catch (er) { setCoverErr(er && er.message === "too large" ? "That photo could not be made smaller than 150 KB." : "Please choose a JPG or PNG image."); }
             } }),
-            coverImage ? e("div", { className: "cfv2-cover" },
-              e("img", { src: coverImage, alt: "Cover preview" }),
-              e("div", { className: "cfv2-cover-acts" },
-                e("button", { type: "button", className: "cfv2-can", onClick: () => document.getElementById("ccover")?.click() }, "Replace"),
-                e("button", { type: "button", className: "cfv2-can", onClick: () => { setCoverImage(""); setCoverErr(""); } }, "Use default cover")
-              )
-            ) : e("div", null,
-              e("div", { className: "cfv2-cover", dangerouslySetInnerHTML: { __html: coverFor({ title, id: c.id }) } }),
-              e("button", { type: "button", className: "cfv2-can", onClick: () => document.getElementById("ccover")?.click() }, "Upload cover"),
-              e("button", { type: "button", className: "cfv2-can", style: { marginLeft: 8 }, onClick: () => { setCoverImage(""); setCoverErr(""); } }, "Use default cover")
+            e("div", { className: "cf3-cover" },
+              coverImage ? e("img", { src: coverImage, alt: "Cover preview" }) : e("div", { className: "cf3-cover-def", dangerouslySetInnerHTML: { __html: coverFor({ title, id: c.id }) } }),
+              e("div", { className: "cf3-cover-a" },
+                e("button", { type: "button", className: "cf3-btn ghost", onClick: () => document.getElementById("ccover")?.click() }, coverImage ? "Replace photo" : "Upload photo"),
+                coverImage ? e("button", { type: "button", className: "cf3-btn ghost", onClick: () => { setCoverImage(""); setCoverErr(""); } }, "Use default cover") : e("small", null, "Using the default cover"))
             ),
             coverErr ? e("span", { className: "cfv2-err" }, coverErr) : null
           )
         ),
-        e("section", { className: "cfv2-sec" },
-          e("h3", null, "Content"),
-          e(Field, { label: "Full description" }, e("textarea", { id: "cfull", value: full, onChange: (ev) => setFull(ev.target.value) })),
-          e("div", null, e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Outline"),
-            outline.map((m, i) => e("div", {
-              className: "cfv2-mod", key: i, draggable: true,
-              onDragStart: () => setDrag(i),
-              onDragOver: (ev) => ev.preventDefault(),
-              onDrop: () => { if (drag != null) move(drag, i); setDrag(null); }
-            },
-              e("span", { "aria-hidden": "true" }, "⋮⋮"),
-              e("span", { className: "cfv2-num" }, String(i + 1)),
-              e("div", { style: { display: "grid", gap: 6 } },
-                e("input", { "data-mt": true, placeholder: "Module title", value: m.title, onChange: (ev) => setOutline((list) => list.map((x, j) => j === i ? { ...x, title: ev.target.value } : x)) }),
-                e("input", { "data-md": true, placeholder: "Short description", value: m.description, onChange: (ev) => setOutline((list) => list.map((x, j) => j === i ? { ...x, description: ev.target.value } : x)) })
+        e("aside", { className: "cf3-side" },
+          e("div", { className: "cf3-card" + (blocked ? " bad" : "") },
+            e("div", { className: "cf3-card-h" }, e("h4", null, "Setup checklist"), e("span", null, done + "/" + checklist.length)),
+            e("div", { className: "cfv2-check-bar" }, e("i", { style: { width: Math.round(done / checklist.length * 100) + "%" } })),
+            e("ul", { className: "cf3-ck" }, checklist.map((x) => e("li", { key: x.k, className: x.ok ? "ok" : (x.req ? "req" : "opt") },
+              e("span", { className: "cfv2-tick" }, x.ok ? "✓" : ""), e("span", null, x.label), !x.ok ? e("small", null, x.req ? "Required" : "Optional") : null))),
+            blocked ? e("p", { className: "cfv2-err" }, "Finish the required items to publish. You can still save as Draft.") : null
+          ),
+          e("div", { className: "cf3-card cf3-prev" },
+            e("div", { className: "cf3-card-h" }, e("h4", null, "Preview"), e("span", null, "as students see it")),
+            e("div", { className: "cf3-prev-b" },
+              e("div", { className: "cf3-prev-top" }, e("span", { className: "cf3-lvl" }, level), e("span", { className: "cf3-pst st-" + statKey.replace(/\s/g, "") }, (STAT_OPTS.find((o) => o[0] === statKey) || [, status])[1])),
+              e("b", null, title || "Untitled course"),
+              e("p", null, short || "Short description will appear here."),
+              e("ul", null,
+                e("li", null, "📅 ", startDate ? "Starts " + fmtD(startDate) : "Start date not set"),
+                e("li", null, "🕕 ", (days.length ? days.join(" · ") + " · " : "") + pretty(from) + " – " + pretty(to)),
+                e("li", null, "👤 ", trNames.length ? trNames.join(", ") : "Trainer to be announced")
               ),
-              e("div", { style: { display: "flex", gap: 4 } },
-                e("button", { type: "button", className: "cfv2-ib", "aria-label": "Move up", onClick: () => move(i, i - 1) }, "↑"),
-                e("button", { type: "button", className: "cfv2-ib", "aria-label": "Move down", onClick: () => move(i, i + 1) }, "↓"),
-                e("button", { type: "button", className: "cfv2-ib red", "aria-label": "Remove", onClick: () => setOutline((list) => list.filter((_, j) => j !== i)) }, "🗑")
-              )
-            )),
-            e("button", { type: "button", className: "cfv2-addm", id: "addMod", onClick: () => setOutline((list) => [...list, { title: "", description: "" }]) }, "+ Add module")
+              e("div", { className: "cf3-price" }, Number(price) > 0 ? Number(price).toLocaleString("en-US") + " " + (currency || "USD") : "Free")
+            )
           )
-        ),
-        e("section", { className: "cfv2-sec" },
-          e("h3", null, "Schedule"),
-          e("div", null, e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Delivery days"),
-            e("div", { className: "cfv2-days", id: "cdays" }, DAYS.map((d) => e("button", {
-              type: "button", key: d, "data-day": d, className: "cfv2-day" + (days.includes(d) ? " on" : ""), onClick: () => toggleDay(d)
-            }, days.includes(d) ? "✓ " + d : d))),
-            e("p", { className: "cfv2-help" }, days.length ? days.join(" · ") : "No days selected")
-          ),
-          e("div", { className: "cfv2-row2" },
-            e(Field, { label: "From" }, e("input", { type: "time", value: from, onChange: (ev) => setFrom(ev.target.value) })),
-            e(Field, { label: "To" }, e("input", { type: "time", value: to, onChange: (ev) => setTo(ev.target.value) }))
-          ),
-          e(Field, { label: "Timezone" }, e("select", { value: zone, onChange: (ev) => setZone(ev.target.value) }, ZONES.map((z) => e("option", { key: z.id, value: z.id }, z.label)))),
-          e("p", { className: "cfv2-help" }, pretty(from) + " – " + pretty(to) + " (" + (ZONES.find((z) => z.id === zone)?.label || "Beirut time") + ")"),
-          e("input", { id: "ctime", type: "hidden", value: sessionTime }),
-          e("div", { className: "cfv2-row2" },
-            e(Field, { label: "Start date" }, e("input", { id: "cstart", type: "date", value: startDate, onChange: (ev) => setStartDate(ev.target.value) })),
-            e(Field, { label: "End date", err: errs.endDate }, e("input", { id: "cend", type: "date", value: endDate, min: startDate || undefined, onChange: (ev) => setEndDate(ev.target.value) }))
-          ),
-          e(Field, { label: "Prerequisites" }, e("input", { id: "cpre", value: prerequisites, onChange: (ev) => setPrerequisites(ev.target.value) }))
-        ),
-        e("section", { className: "cfv2-sec" },
-          e("h3", null, "Trainers & pricing"),
-          e("div", null, e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Trainer(s)"),
-            trLoad ? e("p", { className: "cfv2-help" }, "Loading trainers…") : null,
-            trErr ? e("p", { className: "cfv2-err" }, "Trainers could not load. ", e("button", { type: "button", className: "cfv2-can", onClick: loadTrainers }, "Retry")) : null,
-            e("div", { className: "cfv2-train", id: "ctrain" }, (Array.isArray(trainers) ? trainers : []).map((t) => e("button", {
-              type: "button", key: t.id, className: "cfv2-pill" + (trainerIds.includes(t.id) ? " on" : ""), onClick: () => toggleTr(t.id)
-            }, t.name)))
-          ),
-          e("div", { className: "cfv2-row2" },
-            e(Field, { label: "Price" }, e("input", { id: "cprice", type: "number", value: price, onChange: (ev) => setPrice(ev.target.value) })),
-            e(Field, { label: "Currency" }, e("input", { id: "ccur", value: currency, onChange: (ev) => setCurrency(ev.target.value) }))
-          ),
-          e("div", null, e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Status"),
-            e("div", { className: "cfv2-pills", style: { marginTop: 8 } }, STATUSES.map((s) => e("button", { type: "button", key: s, className: "cfv2-pill" + (status === s ? " on" : ""), onClick: () => setStatus(s) }, s === "Coming soon" ? "Scheduled" : s === "Open" ? "Ongoing" : s === "Closed" ? "Ongoing · Registration closed" : s))),
-            e("input", { id: "cstat", type: "hidden", value: status })
-          ),
-          (status === "Open" || status === "Closed" || status === "Coming soon") ? e("div", { className: "cfv2-regsw" },
-            e("span", { style: { fontSize: 13, fontWeight: 600 } }, "Registration"),
-            status === "Coming soon"
-              ? e("p", { className: "cfv2-help" }, "Scheduled courses stay Coming soon. Registration stays open until you change status.")
-              : e("div", { className: "cfv2-pills", style: { marginTop: 8 } },
-                  e("button", { type: "button", className: "cfv2-pill" + (status === "Open" ? " on" : ""), onClick: () => setStatus("Open") }, "Open"),
-                  e("button", { type: "button", className: "cfv2-pill" + (status === "Closed" ? " on" : ""), onClick: () => setStatus("Closed") }, "Closed")
-                ),
-            e("p", { className: "cfv2-help" }, "Closed stops new registrations. Enrolled students are not affected.")
-          ) : null
-        ),),
-      e("div", { className: "cfv2-f" },
-        errs.publish ? e("span", { className: "cfv2-err cfv2-ferr" }, errs.publish) : null,
-        e("button", { type: "button", className: "cfv2-can", onClick: onClose, disabled: saving }, "Cancel"),
-        e("button", { type: "button", className: "cfv2-save", id: "saveCourse", onClick: save, disabled: saving || blocked, title: blocked ? "Finish the required checklist items first" : "" }, saving ? "Saving…" : "Save changes")
+        )
       )
     )
   );

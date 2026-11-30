@@ -17,8 +17,8 @@
   <link rel="stylesheet" href="./ghz-responsive.css" />
   <link rel="stylesheet" href="./PageTransition.css" />
   <link rel="stylesheet" href="./AdminDashboardV2.css?v=r2" />
-  <link rel="stylesheet" href="./AdminCoursesV2.css?v=r3" />
-  <link rel="stylesheet" href="./CourseFormV2.css?v=r2" />
+  <link rel="stylesheet" href="./AdminCoursesV2.css?v=r4" />
+  <link rel="stylesheet" href="./CourseFormV2.css?v=r3" />
   <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminStudentsV2.css?v=3-r2" />
   <link rel="stylesheet" href="./AdminTrainersV2.css?v=r2" />
@@ -153,7 +153,7 @@
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
     import { protect } from "./auth-guard.js?v=auth10-r5";
-    import { bootPortalSpa } from "./portal-spa.js?v=r3";
+    import { bootPortalSpa } from "./portal-spa.js?v=r4";
     bootPortalSpa();
     import { bootNotify } from "./portal-notify.js";
     import { bootPageMotion } from "./PageTransition.js";
@@ -172,11 +172,11 @@
     import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
     import { showConfirmDialog } from "./ConfirmDialog.js";
     const LA = (p) => import(p);
-    const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt3")).renderAdminCoursesV2(host, opts);
+    const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt4")).renderAdminCoursesV2(host, opts);
     const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt3-r8")).bootCourseFormV2(host, opts || {});
-    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt3-r8")).unmountCourseFormV2(); } catch (_) {} };
+    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt4")).bootCourseFormV2(host, opts || {});
+    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt4")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (a) => (await LA("./TrainerFormV2.js?v=opt2")).bootTrainerFormV2(a);
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt2")).unmountTrainerFormV2(); } catch (_) {} };
     const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt8")).renderAdminRegistrationsV2(host, opts);

@@ -121,10 +121,12 @@ function todayMs() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getT
 function ymdMs(s) { const p = parseYmd(s); return p ? new Date(p.y, p.mo - 1, p.d).getTime() : NaN; }
 function tsMs(v) { try { if (!v) return 0; if (v.toMillis) return v.toMillis(); if (v.toDate) return v.toDate().getTime(); if (typeof v.seconds === "number") return v.seconds * 1000; const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; } catch { return 0; } }
 function prettyTime(t) {
-  const m = String(t || "").match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
-  if (!m) return String(t || "").trim();
-  const f = (h, mi) => { h = +h; return ((h % 12) || 12) + (mi !== "00" ? ":" + mi : "") + (h < 12 ? " AM" : " PM"); };
-  const a = f(m[1], m[2]), b = f(m[3], m[4]);
+  const raw = String(t || "");
+  const m = raw.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[-–]\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return raw.replace(/,?\s*Beirut time/i, "").trim();
+  const h24 = (h, ap) => { h = +h; if (ap) { ap = ap.toUpperCase(); if (ap === "PM" && h < 12) h += 12; if (ap === "AM" && h === 12) h = 0; } return h; };
+  const f = (h, mi) => ((h % 12) || 12) + (mi !== "00" ? ":" + mi : "") + (h < 12 ? " AM" : " PM");
+  const a = f(h24(m[1], m[3]), m[2]), b = f(h24(m[4], m[6]), m[5]);
   return (a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a) + "–" + b;
 }
 function setupOf(c) {
@@ -241,6 +243,7 @@ function Card({ c, users, n, ex, actions, hi }) {
   const mi = (label, fn, cls, dis) => e("button", { type: "button", role: "menuitem", key: label, className: cls || "", disabled: !!dis, onClick: () => { setOpen(false); fn(); } }, label);
   const menu = [
     mi("Edit", () => actions.edit(c)), mi("Course content", () => actions.content(c)), mi("Roster", () => actions.roster(c)), mi("Grade distribution", () => actions.gd(c)),
+    st === "Completed" ? mi("Grades", goGrades) : null,
     st === "Coming soon" ? mi("Start course now (Ongoing)", () => actions.publish(c)) : null,
     (st === "Open" || st === "Closed") ? mi(st === "Open" ? "Close registration" : "Open registration", () => actions.setReg?.(c, st === "Open" ? "Closed" : "Open")) : null,
     (st === "Open" || st === "Closed") ? mi("Mark completed", () => actions.complete(c)) : null,
@@ -249,31 +252,38 @@ function Card({ c, users, n, ex, actions, hi }) {
     mi("Delete", () => actions.askDel(c), "red")
   ].filter(Boolean);
 
-  const stat = (v, l, tone) => e("div", { key: l }, e("b", { className: tone || "" }, v), e("span", null, l));
-  return e("article", { ref: cardRef, className: "acc-card" + (hi ? " acc-hi" : "") + (st === "Archived" ? " acc-arch" : "") },
-    e("div", { className: "acc-cov", onClick: () => actions.edit(c), role: "button", tabIndex: -1, "aria-label": "Edit " + (c.title || "course") },
-      e("div", { className: "acc-art", dangerouslySetInnerHTML: { __html: coverMarkup(c, "acc-cover") } }),
-      e("span", { className: "acc-badge " + b.k }, b.text)
-    ),
-    e("div", { className: "acc-b" },
-      e("h3", { title: c.title || "Untitled" }, c.title || "Untitled"),
-      st === "Draft" ? null : (tr.empty
-        ? e("div", { className: "acc-warn" }, svg(IC.warn, 15), "No trainer assigned")
-        : e("div", { className: "acc-tr" }, e("span", { className: "acc-av", style: { background: avBg(tr.names[0]) } }, initials(tr.names[0])), e("span", { title: tr.all }, tr.label + (tr.extra ? " +" + tr.extra : "")))),
-      e("div", { className: "acc-line" }, svg(IC.cal, 15), e("span", null, schedLine)),
+  const lvl = String(c.level || "").trim();
+  const sub = st === "Draft" ? "Draft · not visible to students" : [lvl, c.duration && !/announced/i.test(c.duration) ? c.duration : ""].filter(Boolean).join(" · ");
+  const schedMain = st === "Completed" ? (tsMs(c.completedAt) ? "Finished " + Math.max(0, Math.round((Date.now() - tsMs(c.completedAt)) / DAY)) + " days ago" : "Finished") : (when || "Not set");
+  const schedSub = st === "Completed" ? (avg != null ? "Average grade " + avg + "%" : "") : live ? (nx || (ses.length ? "" : "No sessions yet")) : (c.startDate ? "Starts " + shortDay(parseYmd(c.startDate)) : "");
+  return e("div", { ref: cardRef, role: "row", className: "act-row s-" + b.k + (hi ? " act-hi" : "") + (st === "Archived" ? " act-arch" : "") },
+    e("div", { className: "act-c act-course", role: "cell" },
+      e("button", { type: "button", className: "act-title", onClick: () => actions.edit(c), title: c.title || "Untitled" }, c.title || "Untitled"),
+      e("span", { className: "act-sub" }, sub || "—"),
       (st === "Draft" || (live && setup.done < setup.total))
-        ? e("div", { className: "acc-setup", title: setup.missing.length ? "Missing: " + setup.missing.join(", ") : "" },
-            e("div", { className: "acc-setup-h" }, e("span", null, "Setup" + (setup.missing.length ? " · missing " + setup.missing.join(", ").toLowerCase() : "")), e("b", null, setup.done + " of " + setup.total)),
-            e("div", { className: "acc-prog" }, e("i", { style: { width: Math.round(setup.done / setup.total * 100) + "%" } })))
-        : null,
-      st === "Draft" ? null : e("div", { className: "acc-stats" },
-        stat(String(students || 0), "Students"),
-        stat(money(paid), "USD paid"),
-        st === "Completed" ? stat(certs + "/" + (students || 0), "Certificates", students > certs ? "amber" : "") : stat(String(review.length), "To review", review.length ? "amber" : "")
-      )
+        ? e("div", { className: "act-setup", title: setup.missing.length ? "Missing: " + setup.missing.join(", ") : "" },
+            e("div", { className: "act-prog" }, e("i", { style: { width: Math.round(setup.done / setup.total * 100) + "%" } })),
+            e("small", null, "Setup " + setup.done + "/" + setup.total + (setup.missing.length ? " · missing " + setup.missing.join(", ").toLowerCase() : "")))
+        : null
     ),
-    e("div", { className: "acc-f", onClick: (ev) => ev.stopPropagation() },
-      ...left, next,
+    e("div", { className: "act-c act-trc", role: "cell" },
+      tr.empty
+        ? e("span", { className: "act-warn" }, svg(IC.warn, 14), "No trainer")
+        : e("span", { className: "act-tr" }, e("span", { className: "act-av", style: { background: avBg(tr.names[0]) } }, initials(tr.names[0])), e("span", { className: "act-trn", title: tr.all }, tr.label + (tr.extra ? " +" + tr.extra : "")))
+    ),
+    e("div", { className: "act-c act-stc", role: "cell" },
+      e("span", { className: "act-badge " + b.k }, b.text.split(" · ")[0]),
+      b.text.indexOf(" · ") > 0 ? e("small", null, b.text.split(" · ").slice(1).join(" · ").replace(/^./, (m) => m.toUpperCase())) : null),
+    e("div", { className: "act-c act-sched", role: "cell" },
+      e("span", null, schedMain),
+      schedSub ? e("small", { className: /No sessions/.test(schedSub) ? "warn" : "" }, schedSub) : null
+    ),
+    e("div", { className: "act-c act-num", role: "cell", "data-l": "Students" }, st === "Draft" ? "—" : String(students || 0)),
+    e("div", { className: "act-c act-num", role: "cell", "data-l": "Paid" }, st === "Draft" ? "—" : money(paid), st !== "Draft" ? e("small", null, " USD") : null),
+    e("div", { className: "act-c act-next", role: "cell" },
+      next || (st === "Draft" ? btn(setup.done === setup.total ? "Edit" : "Continue setup", () => actions.edit(c)) : btn("Edit", () => actions.edit(c), "ghost"))
+    ),
+    e("div", { className: "act-c act-menu", role: "cell", onClick: (ev) => ev.stopPropagation() },
       e("button", { type: "button", className: "acc-btn acc-more", ref: moreRef, "aria-label": "More actions", "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen((o) => !o) }, "⋯"),
       open ? createPortal(e("div", { className: "acv2-menu acv2-menu-portal", role: "menu", ref: menuRef, style: { position: "fixed", top: menuPos.top, left: menuPos.left, zIndex: 10050, width: 210 } }, ...menu), document.body) : null
     )
@@ -317,7 +327,6 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
     window.addEventListener("ghz-admin-changed", pull);
     return () => { live = false; window.removeEventListener("ghz-admin-changed", pull); };
   }, [courses]);
-  useEffect(() => { requestAnimationFrame(() => hydrateCovers(document.querySelector(".admin-courses"))); }, [courses, q, tab]);
   useEffect(() => {
     const onHi = (ev) => { setHi(String(ev.detail?.id || "")); const t = readCourseTab(); setTab(ev.detail?.id ? "All" : t); };
     window.addEventListener("ghz-highlight-course", onHi);
@@ -386,13 +395,16 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
       e("div", { className: "acc-tabs", role: "tablist" }, COURSE_TABS.map((t) => e("button", { type: "button", key: t, role: "tab", "aria-selected": tab === t, className: "acc-tab" + (tab === t ? " on" : ""), onClick: () => pickTab(t) }, TAB_LABEL[t], e("em", null, nOf(t))))),
       e("label", { className: "acc-search" }, svg(IC.search, 16), e("input", { placeholder: "Search title or trainer", value: q, onChange: (ev) => setQ(ev.target.value), "aria-label": "Search courses" }))
     ),
-    !courses.length && loading
-      ? e("div", { className: "acc-grid" }, [1, 2, 3].map((i) => e("div", { className: "acc-card acc-sk", key: i })))
-      : rows.length
-        ? e("div", { className: "acc-grid" }, rows.map((c) => e(Card, { key: c.id, c, users, n: counts[c.id], ex, actions: wrapped, hi: hi === c.id })))
-        : e("div", { className: "acc-empty" },
-            e("p", null, q.trim() ? "No courses match your search" : "No " + TAB_LABEL[tab].toLowerCase() + " courses"),
-            e("button", { type: "button", className: "acc-btn", onClick: () => { pickTab("All"); setQ(""); } }, q.trim() ? "Clear search" : "View all courses")),
+    e("div", { className: "act-table", role: "table", "aria-label": "Courses" },
+      e("div", { className: "act-head", role: "row" }, ["Course", "Trainer", "Status", "Schedule", "Students", "Paid", "Next step", ""].map((h, i) => e("div", { key: i, role: "columnheader", className: i === 4 || i === 5 ? "act-num" : "" }, h))),
+      !courses.length && loading
+        ? [1, 2, 3, 4].map((i) => e("div", { className: "act-row act-skrow", key: i }, e("div", { className: "act-sk" })))
+        : rows.length
+          ? rows.map((c) => e(Card, { key: c.id, c, users, n: counts[c.id], ex, actions: wrapped, hi: hi === c.id }))
+          : e("div", { className: "acc-empty act-empty" },
+              e("p", null, q.trim() ? "No courses match your search" : "No " + TAB_LABEL[tab].toLowerCase() + " courses"),
+              e("button", { type: "button", className: "acc-btn", onClick: () => { pickTab("All"); setQ(""); } }, q.trim() ? "Clear search" : "View all courses"))
+    ),
     e(ConfirmDialog, { open: !!dlg, title: dlg?.title, message: dlg?.message, name: dlg?.name, tone: dlg?.tone, confirmLabel: dlg?.confirmLabel, onCancel: () => setDlg(null), onConfirm: dlg?.onConfirm })
   );
 }
