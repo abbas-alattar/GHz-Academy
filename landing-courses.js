@@ -3,7 +3,7 @@ import { collection, getDocs, query, where, doc, getDoc } from "https://www.gsta
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r7";
 import { stripCoverFields, hydrateCovers, coverMarkup } from "./coverFor.js?v=stu11-r7";
-import { publicCardActions, moneyLabel } from "./courseCardActions.js?v=r3";
+import { publicCardActions, moneyLabel, getCourseAction } from "./courseCardActions.js?v=r3";
 
 const PUBLIC = ["Open", "Coming soon", "Closed"];
 
@@ -38,17 +38,68 @@ async function roleOf(user) {
   }
 }
 
+const lpEsc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const lpState = { f: "all" };
+function lpMs(v) { const t = v && typeof v.toDate === "function" ? v.toDate().getTime() : Date.parse(String(v || "").slice(0, 10) + "T00:00:00"); return Number.isFinite(t) ? t : NaN; }
+function lpClock(t) { const m = String(t || "").match(/(\d{1,2}):(\d{2})/); if (!m) return ""; const h = Number(m[1]); return ((h % 12) || 12) + (m[2] !== "00" ? ":" + m[2] : "") + " " + (h < 12 ? "AM" : "PM"); }
+function lpSched(c) {
+  const raw = Array.isArray(c.days) ? c.days : String(c.days || "").split(/[\s,·/]+/);
+  const days = raw.filter(Boolean).map((d) => String(d).slice(0, 1).toUpperCase() + String(d).slice(1, 3).toLowerCase()).join(" & ");
+  const tt = String(c.sessionTime || "").split(/\s*[-–]\s*/);
+  const time = tt[0] ? lpClock(tt[0]) + (tt[1] ? " – " + lpClock(tt[1]) : "") : "";
+  return [days, time ? time + " (Beirut)" : ""].filter(Boolean).join(" · ");
+}
+function lpWhen(c) {
+  const st = lpMs(c.startDate); const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!Number.isFinite(st)) return { badge: c.status === "Open" ? "Ongoing" : "Open for registration", line: "Dates to be announced", soon: c.status !== "Open" };
+  const d = Math.round((st - today.getTime()) / 86400000);
+  const nice = new Date(st).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  if (d > 0) return { badge: d === 1 ? "Starts tomorrow" : d <= 60 ? "Starts in " + d + " days" : "Open for registration", line: "Starts " + nice, soon: true };
+  if (d === 0) return { badge: "Starts today", line: "Starts " + nice, soon: true };
+  return { badge: "Ongoing · open to join", line: "Started " + nice, soon: false };
+}
+function lpCard(c, ctx) {
+  const w = lpWhen(c);
+  const act = getCourseAction(c, { ...ctx, forDetails: false });
+  const pri = act.disabled ? `<button class="lp-btn lp-pri" disabled>${lpEsc(act.label)}</button>` : `<a class="lp-btn lp-pri" href="${lpEsc(act.href)}">${lpEsc(act.label)}</a>`;
+  const desc = String(c.short || c.summary || "").trim() || "See the course page for the full outline, trainers and schedule.";
+  const price = moneyLabel(c) || "Free";
+  const sched = lpSched(c);
+  return `<article class="lp-card">
+    <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}"><i></i>${lpEsc(w.badge)}</span></a>
+    <div class="lp-b">
+      ${c.level ? `<span class="lp-lvl">${lpEsc(c.level)}</span>` : ""}
+      <h3><a href="./course.html?id=${encodeURIComponent(c.id)}">${lpEsc(c.title || "Course")}</a></h3>
+      <p class="lp-desc">${lpEsc(desc)}</p>
+      <ul class="lp-meta"><li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${lpEsc(w.line)}</li>
+        ${sched ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${lpEsc(sched)}</li>` : ""}</ul>
+      <div class="lp-foot"><span class="lp-price">${lpEsc(price)}</span><span class="lp-acts"><a class="lp-btn lp-gh" href="./course.html?id=${encodeURIComponent(c.id)}">Details</a>${pri}</span></div>
+    </div>
+  </article>`;
+}
 function paint(host, list, ctx) {
   if (!host) return;
-  renderBrowseCoursesV2({
-    host,
-    catalog: list,
-    bare: true,
-    money: moneyLabel,
-    cardActions: (c) => publicCardActions(c, ctx)
-  });
+  const open = list.filter((c) => c.status === "Open" || c.status === "Coming soon");
+  const closedN = list.length - open.length;
+  const soon = open.filter((c) => lpWhen(c).soon), ongoing = open.filter((c) => !lpWhen(c).soon);
+  const order = (a, b) => (lpWhen(b).soon - lpWhen(a).soon) || ((lpMs(a.startDate) || 9e15) - (lpMs(b.startDate) || 9e15));
+  const pick = (lpState.f === "soon" ? soon : lpState.f === "ongoing" ? ongoing : open).slice().sort(order).slice(0, 6);
+  const chip = (id, label, n) => `<button type="button" class="lp-chip${lpState.f === id ? " on" : ""}" data-lpf="${id}">${label}<b>${n}</b></button>`;
+  const bar = document.getElementById("lpBar");
+  if (bar) bar.innerHTML = open.length ? chip("all", "All open", open.length) + chip("soon", "Starting soon", soon.length) + chip("ongoing", "Ongoing", ongoing.length) : "";
+  const more = document.getElementById("lpMore");
+  if (more) more.textContent = closedN > 0 ? closedN + " more course" + (closedN === 1 ? "" : "s") + " with registration closed on the courses page." : "";
+  host.className = "lp-grid";
+  host.innerHTML = pick.length ? pick.map((c) => lpCard(c, ctx)).join("")
+    : `<div class="lp-empty"><b>No courses open for registration right now.</b><span>New courses are added regularly — check all courses or register your interest below.</span></div>`;
   hydrateCovers(host);
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-lpf]");
+  if (!b) return;
+  lpState.f = b.dataset.lpf;
+  if (window.__lpRepaint) window.__lpRepaint();
+});
 
 try {
   const grid = document.getElementById("courseGrid");
@@ -100,7 +151,7 @@ try {
     }
   } catch (_) {}
 
-  const openCount = list.filter((c) => c.status === "Open").length;
+  const openCount = list.filter((c) => c.status === "Open" || c.status === "Coming soon").length;
   if (openLabel) openLabel.hidden = openCount < 1;
   if (sub) {
     if (openCount < 1) sub.textContent = "Build your knowledge from wireless fundamentals to advanced telecom engineering applications.";
@@ -111,6 +162,7 @@ try {
 
   const t0 = performance.now();
   const ctx = { role: "guest", user: null, authReady: false, regsReady: false, regsByCourse: {}, checkingTimedOut: false };
+  window.__lpRepaint = () => paint(grid, list, ctx);
   paint(grid, list, ctx);
   try { console.log("[ghz-reg] cards", list.length, Math.round(performance.now() - t0)); } catch {}
   if (!document.getElementById("pc1Modal")) {
