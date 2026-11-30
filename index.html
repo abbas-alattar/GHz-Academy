@@ -619,6 +619,41 @@
       .lp-btn { padding: 0 12px; height: 36px; font-size: 13.5px; }
       .lp-price { font-size: 16px; }
     }
+
+    /* Option C: dark premium band */
+    #courses.lp-c > .wrap { background: radial-gradient(800px 380px at 8% 0%, rgba(46,200,255,.18), transparent 60%), radial-gradient(700px 360px at 100% 100%, rgba(37,99,235,.22), transparent 60%), #0B1E3A; border-radius: 28px; padding: 44px 40px 40px; }
+    #courses.lp-c .kicker { color: #7DD3FC; }
+    #courses.lp-c h2 { color: #fff; }
+    #courses.lp-c .sub { color: #BFDBFE; }
+    #courses.lp-c .lp-chip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); color: #DBEAFE; }
+    #courses.lp-c .lp-chip b { background: rgba(255,255,255,.12); color: #DBEAFE; }
+    #courses.lp-c .lp-chip.on { background: #2EC8FF; border-color: #2EC8FF; color: #0B1E3A; }
+    #courses.lp-c .lp-chip.on b { background: rgba(11,30,58,.15); color: #0B1E3A; }
+    #courses.lp-c .lp-card { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); backdrop-filter: blur(6px); }
+    #courses.lp-c .lp-card:hover { box-shadow: 0 18px 40px rgba(0,0,0,.35); border-color: rgba(46,200,255,.35); }
+    #courses.lp-c .lp-cv .ghz-cover::after { display: none; }
+    #courses.lp-c .lp-badge { background: rgba(11,30,58,.75); color: #fff; border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(4px); }
+    #courses.lp-c .lp-badge.soon { background: #DCFCE7; color: #15803D; border-color: transparent; }
+    #courses.lp-c .lp-lvl { color: #7DD3FC; }
+    #courses.lp-c .lp-b h3 a { color: #fff; }
+    #courses.lp-c .lp-b h3 a:hover { color: #7DD3FC; }
+    #courses.lp-c .lp-desc { color: #BFD0E6; }
+    #courses.lp-c .lp-meta { color: #93C5FD; }
+    #courses.lp-c .lp-meta svg { color: #2EC8FF; }
+    #courses.lp-c .lp-foot { border-top-color: rgba(255,255,255,.12); }
+    #courses.lp-c .lp-price { color: #fff; }
+    #courses.lp-c .lp-gh { background: rgba(255,255,255,.08); color: #E2E8F0; }
+    #courses.lp-c .lp-gh:hover { background: rgba(255,255,255,.16); }
+    #courses.lp-c .lp-pri { background: #2EC8FF; color: #0B1E3A; }
+    #courses.lp-c .lp-pri:hover { background: #7DD3FC; }
+    #courses.lp-c .lp-pri:disabled { background: rgba(255,255,255,.12); color: #BFD0E6; }
+    #courses.lp-c .lp-empty { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.2); color: #BFD0E6; }
+    #courses.lp-c .lp-empty b { color: #fff; }
+    #courses.lp-c .lp-all .btn { background: #fff; color: #0B1E3A; }
+    #courses.lp-c .lp-all p { color: #93C5FD; }
+    @media (max-width: 640px) {
+      #courses.lp-c > .wrap { border-radius: 0; padding: 32px 20px 30px; margin: 0; }
+    }
 </style>
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
   <style id="land-phone-contact">
@@ -834,7 +869,7 @@
 
   <div class="nx-wrap"><div id="nextCourse" class="nx-strip" hidden></div></div>
 
-  <section id="courses">
+  <section id="courses" class="lp-c">
     <div class="wrap">
       <div class="kicker">COURSES</div>
       <h2>Explore Our Training Programs</h2>
