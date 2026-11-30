@@ -1,25 +1,15 @@
-/** Clicking the GHz Academy logo plays the academy wave, then goes home. */
+/** Intro: when the website is opened, show the moving GHz wave briefly, then reveal the page. */
 import { showLogoutWave } from "./logout-wave.js?v=r2";
 
-const SEL = "a.brand, a.foot-logo, a.co-brand, a.ghz-logo";
-document.addEventListener("click", async (e) => {
-  const a = e.target.closest && e.target.closest(SEL);
-  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
-  const href = a.getAttribute("href") || "./index.html";
-  e.preventDefault();
-  e.stopPropagation();
+(() => {
+  let seen = false;
+  try { seen = sessionStorage.getItem("ghz-intro") === "1"; } catch (_) {}
+  const root = document.documentElement;
+  if (seen) { root.classList.remove("ghz-intro"); return; } // once per visit, not every time someone comes back to the homepage
+  try { sessionStorage.setItem("ghz-intro", "1"); } catch (_) {}
   let wave = null;
-  try { wave = showLogoutWave(""); } catch (_) {}
-  try { await wave?.minTime(1000); } catch (_) {}
-  const dest = new URL(href, location.href);
-  const here = location.pathname.replace(/index\.html$/, "");
-  const there = dest.pathname.replace(/index\.html$/, "");
-  const onHome = href.startsWith("#") || (here === there && !dest.search);
-  if (onHome) {
-    window.scrollTo({ top: 0, behavior: "instant" });
-    try { history.replaceState(null, "", location.pathname); } catch (_) {}
-    wave?.hide();
-  } else {
-    location.href = href;
-  }
-}, true);
+  try { wave = showLogoutWave(""); } catch (_) { root.classList.remove("ghz-intro"); return; }
+  const ready = new Promise((r) => (document.readyState === "complete" ? r() : window.addEventListener("load", r, { once: true })));
+  const cap = new Promise((r) => setTimeout(r, 3000)); // never block the page for long
+  Promise.race([Promise.all([ready, wave.minTime(1200)]), cap]).then(() => { root.classList.remove("ghz-intro"); wave.hide(); });
+})();
