@@ -1,131 +1,276 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+      // ===== Saved notifications (Phase 1) =====
+    match /users/{uid}/notifications/{nid} {
+      function nMe() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+      function nIsAdmin() { return nMe().role == 'admin' && nMe().get('active', true) != false; }
+      function nIsTrainer() { return nMe().role == 'trainer' && nMe().get('active', true) != false; }
+      function nCourse(cid) { return get(/databases/$(database)/documents/courses/$(cid)).data; }
+      function nTrains(cid) { return nIsTrainer() && request.auth.uid in nCourse(cid).get('trainerIds', []); }
+      function nEnrolled(u, cid) { return exists(/databases/$(database)/documents/enrollments/$(u + '_' + cid)); }
+      function nRecipientIsAdmin() { return get(/databases/$(database)/documents/users/$(uid)).data.role == 'admin'; }
+      function nValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['type', 'title', 'message', 'courseId', 'courseTitle', 'link', 'sourceId', 'actorUid', 'actorName', 'read', 'createdAt'])
+          && d.actorUid == request.auth.uid
+          && d.read == false
+          && d.createdAt == request.time
+          && d.type is string && d.type.size() <= 40
+          && d.title is string && d.title.size() <= 200
+          && d.message is string && d.message.size() <= 1000
+          && d.courseId is string && d.courseId.size() <= 200
+          && d.link is string && d.link.size() <= 500;
+      }
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid != uid && nValid() && (
+        nIsAdmin()
+        || (nTrains(request.resource.data.courseId) && nEnrolled(uid, request.resource.data.courseId))
+        || nRecipientIsAdmin()
+        || (nEnrolled(request.auth.uid, request.resource.data.courseId)
+            && uid in nCourse(request.resource.data.courseId).get('trainerIds', []))
+      );
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+      allow delete: if request.auth != null && (request.auth.uid == uid || nIsAdmin());
+    }
+    // ===== end of saved notifications =====
     function isSignedIn() { return request.auth != null; }
     function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-    function userRole() { return userDoc().role; }
-    function isActive() { return isSignedIn() && userDoc().active != false; }
-    function isAdmin() { return isSignedIn() && isActive() && userRole() == 'admin'; }
-    function isTrainer() { return isSignedIn() && isActive() && userRole() == 'trainer'; }
-    function courseOpen(courseId) {
-      return get(/databases/$(database)/documents/courses/$(courseId)).data.status == 'Open';
-    }
-    function trains(courseId) {
-      return isTrainer() && request.auth.uid in get(/databases/$(database)/documents/courses/$(courseId)).data.trainerIds;
-    }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isActive() { return isSignedIn() && userDoc().get('active', true) != false; }
+    function isAdmin() { return isActive() && userDoc().role == 'admin'; }
+    function isTrainer() { return isActive() && userDoc().role == 'trainer'; }
+    function courseData(courseId) { return get(/databases/$(database)/documents/courses/$(courseId)).data; }
+    function courseOpen(courseId) { return courseData(courseId).status in ['Open', 'Coming soon']; }
+    function courseDone(courseId) { return courseData(courseId).get('status', '') == 'Completed'; }
+    function trains(courseId) { return isTrainer() && request.auth.uid in courseData(courseId).trainerIds; }
+    function trainsLive(courseId) { return trains(courseId) && !courseDone(courseId); }
     function enrolled(courseId) {
-      return exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId));
+      return isActive() && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId));
     }
+    function assignmentData(id) { return get(/databases/$(database)/documents/assignments/$(id)).data; }
+    function sessionData(id) { return get(/databases/$(database)/documents/sessions/$(id)).data; }
+    function quizData(id) { return get(/databases/$(database)/documents/quizzes/$(id)).data; }
+    function materialData(id) { return get(/databases/$(database)/documents/courseMaterials/$(id)).data; }
+    function nameOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentName'])
+        && request.resource.data.studentName is string
+        && request.resource.data.studentName.size() <= 120;
+    }
+    function submissionNotGraded(assignmentId, uid) {
+      return !exists(/databases/$(database)/documents/submissions/$(assignmentId + '_' + uid))
+        || get(/databases/$(database)/documents/submissions/$(assignmentId + '_' + uid)).data.status == 'submitted';
+    }
+    function yymm() {
+      return string(request.time.year() - 2000)
+        + (request.time.month() < 10 ? '0' : '')
+        + string(request.time.month());
+    }
+    function studentIdOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['studentId'])
+        || (!('studentId' in resource.data)
+          && getAfter(/databases/$(database)/documents/studentIds/$(request.resource.data.studentId)).data.uid == request.auth.uid);
+    }
+    function lockedFields() { return ['role', 'email', 'active', 'createdBy', 'createdAt', 'uid']; }
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create: if (isOwner(uid)
           && request.resource.data.role == 'student'
-          && request.resource.data.email == request.auth.token.email)
+          && request.resource.data.email == request.auth.token.email
+          && !('studentId' in request.resource.data))
         || (isAdmin() && request.resource.data.role in ['trainer', 'student', 'admin']);
       allow update: if isAdmin()
         || (isOwner(uid)
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.email == resource.data.email
-          && !('role' in request.resource.data.diff(resource.data).affectedKeys())
-          && !('email' in request.resource.data.diff(resource.data).affectedKeys()));
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedFields())
+          && studentIdOk());
+      allow delete: if isAdmin();
+    }
+
+    // Student ID index. Doc id = the 7-digit ID (YYMM + 3-digit number), so an ID can exist only once.
+    match /studentIds/{sid} {
+      allow get: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if (isAdmin() && sid.matches('[0-9]{7}') && request.resource.data.uid is string)
+        || (isActive()
+          && request.resource.data.uid == request.auth.uid
+          && sid.matches(yymm() + '[0-9]{3}')
+          && !('studentId' in userDoc())
+          && request.resource.data.keys().hasOnly(['uid', 'assignedAt', 'assignedBy', 'source']));
+      allow update, delete: if isAdmin();
+    }
+
+    // Monthly counter for the ID sequence, doc id = studentId_YYMM.
+    match /counters/{cid} {
+      allow get: if isActive();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (isActive()
+          && cid == 'studentId_' + yymm()
+          && request.resource.data.n == 1
+          && request.resource.data.keys().hasOnly(['n', 'updatedAt']));
+      allow update: if isAdmin()
+        || (isActive()
+          && cid == 'studentId_' + yymm()
+          && request.resource.data.n == resource.data.n + 1
+          && request.resource.data.n <= 999
+          && request.resource.data.keys().hasOnly(['n', 'updatedAt']));
       allow delete: if isAdmin();
     }
 
     match /courses/{id} {
       allow read: if resource.data.status != 'Draft'
         || isAdmin()
-        || (isSignedIn() && isActive() && userRole() == 'trainer'
-            && request.auth.uid in resource.data.trainerIds);
+        || (isTrainer() && request.auth.uid in resource.data.get('trainerIds', []));
       allow write: if isAdmin();
+    }
+
+    // Course cover photos (base64 JPEG, about 80 KB max), kept OUT of the course documents so course lists stay small.
+    // Doc id = courseId (full cover) or courseId_thumb (small list thumbnail). Read one cover by id only (also used by the public landing page). Only admins write.
+    match /courseCovers/{courseId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && (request.resource.data.courseId == courseId || (request.resource.data.courseId + '_thumb') == courseId)
+        && request.resource.data.data is string && request.resource.data.data.size() < 200000
+        && request.resource.data.keys().hasOnly(['courseId', 'data', 'mimeType', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Public trainer profiles shown on the landing page. Doc id = the trainer's uid. Only admins write.
+    // Photo is optional, a small base64 JPEG (under 60 KB). Everyone can read, nobody can list private data from here.
+    match /publicTrainers/{tid} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && (!('specialty' in request.resource.data) || (request.resource.data.specialty is string && request.resource.data.specialty.size() <= 120))
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 400))
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() < 90000))
+        && request.resource.data.keys().hasOnly(['name', 'specialty', 'bio', 'photo', 'order', 'active', 'updatedAt']);
+      allow delete: if isAdmin();
     }
 
     match /settings/{id} {
-      allow read: if isSignedIn();
+      allow read: if isActive();
       allow write: if isAdmin();
     }
 
+    match /inquiries/{id} {
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'courseId', 'courseTitle', 'message', 'status', 'createdAt', 'source'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 200
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.get('courseId', '') is string
+        && request.resource.data.get('courseId', '').size() <= 100
+        && request.resource.data.get('courseTitle', '') is string
+        && request.resource.data.get('courseTitle', '').size() <= 200
+        && request.resource.data.get('message', '') is string
+        && request.resource.data.get('message', '').size() <= 2000
+        && request.resource.data.get('source', '') is string
+        && request.resource.data.get('source', '').size() <= 50
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'adminNote', 'handledBy', 'handledAt']);
+      allow delete: if isAdmin();
+    }
+
     match /registrations/{id} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isSignedIn()
-        && isActive()
+      allow read: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isActive()
         && request.auth.token.email_verified == true
         && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.courseId
         && request.resource.data.status == 'pending_payment'
+        && request.resource.data.studentEmail == request.auth.token.email
+        && request.resource.data.amount == courseData(request.resource.data.courseId).price
+        && !('confirmedBy' in request.resource.data)
+        && !('confirmedAt' in request.resource.data)
         && courseOpen(request.resource.data.courseId);
+      function payFields() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'paymentMethod', 'paymentMethodId', 'paymentRef', 'paymentDate',
+            'paymentSender', 'paymentNote', 'paymentReference', 'paymentSubmittedAt', 'updatedAt']);
+      }
       allow update: if isAdmin()
-        || (isSignedIn()
-          && isActive()
+        || (isActive()
           && resource.data.uid == request.auth.uid
-          && resource.data.status == 'pending_payment'
           && (
-            (request.resource.data.status == 'payment_submitted'
-              && request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['status', 'paymentMethod', 'paymentRef', 'paymentDate']))
-            || (request.resource.data.status == 'cancelled'
+            nameOnly()
+            // choose a method / pay later (stay pending) or submit the payment
+            || (resource.data.status == 'pending_payment'
+              && request.resource.data.status in ['pending_payment', 'payment_submitted']
+              && payFields())
+            // fix a typo in a submitted payment (stays submitted)
+            || (resource.data.status == 'payment_submitted'
+              && request.resource.data.status == 'payment_submitted'
+              && payFields())
+            // resubmit after the academy rejected the payment
+            || (resource.data.status == 'rejected'
+              && request.resource.data.status == 'payment_submitted'
+              && payFields())
+            // register again after a rejection
+            || (resource.data.status == 'rejected'
+              && request.resource.data.status == 'pending_payment'
+              && request.auth.token.email_verified == true
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt'])
+              && courseOpen(resource.data.courseId))
+            // student cancels while waiting for payment or while the payment is in review
+            || (resource.data.status in ['pending_payment', 'payment_submitted']
+              && request.resource.data.status == 'cancelled'
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
-          )
-          && request.resource.data.status != 'enrolled')
-        || (isSignedIn()
-          && isActive()
-          && request.auth.token.email_verified == true
-          && resource.data.uid == request.auth.uid
-          && resource.data.status == 'cancelled'
-          && request.resource.data.status == 'pending_payment'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt'])
-          && courseOpen(resource.data.courseId))
-        // A rejected payment can be resubmitted by the student (same fields as a normal payment).
-        || (isSignedIn()
-          && isActive()
-          && resource.data.uid == request.auth.uid
-          && resource.data.status == 'rejected'
-          && request.resource.data.status == 'payment_submitted'
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'paymentMethod', 'paymentRef', 'paymentDate']))
-        // Student cancels a registration that is waiting for payment or in review.
-        || (isSignedIn()
-          && resource.data.uid == request.auth.uid
-          && resource.data.status in ['pending_payment', 'payment_submitted']
-          && request.resource.data.status == 'cancelled'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
-      // Student can remove their own cancelled or rejected registration.
+            || (resource.data.status == 'cancelled'
+              && request.resource.data.status == 'pending_payment'
+              && request.auth.token.email_verified == true
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt'])
+              && courseOpen(resource.data.courseId))
+          ));
+      // student can remove their own cancelled or rejected registration
       allow delete: if isAdmin()
-        || (isSignedIn()
+        || (isActive()
           && resource.data.uid == request.auth.uid
           && resource.data.status in ['cancelled', 'rejected']);
     }
 
     match /enrollments/{id} {
-      allow read: if isSignedIn() && (
-        resource.data.uid == request.auth.uid
-        || isAdmin()
-        || trains(resource.data.courseId)
-      );
-      allow create, update, delete: if isAdmin();
+      allow read: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid)
+        || trains(resource.data.courseId);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid && nameOnly());
     }
 
     match /assignments/{id} {
       allow read: if isAdmin()
         || trains(resource.data.courseId)
         || (resource.data.status == 'Published' && enrolled(resource.data.courseId));
-      allow create: if isAdmin() || trains(request.resource.data.courseId);
-      allow update, delete: if isAdmin() || trains(resource.data.courseId);
+      allow create: if isAdmin() || trainsLive(request.resource.data.courseId);
+      allow update: if isAdmin()
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
     }
 
     match /submissions/{id} {
       allow read: if isAdmin()
         || trains(resource.data.courseId)
-        || (isOwner(resource.data.uid) && enrolled(resource.data.courseId));
-      allow create: if isSignedIn()
-        && isActive()
+        || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isActive()
         && request.auth.token.email_verified == true
         && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.assignmentId + '_' + request.auth.uid
         && enrolled(request.resource.data.courseId)
+        && !courseDone(request.resource.data.courseId)
+        && assignmentData(request.resource.data.assignmentId).courseId == request.resource.data.courseId
+        && assignmentData(request.resource.data.assignmentId).status == 'Published'
         && request.resource.data.status == 'submitted'
         && !('grade' in request.resource.data)
         && !('feedback' in request.resource.data)
@@ -134,20 +279,22 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isOwner(resource.data.uid)
           && isActive()
+          && !courseDone(resource.data.courseId)
           && resource.data.status == 'submitted'
           && request.resource.data.status == 'submitted'
           && enrolled(resource.data.courseId)
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['text', 'link', 'note', 'files', 'fileCount', 'submittedAt', 'studentName'])
-          && !('grade' in request.resource.data.diff(resource.data).affectedKeys())
-          && !('feedback' in request.resource.data.diff(resource.data).affectedKeys())
-          && !('gradedBy' in request.resource.data.diff(resource.data).affectedKeys())
-          && !('gradedAt' in request.resource.data.diff(resource.data).affectedKeys()))
-        || (trains(resource.data.courseId)
+            .hasOnly(['text', 'link', 'note', 'files', 'fileCount', 'submittedAt', 'studentName']))
+        || (isActive() && resource.data.uid == request.auth.uid && nameOnly())
+        || (trainsLive(resource.data.courseId)
           && request.resource.data.status == 'graded'
+          && request.resource.data.gradedBy == request.auth.uid
+          && request.resource.data.grade is number
+          && request.resource.data.grade >= 0
+          && request.resource.data.grade <= assignmentData(resource.data.assignmentId).maxPoints
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['grade', 'feedback', 'status', 'gradedBy', 'gradedAt']))
-        || (trains(resource.data.courseId)
+        || (trainsLive(resource.data.courseId)
           && resource.data.status == 'graded'
           && request.resource.data.status == 'submitted'
           && request.resource.data.diff(resource.data).affectedKeys()
@@ -155,94 +302,297 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    match /submissionFiles/{id} {
-      allow get: if isSignedIn() && (
-        isAdmin()
-        || resource.data.uid == request.auth.uid
-        || trains(resource.data.courseId)
-      );
-      allow create: if isSignedIn()
-        && isActive()
-        && request.auth.token.email_verified == true
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid','assignmentId','courseId','index','fileName','mimeType','size','data','createdAt'])
-        && request.resource.data.index is number
-        && request.resource.data.index >= 0
-        && request.resource.data.index <= 2
-        && id == request.resource.data.assignmentId + '_' + request.auth.uid + '_' + request.resource.data.index
-        && enrolled(request.resource.data.courseId);
-      allow update: if isOwner(resource.data.uid) && isActive()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['fileName','mimeType','size','data','createdAt','index']);
-      allow delete: if isAdmin() || isOwner(resource.data.uid);
-      allow list: if false;
-    }
-
     match /sessions/{id} {
       allow read: if isAdmin()
         || trains(resource.data.courseId)
         || enrolled(resource.data.courseId);
-      allow create: if isAdmin() || trains(request.resource.data.courseId);
-      allow update: if (isAdmin() || trains(resource.data.courseId))
-        && request.resource.data.courseId == resource.data.courseId;
-      allow delete: if isAdmin() || trains(resource.data.courseId);
-    }
-
-    match /inquiries/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name','email','courseId','courseTitle','message','status','createdAt','source'])
-        && request.resource.data.status == 'new'
-        && request.resource.data.source == 'landing'
-        && request.resource.data.name is string
-        && request.resource.data.email is string
-        && request.resource.data.message is string;
-      allow read: if isAdmin();
+      allow create: if isAdmin() || trainsLive(request.resource.data.courseId);
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','handledBy','handledAt']);
-      allow delete: if isAdmin();
-    }
-
-    match /gradeSchemes/{courseId} {
-      allow get: if isAdmin() || trains(courseId) || enrolled(courseId);
-      allow list: if isAdmin();
-      allow write: if isAdmin();
-    }
-
-    match /gradeScores/{id} {
-      allow get: if isAdmin()
-        || (resource != null && trains(resource.data.courseId))
-        || (resource != null && isOwner(resource.data.uid) && enrolled(resource.data.courseId))
-        || (resource == null && isSignedIn() && id.matches(request.auth.uid + '_.*'));
-      allow list: if isAdmin()
-        || trains(resource.data.courseId)
-        || (isOwner(resource.data.uid) && enrolled(resource.data.courseId));
-      allow create, update: if isAdmin()
-        || (trains(request.resource.data.courseId)
-          && request.resource.data.uid is string
-          && id == request.resource.data.uid + '_' + request.resource.data.courseId);
-      allow delete: if isAdmin();
-    }
-
-    match /profileFiles/{id} {
-      allow read: if isSignedIn() && (
-        isAdmin()
-        || (resource != null && isOwner(resource.data.uid))
-        || (resource == null && isOwner(id.split('_')[0]))
-      );
-      allow create, update: if isSignedIn() && isActive() && isOwner(request.resource.data.uid)
-        && id == request.auth.uid + '_' + request.resource.data.type
-        && request.resource.data.type in ['cv', 'id']
-        && request.resource.data.keys().hasOnly(['uid','type','fileName','mimeType','size','data','updatedAt']);
-      allow delete: if isSignedIn() && isActive() && (
-        isAdmin() || (resource != null && isOwner(resource.data.uid))
-      );
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
     }
 
     match /attendance/{id} {
       allow read: if isAdmin()
         || trains(resource.data.courseId)
-        || isOwner(resource.data.uid);
-      allow create, update: if isAdmin() || trains(request.resource.data.courseId);
-      allow delete: if isAdmin() || trains(resource.data.courseId);
+        || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && id == request.resource.data.sessionId + '_' + request.resource.data.uid
+          && sessionData(request.resource.data.sessionId).courseId == request.resource.data.courseId
+          && request.resource.data.status in ['present', 'late', 'absent', 'excused']
+          && request.resource.data.markedBy == request.auth.uid);
+      allow update: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid && nameOnly())
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.sessionId == resource.data.sessionId
+          && request.resource.data.status in ['present', 'late', 'absent', 'excused']
+          && request.resource.data.markedBy == request.auth.uid);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    match /quizzes/{id} {
+      allow read: if isAdmin()
+        || trains(resource.data.courseId)
+        || (resource.data.status == 'Published' && enrolled(resource.data.courseId));
+      allow create: if isAdmin() || trainsLive(request.resource.data.courseId);
+      allow update: if isAdmin()
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    match /quizQuestions/{id} {
+      allow read: if isAdmin()
+        || trains(resource.data.courseId)
+        || (enrolled(resource.data.courseId) && quizData(resource.data.quizId).status == 'Published');
+      allow create: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && quizData(request.resource.data.quizId).courseId == request.resource.data.courseId);
+      allow update: if isAdmin()
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId
+          && request.resource.data.quizId == resource.data.quizId);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    match /quizKeys/{id} {
+      allow read: if isAdmin() || trains(resource.data.courseId);
+      allow create: if isAdmin() || trainsLive(request.resource.data.courseId);
+      allow update: if isAdmin()
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId);
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    match /quizAttempts/{id} {
+      allow read: if isAdmin()
+        || trains(resource.data.courseId)
+        || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isActive()
+        && request.auth.token.email_verified == true
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.quizId + '_' + request.auth.uid
+        && enrolled(request.resource.data.courseId)
+        && !courseDone(request.resource.data.courseId)
+        && quizData(request.resource.data.quizId).courseId == request.resource.data.courseId
+        && quizData(request.resource.data.quizId).status == 'Published'
+        && request.resource.data.status == 'submitted'
+        && !('score' in request.resource.data)
+        && !('maxScore' in request.resource.data)
+        && !('gradedBy' in request.resource.data)
+        && !('gradedAt' in request.resource.data)
+        && !('questionScores' in request.resource.data);
+      allow update: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid && nameOnly())
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.status in ['partial', 'graded']
+          && request.resource.data.gradedBy == request.auth.uid
+          && request.resource.data.score is number
+          && request.resource.data.maxScore is number
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= request.resource.data.maxScore
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['score', 'maxScore', 'status', 'gradedBy', 'gradedAt', 'questionScores', 'feedback']))
+        || (trainsLive(resource.data.courseId)
+          && resource.data.status in ['partial', 'graded']
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['score', 'maxScore', 'status', 'gradedBy', 'gradedAt', 'questionScores', 'feedback']));
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    match /announcements/{id} {
+      allow read: if (resource.data.courseId == 'all' && isActive())
+        || isAdmin()
+        || (resource.data.courseId != 'all' && (trains(resource.data.courseId) || enrolled(resource.data.courseId)));
+      allow create: if isAdmin()
+        || (request.resource.data.courseId != 'all'
+          && trainsLive(request.resource.data.courseId)
+          && request.resource.data.authorId == request.auth.uid);
+      allow update: if isAdmin()
+        || (resource.data.courseId != 'all'
+          && trainsLive(resource.data.courseId)
+          && resource.data.authorId == request.auth.uid
+          && request.resource.data.courseId == resource.data.courseId
+          && request.resource.data.authorId == resource.data.authorId);
+      allow delete: if isAdmin()
+        || (resource.data.courseId != 'all'
+          && trainsLive(resource.data.courseId)
+          && resource.data.authorId == request.auth.uid);
+    }
+
+    match /certificates/{id} {
+      allow read: if isAdmin()
+        || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin()
+        && id == request.resource.data.uid + '_' + request.resource.data.courseId;
+      allow update, delete: if isAdmin();
+    }
+
+    match /certificateVerify/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Grade distribution: one doc per course, id = courseId. Admin writes only.
+    // Enrolled students can read the distribution (values stay hidden until Completed).
+    match /gradeSchemes/{courseId} {
+      allow get: if isAdmin()
+        || trains(courseId)
+        || enrolled(courseId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.courseId == courseId;
+      // Admin edits the whole scheme. A trainer of a live course may only set how many
+      // homework grades and how many quiz grades count (best N), on an existing scheme.
+      allow update: if (isAdmin() && request.resource.data.courseId == courseId)
+        || (trainsLive(courseId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['homeworkBest', 'homeworkBestBy', 'homeworkBestAt', 'quizBest', 'quizBestBy', 'quizBestAt'])
+          && (!('homeworkBest' in request.resource.data)
+            || (request.resource.data.homeworkBest is int
+              && request.resource.data.homeworkBest >= 1
+              && request.resource.data.homeworkBest <= 50))
+          && (!('quizBest' in request.resource.data)
+            || (request.resource.data.quizBest is int
+              && request.resource.data.quizBest >= 1
+              && request.resource.data.quizBest <= 50)));
+      allow delete: if isAdmin();
+    }
+
+    // Grade scores: one doc per student per course, id = uid_courseId. Trainer writes only.
+    // Students can read their own only after the course is Completed.
+    match /gradeScores/{docId} {
+      allow get: if isAdmin()
+        || (isActive()
+          && docId.matches(request.auth.uid + '_.*')
+          && courseDone(docId.replace(request.auth.uid + '_', '')))
+        || (resource != null && trains(resource.data.courseId));
+      allow list: if isAdmin()
+        || trains(resource.data.courseId)
+        || (isActive()
+          && resource.data.uid == request.auth.uid
+          && courseDone(resource.data.courseId));
+      allow create, update: if trainsLive(request.resource.data.courseId)
+        && docId == request.resource.data.uid + '_' + request.resource.data.courseId
+        && exists(/databases/$(database)/documents/enrollments/$(docId));
+      allow delete: if false;
+    }
+
+    // Student CV / ID files (base64 data), id = uid_cv or uid_id.
+    match /profileFiles/{docId} {
+      allow get: if isAdmin() || (isActive() && docId.matches(request.auth.uid + '_.*'));
+      allow list: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow create, update: if isActive() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['cv', 'id']
+        && docId == request.auth.uid + '_' + request.resource.data.type
+        && request.resource.data.data is string && request.resource.data.data.size() < 950000
+        && request.resource.data.keys().hasOnly(['uid', 'type', 'fileName', 'mimeType', 'size', 'data', 'updatedAt']);
+      allow delete: if isAdmin() || (isActive() && docId.matches(request.auth.uid + '_.*'));
+    }
+
+    // Homework files (base64 data), id = assignmentId_uid_index (0 to 2).
+    match /submissionFiles/{docId} {
+      allow get: if isAdmin()
+        || (isActive() && docId.matches('.*_' + request.auth.uid + '_[0-2]'))
+        || (resource != null && trains(resource.data.courseId));
+      allow list: if isAdmin() || trains(resource.data.courseId)
+        || (isActive() && resource.data.uid == request.auth.uid);
+      allow create, update: if isActive() && request.auth.token.email_verified == true
+        && request.resource.data.uid == request.auth.uid && request.resource.data.index in [0, 1, 2]
+        && docId == request.resource.data.assignmentId + '_' + request.auth.uid + '_' + string(request.resource.data.index)
+        && enrolled(request.resource.data.courseId) && !courseDone(request.resource.data.courseId)
+        && assignmentData(request.resource.data.assignmentId).courseId == request.resource.data.courseId
+        && assignmentData(request.resource.data.assignmentId).status == 'Published'
+        && submissionNotGraded(request.resource.data.assignmentId, request.auth.uid)
+        && request.resource.data.data is string && request.resource.data.data.size() < 950000
+        && request.resource.data.keys().hasOnly(['uid', 'assignmentId', 'courseId', 'index', 'fileName', 'mimeType', 'size', 'data', 'createdAt']);
+      allow delete: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid
+        && !courseDone(resource.data.courseId) && submissionNotGraded(resource.data.assignmentId, request.auth.uid));
+    }
+
+    match /announcementReads/{docId} {
+      allow get: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow create, update: if isActive()
+        && request.resource.data.uid == request.auth.uid
+        && docId == request.auth.uid + '_' + request.resource.data.announcementId
+        && request.resource.data.announcementId is string
+        && request.resource.data.keys().hasOnly(['uid', 'announcementId', 'readAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Course materials (syllabus, readings, books, links, notes). Metadata only, one doc per item.
+    // Students must query with where('courseId','==',id) and where('visible','==',true).
+    match /courseMaterials/{id} {
+      allow read: if isAdmin()
+        || trains(resource.data.courseId)
+        || (enrolled(resource.data.courseId) && resource.data.visible == true);
+      allow create: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 200
+          && request.resource.data.keys().hasOnly(['courseId', 'title', 'description', 'type', 'chapter', 'link', 'fileName', 'mimeType', 'size', 'hasFile', 'viewOnly', 'pageCount', 'visible', 'order', 'createdBy', 'createdByName', 'createdAt', 'updatedAt']));
+      allow update: if isAdmin()
+        || (trainsLive(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.keys().hasOnly(['courseId', 'title', 'description', 'type', 'chapter', 'link', 'fileName', 'mimeType', 'size', 'hasFile', 'viewOnly', 'pageCount', 'visible', 'order', 'createdBy', 'createdByName', 'createdAt', 'updatedAt']));
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+
+    // Material files (base64 data, one file per material), id = materialId.
+    match /materialFiles/{docId} {
+      allow get: if isAdmin()
+        || trains(resource.data.courseId)
+        || (enrolled(resource.data.courseId) && materialData(docId).visible == true
+          && materialData(docId).get('viewOnly', false) != true);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && docId == request.resource.data.materialId
+          && materialData(docId).courseId == request.resource.data.courseId
+          && request.resource.data.data is string && request.resource.data.data.size() < 950000
+          && request.resource.data.keys().hasOnly(['materialId', 'courseId', 'fileName', 'mimeType', 'size', 'data', 'updatedAt']));
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+    // Files attached by the trainer to a homework (base64, up to 3 per homework, < 950000 chars each).
+    // Doc id = assignmentId_index. Students read one file by id (get) only while the homework is Published.
+    match /assignmentFiles/{docId} {
+      allow get: if isAdmin()
+        || trains(resource.data.courseId)
+        || (enrolled(resource.data.courseId)
+          && assignmentData(resource.data.assignmentId).status == 'Published');
+      allow list: if isAdmin() || trains(resource.data.courseId);
+      allow create, update: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && request.resource.data.index in [0, 1, 2]
+          && docId == request.resource.data.assignmentId + '_' + string(request.resource.data.index)
+          && assignmentData(request.resource.data.assignmentId).courseId == request.resource.data.courseId
+          && request.resource.data.data is string && request.resource.data.data.size() < 950000
+          && request.resource.data.keys().hasOnly(['assignmentId', 'courseId', 'index', 'fileName', 'mimeType', 'size', 'data', 'createdAt']));
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
+    }
+    // View-only material pages: the PDF is converted to page images (base64 JPEG) by the trainer's browser.
+    // Doc id = materialId_index. Students read one page by id (get) only while the material is visible.
+    match /materialPages/{docId} {
+      allow get: if isAdmin()
+        || trains(resource.data.courseId)
+        || (enrolled(resource.data.courseId) && materialData(resource.data.materialId).visible == true);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        || (trainsLive(request.resource.data.courseId)
+          && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 80
+          && docId == request.resource.data.materialId + '_' + string(request.resource.data.index)
+          && materialData(request.resource.data.materialId).courseId == request.resource.data.courseId
+          && request.resource.data.data is string && request.resource.data.data.size() < 950000
+          && request.resource.data.keys().hasOnly(['materialId', 'courseId', 'index', 'data', 'createdAt']));
+      allow delete: if isAdmin() || trainsLive(resource.data.courseId);
     }
   }
 }
