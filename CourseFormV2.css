@@ -46,3 +46,21 @@
 .cfv2-train { display: flex; flex-wrap: wrap; gap: 8px; }
 .cfv2-classic { background: none; border: 0; color: #64748B; text-decoration: underline; cursor: pointer; font: inherit; font-size: 12px; }
 @media (max-width: 640px) { .cfv2-days { flex-wrap: wrap; } .cfv2-row2 { grid-template-columns: 1fr; } }
+
+/* Setup checklist */
+.cfv2-check { background:#fff; }
+.cfv2-check.bad { border-color:#FECACA; background:#FFFBFB; }
+.cfv2-check-h { display:flex; justify-content:space-between; align-items:center; }
+.cfv2-check-h h3 { margin:0; }
+.cfv2-check-h span { font-size:13px; font-weight:600; color:#475569; }
+.cfv2-check-bar { height:6px; border-radius:99px; background:#E2E8F0; overflow:hidden; }
+.cfv2-check-bar i { display:block; height:100%; background:linear-gradient(90deg,#2EC8FF,#16A34A); border-radius:99px; transition:width .3s; }
+.cfv2-check ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 16px; }
+.cfv2-check li { display:flex; align-items:center; gap:8px; font-size:14px; color:#0F2747; min-width:0; flex-wrap:wrap; }
+.cfv2-check li small { font-size:12px; color:#94A3B8; }
+.cfv2-check li.req small { color:#B91C1C; }
+.cfv2-tick { width:20px; height:20px; flex:0 0 20px; border-radius:50%; border:2px solid #CBD5E1; display:grid; place-items:center; font-size:12px; font-weight:800; color:#fff; }
+.cfv2-check li.ok .cfv2-tick { background:#16A34A; border-color:#16A34A; }
+.cfv2-check li.ok { color:#475569; }
+.cfv2-ferr { margin-right:auto; align-self:center; font-size:13px; }
+@media (max-width: 640px) { .cfv2-check ul { grid-template-columns:1fr; } }

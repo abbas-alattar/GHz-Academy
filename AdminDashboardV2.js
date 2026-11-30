@@ -1,4 +1,4 @@
-import { createElement as e, useEffect, useState, Component } from "https://esm.sh/react@18.3.1";
+import { createElement as e, useEffect, useState, useRef, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs, query, where, limit, orderBy } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
@@ -208,6 +208,11 @@ function Dash({ displayName }) {
   const [bundle, setBundle] = useState(() => cache[uid] || null);
   const [loading, setLoading] = useState(!cache[uid]);
   const [slow, setSlow] = useState(false);
+  const todayRef = useRef(null);
+  useEffect(() => {
+    if (!bundle || bundle.fatal || !todayRef.current) return;
+    import("./AdminTools.js?v=1").then((m) => m.renderToday(todayRef.current, bundle)).catch((err) => console.error("Today", err));
+  }, [bundle]);
 
   const load = async (quiet) => {
     if (!quiet) setLoading(true);
@@ -234,7 +239,8 @@ function Dash({ displayName }) {
     const quiet = () => load(true);
     const id = setInterval(quiet, 90000);
     window.addEventListener("focus", quiet);
-    return () => { clearInterval(id); window.removeEventListener("focus", quiet); };
+    window.addEventListener("ghz-admin-changed", quiet);
+    return () => { clearInterval(id); window.removeEventListener("focus", quiet); window.removeEventListener("ghz-admin-changed", quiet); };
   }, []);
 
   const go = (name) => { try { window.__ghzShowView?.(name); } catch (_) {} };
@@ -252,7 +258,8 @@ function Dash({ displayName }) {
     try { window.dispatchEvent(new CustomEvent("ghz-open-cert", { detail: { courseId: courseId || "", q: q || "" } })); } catch (_) {}
   };
   const goStudent = (uid, course) => {
-    if (uid && window.__ghzOpenStudent) window.__ghzOpenStudent(uid, course || "");
+    if (uid && window.__ghzOpenProfile) window.__ghzOpenProfile(uid);
+    else if (uid && window.__ghzOpenStudent) window.__ghzOpenStudent(uid, course || "");
     else go("students");
   };
 
@@ -406,6 +413,7 @@ function Dash({ displayName }) {
         e("button", { type: "button", className: "adv2-wbtn", onClick: () => go("certificates") }, ico("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z", "#1D4ED8", 16), "Issue certificate")
       )
     ),
+    e("div", { ref: todayRef, className: "adv2-today" }),
     e("div", { className: "adv2-stats" },
       [
         { k: "users", n: students, label: "Students", note: "All student accounts", href: "#students", view: "students", tone: "blue", icon: "users" },

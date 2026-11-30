@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } 
 import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { COUNTRIES } from "./phoneCountries.js";
 import { DEFAULT_METHODS, normalizeMethods } from "./paymentProviders.js?v=stu30";
+import { ask } from "./dialogs.js?v=r2";
 
 function showSecErr(host, err, retry) {
   if (!host) return;
@@ -164,8 +165,8 @@ function App({ user }) {
     }
   };
 
-  const leaveSec = (id) => {
-    if (dirty[sec] && !window.confirm("You have unsaved changes. Leave this section?")) return;
+  const leaveSec = async (id) => {
+    if (dirty[sec] && !await ask("You have unsaved changes. Leave this section?")) return;
     setSec(id);
   };
 

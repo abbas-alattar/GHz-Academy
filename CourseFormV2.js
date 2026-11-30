@@ -134,7 +134,21 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
     return n;
   });
 
+  // Setup checklist: required items must be done before a Draft can be published (Scheduled or Ongoing).
+  const checklist = [
+    { k: "title", label: "Title and short description", ok: !!String(title).trim() && !!String(short).trim(), req: true },
+    { k: "trainer", label: "Trainer assigned", ok: trainerIds.length > 0, req: true },
+    { k: "start", label: "Start date", ok: !!String(startDate).trim(), req: true },
+    { k: "sched", label: "Delivery days and time", ok: days.length > 0 && !!from && !!to, req: true },
+    { k: "price", label: "Price set (0 means free)", ok: String(price).trim() !== "" && Number(price) >= 0, req: true },
+    { k: "outline", label: "Course outline", ok: outline.some((m) => String(m.title || "").trim()), req: false },
+    { k: "cover", label: "Custom cover photo", ok: !!coverImage, req: false }
+  ];
+  const missingReq = checklist.filter((x) => x.req && !x.ok);
+  const publishing = (status === "Open" || status === "Coming soon") && !(c.status === "Open" || c.status === "Coming soon" || c.status === "Closed");
+  const blocked = publishing && missingReq.length > 0;
   const save = async () => {
+    if (blocked) { setErrs({ publish: "Finish the required items before publishing: " + missingReq.map((x) => x.label.toLowerCase()).join(", ") + "." }); return; }
     const next = {};
     if (!String(title).trim()) next.title = "Enter a title";
     if (endDate && startDate && endDate < startDate) next.endDate = "End date must be on or after the start date";
@@ -158,6 +172,19 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
         e("button", { type: "button", className: "cfv2-x", "aria-label": "Close", onClick: onClose }, "×")
       ),
       e("div", { className: "cfv2-b" },
+        e("section", { className: "cfv2-sec cfv2-check" + (blocked ? " bad" : "") },
+          e("div", { className: "cfv2-check-h" },
+            e("h3", null, "Setup checklist"),
+            e("span", null, checklist.filter((x) => x.ok).length + " of " + checklist.length + " done")
+          ),
+          e("div", { className: "cfv2-check-bar" }, e("i", { style: { width: Math.round(checklist.filter((x) => x.ok).length / checklist.length * 100) + "%" } })),
+          e("ul", null, checklist.map((x) => e("li", { key: x.k, className: x.ok ? "ok" : (x.req ? "req" : "opt") },
+            e("span", { className: "cfv2-tick", "aria-hidden": "true" }, x.ok ? "✓" : ""),
+            x.label,
+            !x.ok ? e("small", null, x.req ? "Required to publish" : "Recommended") : null
+          ))),
+          blocked ? e("p", { className: "cfv2-err" }, "This course can't be published as Scheduled or Ongoing until the required items are done. You can still save it as a Draft.") : null
+        ),
         e("section", { className: "cfv2-sec" },
           e("h3", null, "Basics"),
           e(Field, { label: "Title", err: errs.title }, e("input", { id: "ctitle", value: title, onChange: (ev) => setTitle(ev.target.value) })),
@@ -271,8 +298,9 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
           ) : null
         ),),
       e("div", { className: "cfv2-f" },
+        errs.publish ? e("span", { className: "cfv2-err cfv2-ferr" }, errs.publish) : null,
         e("button", { type: "button", className: "cfv2-can", onClick: onClose, disabled: saving }, "Cancel"),
-        e("button", { type: "button", className: "cfv2-save", id: "saveCourse", onClick: save, disabled: saving }, saving ? "Saving…" : "Save changes")
+        e("button", { type: "button", className: "cfv2-save", id: "saveCourse", onClick: save, disabled: saving || blocked, title: blocked ? "Finish the required checklist items first" : "" }, saving ? "Saving…" : "Save changes")
       )
     )
   );

@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="./PageTransition.css" />
   <link rel="stylesheet" href="./AdminDashboardV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminCoursesV2.css?v=r2" />
-  <link rel="stylesheet" href="./CourseFormV2.css" />
+  <link rel="stylesheet" href="./CourseFormV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminStudentsV2.css?v=3-r2" />
   <link rel="stylesheet" href="./AdminTrainersV2.css?v=r2" />
@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="./AdminSettingsV2.css" />
   <link rel="stylesheet" href="./CourseContentV1.css?v=r2" />
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
+  <link rel="stylesheet" href="./AdminTools.css?v=1" />
 </head>
 <body class="admin-portal portal-admin">
   <div class="portal">
@@ -50,6 +51,7 @@
         <a href="#announcements" data-view="announcements"><svg class="nav-ico icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v2h2l8 5V6L5 11H3z"/><path d="M19 8a5 5 0 0 1 0 8"/></svg>Announcements <span id="annBadge" class="ann-side-badge" hidden></span></a>
         <a href="#certificates" data-view="certificates"><svg class="nav-ico icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="6"/><path d="M8.5 13.5L7 22l5-2 5 2-1.5-8.5"/></svg>Certificates</a>
         <a href="#messages" data-view="messages"><svg class="nav-ico icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages <span id="msgBadge" class="ann-side-badge" hidden></span></a>
+        <a href="#activity" data-view="activity"><svg class="nav-ico icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Activity log</a>
         <a href="#settings" data-view="settings"><svg class="nav-ico icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1.1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
       </nav>
     </aside>
@@ -132,6 +134,7 @@
         <section id="view-notifications" class="hidden"><div id="nt2PageRoot"></div></section>
         <section id="view-certificates" class="hidden"><div id="adminCertificatesV2Root" class="acv2"><div class="acv2-sk"></div></div></section>
         <section id="view-messages" class="hidden"><div id="adminMessagesV2Root" class="amv2"><div class="amv2-sk"></div></div></section>
+        <section id="view-activity" class="hidden"><div id="adminActivityRoot"></div></section>
         <section id="view-settings" class="hidden">
           <div id="adminSettingsV2Root" class="asv2"></div>
           <div id="adminSettingsClassic" class="hidden">
@@ -150,12 +153,12 @@
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
     import { protect } from "./auth-guard.js?v=auth10-r5";
-    import { bootPortalSpa } from "./portal-spa.js";
+    import { bootPortalSpa } from "./portal-spa.js?v=r2";
     bootPortalSpa();
     import { bootNotify } from "./portal-notify.js";
     import { bootPageMotion } from "./PageTransition.js";
     import { bootPageShell } from "./PageShell.js";
-    import { bootPortalShell } from "./PortalShell.js?v=r2";
+    import { bootPortalShell } from "./PortalShell.js?v=r3";
     import { swapLoadingText } from "./WaveLoader.js";
     import { auth, db, firebaseConfig } from "./firebase-config.js?v=auth10";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -165,19 +168,19 @@
     import { confirmComplete, confirmReopen } from "./admin-complete-course.js?v=r2";
     import { deleteCourseIfEmpty } from "./admin-delete-course.js?v=r2";
     import { openGradeDistribution } from "./admin-grade-distribution.js";
-    import { bootAdminDashboardV2 } from "./AdminDashboardV2.js?v=opt2";
+    import { bootAdminDashboardV2 } from "./AdminDashboardV2.js?v=opt3";
     import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
     import { showConfirmDialog } from "./ConfirmDialog.js";
     const LA = (p) => import(p);
     const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt2-r7")).renderAdminCoursesV2(host, opts);
     const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt3-r7")).bootCourseFormV2(host, opts || {});
-    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt3-r7")).unmountCourseFormV2(); } catch (_) {} };
+    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt3-r8")).bootCourseFormV2(host, opts || {});
+    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt3-r8")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (a) => (await LA("./TrainerFormV2.js?v=opt2")).bootTrainerFormV2(a);
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt2")).unmountTrainerFormV2(); } catch (_) {} };
-    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt7")).renderAdminRegistrationsV2(host, opts);
-    const renderAdminStudentsV2 = async (host, opts) => (await LA("./AdminStudentsV2.js?v=opt2-r2")).renderAdminStudentsV2(host, opts);
+    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt8")).renderAdminRegistrationsV2(host, opts);
+    const renderAdminStudentsV2 = async (host, opts) => (await LA("./AdminStudentsV2.js?v=opt2-r3")).renderAdminStudentsV2(host, opts);
     const renderAdminTrainersV2 = async (host, opts) => (await LA("./AdminTrainersV2.js?v=act1")).renderAdminTrainersV2(host, opts);
     const loadTrainerExtras = async (a) => (await LA("./AdminTrainersV2.js?v=opt2")).loadTrainerExtras(a);
     const mountPdfButton = async (a) => (await LA("./AdminPdfExport.js?v=r5-r7-r8")).mountPdfButton(a);
@@ -188,7 +191,7 @@
     const renderAdminAnnouncementsV2 = async (a) => (await LA("./AdminAnnouncementsV2.js?v=opt2-r2")).renderAdminAnnouncementsV2(a);
     const renderAdminCertificatesV2 = async (a) => (await LA("./AdminCertificatesV2.js?v=opt2-r2")).renderAdminCertificatesV2(a);
     const renderAdminMessagesV2 = async (a) => (await LA("./AdminMessagesV2.js?v=opt2")).renderAdminMessagesV2(a);
-    const renderAdminSettingsV2 = async (a) => (await LA("./AdminSettingsV2.js?v=opt9")).renderAdminSettingsV2(a);
+    const renderAdminSettingsV2 = async (a) => (await LA("./AdminSettingsV2.js?v=opt10")).renderAdminSettingsV2(a);
     const syncTrainerNamesOnce = async (a) => (await LA("./trainerNamesSync.js")).syncTrainerNamesOnce(a);
     try { if (!bootPageShell(document.body)) bootPageMotion(document.body); swapLoadingText(document.body); bootPortalShell(); } catch (_) { try { bootPageMotion(document.body); } catch (e) {} }
     protect("admin").then(({ user }) => {
@@ -197,6 +200,7 @@
       import("./notify.js?v=r2").then((m) => m.publishAdminList()).catch(() => {});
       import("./announcementReads.js").then((m) => { try { m.loadAnnouncementReads(user?.uid); } catch (e) { console.error("announcementReads", e?.code || e?.message || e); } }).catch((e) => console.error("announcementReads", e?.code || e?.message || e));
       window.__ghzAdminUid = user?.uid || "admin";
+      import("./AdminTools.js?v=1").then((m) => m.boot()).catch((e) => console.error("AdminTools", e));
       setTimeout(() => { try { syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e)); } catch (e) { console.error(e); } }, 400);
       const v2 = document.getElementById("adminDashV2Root");
       try { bootAdminDashboardV2(v2, { displayName: user?.displayName || user?.email || "" }); } catch (e) { console.error("AdminDashboardV2", e); }
@@ -216,9 +220,9 @@
     };
     const modal = document.getElementById("modal");
     const closeModal = () => { modal.classList.add("hidden"); modal.innerHTML=""; };
-    const titles = {dash:"Dashboard",courses:"Courses",coursecontent:"Course content",roster:"Roster",trainers:"Trainers",students:"Students",regs:"Registrations",reports:"Reports",balance:"Balance",grades:"Grades",announcements:"Announcements",notifications:"Notifications",certificates:"Certificates",messages:"Messages",settings:"Settings"};
-    const hashOf = { dash:"dash", courses:"courses", trainers:"trainers", students:"students", regs:"registrations", reports:"reports", balance:"balance", grades:"grades", announcements:"announcements", notifications:"notifications", certificates:"certificates", messages:"messages", settings:"settings" };
-    const viewOfHash = { dash:"dash", courses:"courses", trainers:"trainers", students:"students", registrations:"regs", reports:"reports", balance:"balance", grades:"grades", announcements:"announcements", notifications:"notifications", certificates:"certificates", messages:"messages", settings:"settings" };
+    const titles = {dash:"Dashboard",courses:"Courses",coursecontent:"Course content",roster:"Roster",trainers:"Trainers",students:"Students",regs:"Registrations",reports:"Reports",balance:"Balance",grades:"Grades",announcements:"Announcements",notifications:"Notifications",certificates:"Certificates",messages:"Messages",activity:"Activity log",settings:"Settings"};
+    const hashOf = { dash:"dash", courses:"courses", trainers:"trainers", students:"students", regs:"registrations", reports:"reports", balance:"balance", grades:"grades", announcements:"announcements", notifications:"notifications", certificates:"certificates", messages:"messages", activity:"activity", settings:"settings" };
+    const viewOfHash = { dash:"dash", courses:"courses", trainers:"trainers", students:"students", registrations:"regs", reports:"reports", balance:"balance", grades:"grades", announcements:"announcements", notifications:"notifications", certificates:"certificates", messages:"messages", activity:"activity", settings:"settings" };
     const parseHash = () => {
       const raw = (location.hash || "#dash").replace(/^#/, "");
       const qi = raw.indexOf("?");
@@ -272,6 +276,9 @@
       paintExtra(name);
       if (name === "dash" || name === "courses" || name === "trainers") {
         syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e));
+      }
+      if (name === "activity") {
+        import("./AdminTools.js?v=1").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
       }
       if (name === "coursecontent") {
         const cid = parseHash().courseId;
@@ -439,6 +446,7 @@
       await load();
     };
     const load = async () => {
+      try { window.__ghzAdminTools?.invalidate(); } catch (_) {}
       if (!auth.currentUser) throw Object.assign(new Error("Not signed in"), { code: "unauthenticated", path: "courses" });
       const cs = await getDocs(collection(db, "courses"));
       const cs2 = cs.empty ? await getDocs(collection(db, "courses")) : cs;
@@ -1032,13 +1040,18 @@
         else toast(res.error, "err");
         return res;
       };
-      const pack = { students, courses, enrollments: null, enErr: null, loading: false, error: null, onRetry: load, onRefresh: load, onToggle, onBackfill, onEditId };
-      renderAdminStudentsV2(host, pack);
-      getDocs(collection(db, "enrollments")).then((snap) => {
+      const pack = { students, courses, enrollments: window.__ghzStuEns || null, enErr: null, loading: false, error: null, onRetry: load, onRefresh: load, onToggle, onBackfill, onEditId };
+      // Render in order: the first paint must never land after the one with enrollments (that showed 0 courses).
+      const tok = (window.__ghzStuTok = (window.__ghzStuTok || 0) + 1);
+      const first = renderAdminStudentsV2(host, pack);
+      getDocs(collection(db, "enrollments")).then(async (snap) => {
         const enrollments = snap.docs.map((d)=>({id:d.id,...d.data()}));
-        renderAdminStudentsV2(host, { ...pack, enrollments, enErr: null });
-      }).catch((e) => {
-        renderAdminStudentsV2(host, { ...pack, enrollments: null, enErr: e.code || e.message });
+        window.__ghzStuEns = enrollments;
+        try { await first; } catch (_) {}
+        if (tok === window.__ghzStuTok) renderAdminStudentsV2(host, { ...pack, enrollments, enErr: null });
+      }).catch(async (e) => {
+        try { await first; } catch (_) {}
+        if (tok === window.__ghzStuTok) renderAdminStudentsV2(host, { ...pack, enrollments: null, enErr: e.code || e.message });
       });
     };
     const renderRegs = () => {
@@ -1068,9 +1081,9 @@
       });
     };
     const enId = (r) => (r.uid || "") + "_" + (r.courseId || "");
-    const confirmEnrollment = async (r) => {
-      if (!r) return;
-      if (!await ask("Confirm this enrollment?")) return;
+    const confirmEnrollment = async (r, opts = {}) => {
+      if (!r) return false;
+      if (!opts.noAsk && !await ask("Confirm this enrollment?")) return false;
       try {
         const batch = writeBatch(db);
         const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1081,8 +1094,10 @@
         batch.set(doc(db,"enrollments", enId(r)), { uid:r.uid, courseId:r.courseId, studentName:r.studentName||"", studentEmail:r.studentEmail||"", studentId:r.studentId||"", enrolledAt: serverTimestamp() });
         await batch.commit();
         import("./notify.js?v=r2").then((m) => m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "" })).catch(() => {});
-        toast("Enrollment confirmed."); await load();
-      } catch(e){ toast("Could not confirm. "+(e.code||e.message||""),"err"); }
+        if (!opts.quiet) toast("Enrollment confirmed.");
+        if (!opts.noReload) await load();
+        return true;
+      } catch(e){ toast("Could not confirm. "+(e.code||e.message||""),"err"); return false; }
     };
     const dropEnrollmentBatch = async (r, status) => {
       const batch = writeBatch(db);
@@ -1097,19 +1112,28 @@
       } catch (_) {}
       await batch.commit();
     };
-    const rejectRegistration = async (r, givenNote) => {
-      if (!r) return;
+    const rejectRegistration = async (r, givenNote, opts = {}) => {
+      if (!r) return false;
       const note = givenNote != null ? String(givenNote) : await askText("Rejection note for the student:");
-      if (note === null) return;
-      if (givenNote == null && !await ask("Reject this registration?")) return;
+      if (note === null) return false;
+      if (givenNote == null && !await ask("Reject this registration?")) return false;
       try {
         const batch = writeBatch(db);
         batch.update(doc(db,"registrations", r.id), { status:"rejected", rejectNote: note || "", cancelledBy: auth.currentUser.uid, cancelledAt: serverTimestamp() });
         batch.delete(doc(db,"enrollments", enId(r)));
         await batch.commit();
         import("./notify.js?v=r2").then((m) => m.notifyRegistrationRejected({ regId: r.id, uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", note })).catch(() => {});
-        toast("Rejected."); await load();
-      } catch(e){ toast("Could not reject. "+(e.code||e.message||""),"err"); }
+        if (!opts.quiet) toast("Rejected.");
+        if (!opts.noReload) await load();
+        return true;
+      } catch(e){ toast("Could not reject. "+(e.code||e.message||""),"err"); return false; }
+    };
+    // Used by the payment review panel, Today inbox and student profile (AdminTools.js).
+    window.__ghzRegActions = {
+      confirm: (r, o) => confirmEnrollment(r, { noAsk: true, ...(o || {}) }),
+      reject: (r, note, o) => rejectRegistration(r, String(note || ""), o || {}),
+      reload: () => load(),
+      toast: (m, k) => toast(m, k)
     };
     const cancelRegistration = async (r) => {
       if (!r) return;

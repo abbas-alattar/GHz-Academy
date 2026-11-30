@@ -57,6 +57,7 @@ function sectionsFor(role) {
 }
 
 function goHit(h) {
+  if (typeof h === "function") { try { h(); } catch (_) {} return; }
   const s = String(h || "");
   if (s.startsWith("#") && typeof window.__ghzTrainerGo === "function") {
     window.__ghzTrainerGo(s);
@@ -88,6 +89,12 @@ function collect(role, q) {
     const s = typeof t === "string" ? t : (t == null ? "" : String(t));
     if (s && s.toLowerCase().includes(n)) out.push({ group, t: s, h });
   };
+  if (role === "admin" && typeof window.__ghzAdminSearch === "function") {
+    let extra = [];
+    try { extra = window.__ghzAdminSearch(n) || []; } catch (_) { extra = []; }
+    const secs = sectionsFor(role).filter((s) => String(s.t || "").toLowerCase().includes(n)).map((s) => ({ group: "Sections", t: s.t, h: s.h }));
+    return [...extra, ...secs].slice(0, 14);
+  }
   sectionsFor(role).forEach((s) => push("Sections", s.t, s.h));
   let d = {};
   try { d = (role === "student" && window.__ghzDash && typeof window.__ghzDash === "object") ? window.__ghzDash : (dashCache() || {}); } catch (_) { d = {}; }
@@ -122,7 +129,12 @@ const SS_ICO = {
   Courses: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/>',
   Homework: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 18h5"/>',
   Quizzes: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>',
-  Announcements: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>'
+  Announcements: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
+  Students: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  Trainers: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8"/>',
+  Payments: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  Certificates: '<circle cx="12" cy="8" r="6"/><path d="M8.5 13.5L7 22l5-2 5 2-1.5-8.5"/>',
+  Messages: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
 };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function paintStudentHits(box, hits, idx, q) {
@@ -133,7 +145,7 @@ function paintStudentHits(box, hits, idx, q) {
     return esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + n.length)) + "</mark>" + esc(s.slice(i + n.length));
   };
   if (!hits.length) {
-    box.innerHTML = '<div class="ss-none"><b>No results for \u201c' + esc(n) + '\u201d</b><span>Try a course name, homework title or section</span></div>';
+    box.innerHTML = '<div class="ss-none"><b>No results for \u201c' + esc(n) + '\u201d</b><span>' + (document.body.classList.contains("portal-admin") ? "Try a student name, ID, transfer code, course or certificate number" : "Try a course name, homework title or section") + '</span></div>';
     return;
   }
   let html = "", last = "";
@@ -142,14 +154,14 @@ function paintStudentHits(box, hits, idx, q) {
     const ico = SS_ICO[h.group] || SS_ICO.Sections;
     html += '<button type="button" class="ghz-si ss-' + h.group.toLowerCase() + (i === idx ? " on" : "") + '" data-i="' + i + '">'
       + '<span class="ss-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ico + "</svg></span>"
-      + '<span class="ss-t">' + mark(h.t) + "</span><span class=\"ss-go\">\u21b5</span></button>";
+      + '<span class="ss-t">' + mark(h.t) + (h.sub ? '<small class="ss-sub">' + mark(h.sub) + "</small>" : "") + "</span><span class=\"ss-go\">\u21b5</span></button>";
   });
   html += '<div class="ss-foot"><span><kbd>\u2191</kbd><kbd>\u2193</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>';
   box.innerHTML = html;
 }
 
 function paintHits(box, hits, idx, role, q) {
-  if (role === "student") return paintStudentHits(box, hits, idx, q);
+  if (role === "student" || role === "admin") return paintStudentHits(box, hits, idx, q);
   if (!hits.length) {
     box.innerHTML = '<p class="ghz-snone">No results</p>';
     return;
@@ -314,6 +326,11 @@ function ensureStudentSearchCss() {
   .ss-modern .ss-quizzes .ss-ico { background:#F3E8FF; color:#9333EA; }
   .ss-modern .ss-announcements .ss-ico { background:#DCFCE7; color:#16A34A; }
   .ss-modern .ss-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#0F2747; }
+  .ss-modern .ss-sub { display:block; color:#64748B; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ss-modern .ss-students .ss-ico { background:#DBEAFE; color:#1D4ED8; }
+  .ss-modern .ss-payments .ss-ico { background:#FEF3C7; color:#B45309; }
+  .ss-modern .ss-certificates .ss-ico { background:#DCFCE7; color:#16A34A; }
+  .ss-modern .ss-trainers .ss-ico, .ss-modern .ss-messages .ss-ico { background:#F3E8FF; color:#7C3AED; }
   .ss-modern .ss-t mark { background:#FEF08A; color:inherit; border-radius:3px; padding:0 1px; }
   .ss-modern .ss-go { color:#94A3B8; font-size:13px; opacity:0; }
   .ss-modern .ghz-si.on .ss-go, .ss-modern .ghz-si:hover .ss-go { opacity:1; }
@@ -352,9 +369,9 @@ export function bootPortalShell() {
     top.insertBefore(mb, top.firstChild);
   }
   const actions = document.querySelector(".top-actions");
-  if (role === "student") ensureStudentSearchCss();
+  if (role === "student" || role === "admin") ensureStudentSearchCss();
   const searchPh = () => {
-    if (role === "admin") return "Search students, courses, registrations\u2026";
+    if (role === "admin") return "Search students, payments, courses, certificates\u2026";
     if (role === "trainer") return "Search courses, students, homework\u2026";
     return "Search courses, homework, grades\u2026";
   };
@@ -370,11 +387,15 @@ export function bootPortalShell() {
     fitSearchPh(wrap);
     window.addEventListener("resize", () => fitSearchPh(wrap));
     if (!wrap.querySelector(".ghz-search-drop")) { const dd = document.createElement("div"); dd.className = "ghz-search-drop"; dd.hidden = true; wrap.appendChild(dd); }
+    if (role === "admin" && !wrap.classList.contains("ss-modern")) {
+      wrap.classList.add("ss-modern");
+      if (!wrap.querySelector(".ss-mag")) wrap.insertAdjacentHTML("afterbegin", '<svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>');
+    }
   } else {
   wrap = document.createElement("div");
   wrap.className = "ghz-search";
-  if (role === "student") wrap.classList.add("ss-modern");
-  wrap.innerHTML = `${role === "student" ? '<svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' : ""}<label class="sr-only" for="ghzSearch" style="position:absolute;left:-9999px">Search</label>
+  if (role === "student" || role === "admin") wrap.classList.add("ss-modern");
+  wrap.innerHTML = `${role === "student" || role === "admin" ? '<svg class="ss-mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' : ""}<label class="sr-only" for="ghzSearch" style="position:absolute;left:-9999px">Search</label>
     <input id="ghzSearch" type="text" placeholder="Search courses, homework, grades\u2026" autocomplete="off" />
     <kbd>Ctrl K</kbd>
     <div class="ghz-search-drop" hidden></div>`;

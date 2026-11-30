@@ -199,7 +199,7 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
   const acts = (r, stop) => {
     if (stOf(r) === "payment_submitted") {
       return e("div", { className: "arv2-acts", onClick: stop },
-        e("button", { type: "button", className: "arv2-ok", onClick: () => onConfirm(r) }, "Confirm"),
+        e("button", { type: "button", className: "arv2-ok", title: "Open the payment review", onClick: () => { if (window.__ghzAdminTools?.openReview) window.__ghzAdminTools.openReview(r.id); else onConfirm(r); } }, "Review"),
         e("button", { type: "button", className: "arv2-no", onClick: () => onReject(r) }, "Reject")
       );
     }
@@ -223,6 +223,8 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
   return e("div", { className: "admin-regs arv2" },
     e("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" } },
       e("div", null, e("h2", null, "Registrations"), e("p", { className: "sub" }, "Review payments and confirm student enrollments")),
+      e("div", { className: "arv2-hacts" },
+      counts.review > 0 ? e("button", { type: "button", className: "arv2-review", onClick: () => window.__ghzAdminTools?.openReview() }, "Review payments (" + counts.review + ")") : null,
       e(AdminPdfButton, { page: "Registrations", getData: () => ({
         page: "Registrations",
         filters: "Status: " + (tab === "all" ? "All" : tab) + (cid ? " · Course: " + ((courses.find((c) => c.id === cid) || {}).title || cid) : " · Course: All courses") + (q ? " · Search: " + q : ""),
@@ -236,7 +238,7 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
           amount: (r.amount || 0) + " " + (r.currency || ""), status: labelOf(r.status), method: r.paymentMethod || "—", date: submittedLabel(r)
         }))
       }) })
-    ),
+    )),
     e("div", { className: "arv2-stats" },
       [
         { k: "review", n: counts.review, label: "Pending payments", cls: counts.review ? " amber" : "" },

@@ -673,7 +673,7 @@ function Page({ students, courses, enrollments, enErr, loading, error, onRetry, 
           const ms = rec.ms || tsMs(s.lastActiveAt) || tsMs(s.lastLoginAt);
           return e("span", { className: "asv2-last", title: ms ? fmtExact(ms) : "" }, ago(ms));
         })()),
-        e("div", { className: "asv2-acts" }, e("button", { type: "button", className: "asv2-view", onClick: (ev) => { ev.stopPropagation(); setOpen(s); } }, "View"))
+        e("div", { className: "asv2-acts" }, e("button", { type: "button", className: "asv2-view", onClick: (ev) => { ev.stopPropagation(); if (window.__ghzOpenProfile) window.__ghzOpenProfile(s.id || s.uid); else setOpen(s); } }, "View"))
       ))
     ),
     open ? e("div", { className: "sd4-dim", onClick: () => setOpen(null) }) : null,
