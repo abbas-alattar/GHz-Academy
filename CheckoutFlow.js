@@ -20,11 +20,31 @@ function scheduleOf(course) {
   try {
     const sch = formatSchedule(course) || {};
     const days = String(sch.daysLine || "").replace(/ \u00b7 /g, ", ").trim();
-    const time = String(sch.timeLine || "").replace(/\s*Beirut time\s*/gi, "").trim();
+    let time = String(sch.timeLine || "").replace(/\s*Beirut time\s*/gi, "").trim();
+    time = time.replace(/\b(\d{1,2}):(\d{2})\b(?!\s*[AP]M)/gi, (m0, h, mi) => { const H = Number(h); return ((H % 12) || 12) + ":" + mi + " " + (H < 12 ? "AM" : "PM"); });
     return [days, time].filter(Boolean).join(" · ");
   } catch (_) { return String(course?.schedule || "").trim(); }
 }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function friendlyRegErr(raw) {
+  const t = String(raw || "").toLowerCase();
+  if (/permission|insufficient/.test(t)) return "We couldn't save your registration. Please make sure your email is verified, then try again. If it keeps happening, contact us on WhatsApp.";
+  if (/network|unavailable|offline|failed to fetch|timeout|deadline/.test(t)) return "Connection problem. Check your internet and try again.";
+  return "Something went wrong while saving. Please try again.";
+}
+function icsFor(course) {
+  const d = String(course?.startDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+  const tt = String(course?.sessionTime || "18:00-20:00").match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/) || [0, "18", "00", "20", "00"];
+  const ymd = d.replace(/-/g, "");
+  const p2 = (x) => String(x).padStart(2, "0");
+  const st = ymd + "T" + p2(tt[1]) + tt[2] + "00", en = ymd + "T" + p2(tt[3]) + tt[4] + "00";
+  const title = String(course?.title || "Course").replace(/[,;\n]/g, " ");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GHz Academy//Course//EN", "BEGIN:VEVENT",
+    "UID:" + (course?.id || "course") + "-first@ghzacademy.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+    "DTSTART;TZID=Asia/Beirut:" + st, "DTEND;TZID=Asia/Beirut:" + en,
+    "SUMMARY:First class: " + title, "DESCRIPTION:GHz Academy · " + title, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
 function logos() {
   return { wu: "./pay-wu.png", whish: "./pay-whish.png", omt: "./pay-omt.png", payoneer: "./pay-payoneer.png", card: "./pay-visa.png" };
 }
@@ -118,7 +138,9 @@ export async function openCheckout({ user, profile, course, existing }) {
   const root = el(`<div class="co-page" role="dialog" aria-label="Secure registration"></div>`);
   document.body.appendChild(root);
   const close = () => { try { clearInterval(tickTimer); root.remove(); } catch (_) {} };
-  const labels = ["Details", "Payment method", "Pay and confirm", "Done"];
+  // Paid: Details & method -> Pay -> Done (internal steps 0, 2, 3). Free: Details -> Done (0, 3).
+  const vis = free ? [0, 3] : [0, 2, 3];
+  const labels = free ? { 0: "Your details", 3: "Done" } : { 0: "Details & method", 2: "Pay and confirm", 3: "Done" };
 
   function fmtFsErr(op, fields, e) {
     const code = e?.code || e?.name || "error";
@@ -163,7 +185,7 @@ export async function openCheckout({ user, profile, course, existing }) {
     });
     const patch = {
       status: "payment_submitted",
-      paymentMethod: method?.label || (free ? "free" : ""),
+      paymentMethod: method?.label || (free ? "Free" : ""),
       paymentRef: packed,
       paymentDate: serverTimestamp()
     };
@@ -187,15 +209,14 @@ export async function openCheckout({ user, profile, course, existing }) {
         <div class="co-r"><span>Dates</span><strong>${esc(dateLine)}</strong></div>
         ${schedLine ? `<div class="co-r"><span>Schedule</span><strong>${esc(schedLine)}</strong></div>` : ""}
       </div>
-      <p class="co-code"><button type="button" class="co-link" id="coCode">Have a discount code?</button></p>
       <div class="co-tot"><span>Total</span><b>${esc(priceLine)}</b></div>`;
   }
   function nextCard() {
-    return `<div class="co-nextcard"><h3>What happens next</h3>
-      <div class="co-nx on"><i>✓</i><p>Pay with your chosen method</p></div>
-      <div class="co-nx"><i></i><p>The academy checks your payment</p></div>
-      <div class="co-nx"><i></i><p>You get a notification and your course opens</p></div>
-    </div>`;
+    const items = free
+      ? ["Confirm your details", "The academy confirms your seat", "You get a notification and your course opens"]
+      : ["Choose how to pay", "Send the payment and press “I have paid”", "The academy checks it (" + verifyText + ")", "You get a notification and your course opens"];
+    const doneN = free ? (step >= 3 ? 1 : 0) : (step >= 3 ? 2 : step >= 2 ? 1 : 0);
+    return `<div class="co-nextcard"><h3>How it works</h3>${items.map((t, i) => `<div class="co-nx${i < doneN ? " on" : ""}${i === doneN ? " cur" : ""}"><i>${i < doneN ? "✓" : i + 1}</i><p>${esc(t)}</p></div>`).join("")}</div>`;
   }
 
   function paint() {
@@ -215,20 +236,20 @@ export async function openCheckout({ user, profile, course, existing }) {
     root.innerHTML = `<div class="co-top">
         <a class="co-brand" href="./index.html" aria-label="GHz Academy"><img src="./logo-receipt.png" alt="GHz Academy" /></a>
         <p class="co-secure"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg> Secure registration</p>
-        <a class="co-helpwa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">Need help?</a>
+        <span class="co-topacts"><a class="co-helpwa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">Need help?</a><button type="button" class="co-x" id="coClose" aria-label="Close registration">✕ Close</button></span>
       </div>
       <div class="co-wrap">
         <div class="co-left">
-          <p class="co-phone-step">Step ${s + 1} of 4 · ${esc(labels[s])}</p>
-          <div class="co-pbar" aria-hidden="true"><i style="width:${((s + 1) / 4) * 100}%"></i></div>
-          <div class="co-steps" aria-label="Checkout steps">${[0,1,2,3].map((i) => {
+          <p class="co-phone-step">Step ${vis.indexOf(s) + 1} of ${vis.length} · ${esc(labels[s])}</p>
+          <div class="co-pbar" aria-hidden="true"><i style="width:${((vis.indexOf(s) + 1) / vis.length) * 100}%"></i></div>
+          <div class="co-steps" aria-label="Registration steps">${vis.map((i, k) => {
             const st = i < s ? "done" : (i === s ? "on" : "");
-            const mark = i < s ? "✓" : String(i + 1);
-            return `<div class="co-si ${st}"><i>${mark}</i><span>${esc(labels[i])}</span></div>${i < 3 ? `<div class="co-line ${i < s ? "on" : ""}"></div>` : ""}`;
+            const mark = i < s ? "✓" : String(k + 1);
+            return `<div class="co-si ${st}"><i>${mark}</i><span>${esc(labels[i])}</span></div>${k < vis.length - 1 ? `<div class="co-line ${i < s ? "on" : ""}"></div>` : ""}`;
           }).join("")}</div>
           <button type="button" class="co-sumbar" id="coSumBar">${esc(course.title || "Course")} · ${esc(priceLine)}</button>
           ${sumOpen ? `<div class="co-sumcard" id="coSumPhone">${summaryInner()}${nextCard()}</div>` : ""}
-          ${err ? `<div class="co-err" role="alert"><span>Could not save this step.</span> <button type="button" class="co-retry" id="coRetry">Retry</button><p class="co-tech">${esc(err)}</p></div>` : ""}
+          ${err ? `<div class="co-err" role="alert"><span>${esc(friendlyRegErr(err))}</span> <button type="button" class="co-retry" id="coRetry">Try again</button><details class="co-techd"><summary>Technical details</summary><p class="co-tech">${esc(err)}</p></details></div>` : ""}
           <div class="co-card" id="coBody"></div>
           <div class="co-deskacts" id="coDesk"></div>
         </div>
@@ -256,36 +277,11 @@ export async function openCheckout({ user, profile, course, existing }) {
     } catch (_) {}
     const retry = root.querySelector("#coRetry");
     if (retry) retry.onclick = () => { err = ""; paint(); };
-    const code = root.querySelector("#coCode");
-    if (code) code.onclick = () => { code.textContent = "No discount on this course"; };
+    const cx = root.querySelector("#coClose");
+    if (cx) cx.onclick = () => { close(); location.hash = "browse"; };
 
     if (s === 0) {
-      body.innerHTML = `<h2 class="co-h">Your details</h2>
-        <label class="co-lab" for="coName">Name</label><input class="co-in" id="coName" value="${esc(details.name)}" autocomplete="name" />
-        ${fieldErr.name ? `<p class="co-ferr" id="coNameErr">${esc(fieldErr.name)}</p>` : ""}
-        <label class="co-lab" for="coEmail">Email</label><input class="co-in" id="coEmail" value="${esc(details.email)}" autocomplete="email" />
-        ${fieldErr.email ? `<p class="co-ferr">${esc(fieldErr.email)}</p>` : ""}
-        <label class="co-lab" for="coPhone">Phone</label><input class="co-in" id="coPhone" value="${esc(details.phone)}" autocomplete="tel" />
-        ${fieldErr.phone ? `<p class="co-ferr">${esc(fieldErr.phone)}</p>` : ""}`;
-      const nextHtml = `<span class="co-stickprice">${esc(priceLine)}</span><button type="button" class="co-pri co-go">Continue</button>`;
-      stick.innerHTML = nextHtml;
-      desk.innerHTML = `<button type="button" class="co-pri co-go">Continue</button>`;
-      const go = () => {
-        details = { name: root.querySelector("#coName").value.trim(), email: root.querySelector("#coEmail").value.trim(), phone: root.querySelector("#coPhone").value.trim() };
-        fieldErr = {};
-        if (!details.name) fieldErr.name = "Enter your name.";
-        if (!details.email) fieldErr.email = "Enter your email.";
-        if (!details.phone) fieldErr.phone = "Enter your phone.";
-        if (fieldErr.name || fieldErr.email || fieldErr.phone) { err = ""; paint(); return; }
-        err = "";
-        if (free) { step = 3; paint(); return; }
-        step = 1; paint();
-      };
-      onAll(".co-go", go);
-      return;
-    }
-    if (s === 1) {
-      body.innerHTML = `<h2 class="co-h">Payment method</h2><div class="co-grid">${methods.filter((m) => m.enabled).map((m) => {
+      const methodGrid = free ? "" : `<h2 class="co-h co-h2">How would you like to pay?</h2><div class="co-grid">${methods.filter((m) => m.enabled).map((m) => {
         const soon = !!(m.comingSoon || m.type === "gateway");
         const on = !soon && method && method.id === m.id;
         const isCard = m.id === "card" || m.type === "gateway";
@@ -298,24 +294,55 @@ export async function openCheckout({ user, profile, course, existing }) {
           <span class="co-mname"><strong>${esc(m.label)}</strong><span class="co-tag">${esc(tagFor(m))}</span></span>
           <span class="co-radio" aria-hidden="true"></span>
         </button>`;
-      }).join("")}</div>`;
-      body.querySelectorAll("[data-mid]").forEach((b) => {
-        b.onclick = () => {
-          const next = methods.find((m) => m.id === b.dataset.mid);
+      }).join("")}</div>${fieldErr.method ? `<p class="co-ferr">${esc(fieldErr.method)}</p>` : ""}`;
+      body.innerHTML = `<h2 class="co-h">Your details</h2>
+        <div class="co-2in">
+          <div><label class="co-lab" for="coName">Full name</label><input class="co-in" id="coName" value="${esc(details.name)}" autocomplete="name" />
+          ${fieldErr.name ? `<p class="co-ferr" id="coNameErr">${esc(fieldErr.name)}</p>` : ""}</div>
+          <div><label class="co-lab" for="coPhone">Phone (WhatsApp)</label><input class="co-in" id="coPhone" value="${esc(details.phone)}" autocomplete="tel" inputmode="tel" placeholder="+961 70 123 456" />
+          ${fieldErr.phone ? `<p class="co-ferr">${esc(fieldErr.phone)}</p>` : ""}</div>
+        </div>
+        <label class="co-lab" for="coEmail">Email</label><input class="co-in co-ro" id="coEmail" value="${esc(details.email)}" readonly aria-readonly="true" />
+        <p class="co-hint">This is your account email. Updates about your registration are sent here.</p>
+        ${methodGrid}`;
+      body.querySelectorAll("[data-mid]").forEach((bt) => {
+        bt.onclick = () => {
+          const next = methods.find((m) => m.id === bt.dataset.mid);
           if (!next || next.comingSoon || next.type === "gateway") return;
-          method = next;
-          paint();
+          details.name = root.querySelector("#coName").value.trim();
+          details.phone = root.querySelector("#coPhone").value.trim();
+          method = next; fieldErr.method = ""; paint();
         };
       });
-      const html1 = `<button type="button" class="co-backbtn co-back" aria-label="Back"><span aria-hidden="true">‹</span> Back</button><button type="button" class="co-pri co-go" ${method ? "" : "disabled"}>Continue</button>`;
-      stick.innerHTML = html1;
-      desk.innerHTML = html1;
-      onAll(".co-back", () => { step = 0; paint(); });
-      onAll(".co-go", async () => {
-        if (!method) return;
-        try { await writeReg("pending_payment"); err = ""; step = 2; paint(); }
-        catch (e) { err = e.message || String(e); paint(); }
-      });
+      const goLabel = free ? "Confirm registration" : "Continue to payment";
+      stick.innerHTML = `<span class="co-stickprice">${esc(priceLine)}</span><button type="button" class="co-pri co-go">${goLabel}</button>`;
+      desk.innerHTML = `<button type="button" class="co-pri co-go">${goLabel} <span aria-hidden="true">→</span></button>`;
+      const go = async () => {
+        details = { name: root.querySelector("#coName").value.trim(), email: details.email, phone: root.querySelector("#coPhone").value.trim() };
+        fieldErr = {};
+        if (details.name.length < 3) fieldErr.name = "Enter your full name.";
+        if ((details.phone.replace(/\D/g, "")).length < 7) fieldErr.phone = "Enter a valid phone number, with country code.";
+        if (!free && !method) fieldErr.method = "Choose a payment method.";
+        if (fieldErr.name || fieldErr.phone || fieldErr.method) { err = ""; paint(); return; }
+        err = "";
+        try {
+          if (profile && details.phone && details.phone !== (profile.phone || "")) {
+            updateDoc(doc(db, "users", user.uid), { phone: details.phone }).catch(() => {});
+          }
+        } catch (_) {}
+        root.querySelectorAll(".co-go").forEach((bt) => { bt.disabled = true; bt.innerHTML = '<span class="co-spin"></span> Saving…'; });
+        try {
+          if (free) {
+            await writeReg("payment_submitted", { paymentRef: "", paymentSender: details.name, paymentNote: "Free course" });
+            step = 3;
+          } else {
+            await writeReg("pending_payment");
+            step = 2;
+          }
+          paint();
+        } catch (e) { err = e.message || String(e); paint(); }
+      };
+      onAll(".co-go", go);
       return;
     }
     if (s === 2) {
@@ -345,6 +372,7 @@ export async function openCheckout({ user, profile, course, existing }) {
           <div><label class="co-lab" for="coSend">Sender name</label><input class="co-in" id="coSend" value="${esc(pay.sender)}" />${fieldErr.sender ? `<p class="co-ferr">${esc(fieldErr.sender)}</p>` : ""}</div>
         </div>
         ${noteOpen ? `<label class="co-lab" for="coNote">Note (optional)</label><textarea class="co-ta" id="coNote">${esc(pay.note)}</textarea>` : `<button type="button" class="co-link" id="coNoteTog">Add a note (optional)</button>`}
+        <a class="co-wame" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("GHz Academy payment for " + (course.title || "course") + "\nSend exactly: " + priceLine + " via " + method.label + "\n" + (method.details || []).map((r) => r.label + ": " + r.value).join("\n") + "\nReference: " + transferRef)}">💬 Send these payment details to my WhatsApp</a>
         <p class="co-secureline">Your details are sent over a secure connection</p>
         <ul class="co-prog" id="coProg" hidden></ul>`;
       tickTimer = setInterval(() => {
@@ -370,7 +398,7 @@ export async function openCheckout({ user, profile, course, existing }) {
       if (nt) nt.onclick = () => { syncPay(); noteOpen = true; paint(); };
       stick.innerHTML = `${backBtn}<button type="button" class="co-pri co-pay" ${ready ? "" : "disabled"}>I have paid ${esc(priceLine)}</button>`;
       desk.innerHTML = `${backBtn}<button type="button" class="co-pri co-pay" ${ready ? "" : "disabled"}>I have paid ${esc(priceLine)}</button>`;
-      onAll(".co-back", () => { syncPay(); step = 1; paint(); });
+      onAll(".co-back", () => { syncPay(); step = 0; paint(); });
       onAll(".co-pay", async () => {
         syncPay();
         fieldErr = {};
@@ -404,12 +432,19 @@ export async function openCheckout({ user, profile, course, existing }) {
       });
       return;
     }
+    const ics = icsFor(course);
+    const icsHref = ics ? "data:text/calendar;charset=utf-8," + encodeURIComponent(ics) : "";
+    const trk = free
+      ? [["Registration received", true], ["Seat confirmed by the academy", false], ["Course opens", false]]
+      : [["Payment submitted", true], ["Being checked · " + verifyText, false], ["Enrollment confirmed", false]];
     body.innerHTML = `<div class="co-done"><div class="co-check" aria-hidden="true">✓</div>
-      <h2 class="co-h">Payment submitted</h2>
-      <p class="co-help">Reference ${esc(transferRef)} · ${esc(priceLine)} · ${esc(method?.label || "")}</p>
-      <p class="co-body">We'll check it and notify you</p>
+      <h2 class="co-h">${free ? "You're registered!" : "Payment submitted"}</h2>
+      <p class="co-help">${free ? esc(course.title || "") + " · Free" : "Reference " + esc(transferRef) + " · " + esc(priceLine) + " · " + esc(method?.label || "")}</p>
+      <ol class="co-track">${trk.map(([t, on], i) => `<li class="${on ? "on" : (i === 1 ? "cur" : "")}"><i>${on ? "✓" : i + 1}</i><span>${esc(t)}</span></li>`).join("")}</ol>
+      <p class="co-body">We'll notify you as soon as your seat is confirmed. You can follow the status any time in My registrations.</p>
       <p class="co-doneacts">
         <button type="button" class="co-pri" id="coRegs">View my registrations</button>
+        ${icsHref ? `<a class="co-ghost" href="${icsHref}" download="GHz-${esc((course.title || "course").replace(/[^\w]+/g, "-"))}-first-class.ics">📅 Add first class to calendar</a>` : ""}
         <button type="button" class="co-ghost" id="coBrowse">Back to courses</button>
       </p></div>`;
     stick.innerHTML = `<button type="button" class="co-pri co-regs">View my registrations</button>`;

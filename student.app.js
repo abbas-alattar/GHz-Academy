@@ -41,7 +41,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     })();
     const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r9")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
-    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r7")).openCheckout(a);
+    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r8")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
@@ -396,6 +396,24 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     let mySubs = {};
     let enrolledRegs = [];
 
+    const verifyBtn = `<button class="btn btn-sm v2-pri" type="button" data-verify-resend title="Verify your email to register">Verify email to register</button>`;
+    document.addEventListener("click", async (ev) => {
+      const vb = ev.target?.closest?.("[data-verify-resend]");
+      if (!vb || !currentUser) return;
+      ev.preventDefault();
+      vb.disabled = true;
+      try {
+        const { sendEmailVerification } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js");
+        await currentUser.reload?.();
+        if (currentUser.emailVerified) { location.reload(); return; }
+        await sendEmailVerification(currentUser);
+        tell("We sent a verification link to " + (currentUser.email || "your email") + ". Open it, then come back and refresh this page to register.");
+        vb.textContent = "Email sent · check your inbox";
+      } catch (e) {
+        vb.disabled = false;
+        tell(/too-many/.test(String(e?.code || e)) ? "A verification email was sent recently. Please check your inbox (and spam folder) or try again in a few minutes." : friendlyError(e));
+      }
+    });
     const cardActions = (c) => {
       const details = `<a class="v2-details" href="./courses.html?course=${encodeURIComponent(c.id)}">View course</a>`;
       const st = String(c.status || "");
@@ -412,11 +430,11 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         return `${details}<button class="btn btn-sm" disabled>Registration closed</button>`;
       }
       if (reg && reg.status === "cancelled") {
-        if (!currentUser?.emailVerified) return `${details}<button class="btn btn-sm" disabled>Register</button>`;
+        if (!currentUser?.emailVerified) return `${details}${verifyBtn}`;
         return `${details}<button class="btn btn-sm v2-pri" type="button" data-reopen="${reg.id}">Register</button>`;
       }
       if (!currentUser?.emailVerified) {
-        return `${details}<button class="btn btn-sm" disabled>Register</button>`;
+        return `${details}${verifyBtn}`;
       }
       return `${details}<button class="btn btn-sm v2-pri" type="button" data-register="${c.id}">Register</button>`;
     };
