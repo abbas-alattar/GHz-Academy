@@ -189,7 +189,8 @@
   .co-v4 .co-wrap{max-width:none;margin:0;padding:0;grid-template-columns:420px minmax(0,1fr);gap:0;min-height:calc(100vh - 64px);align-items:stretch}
   .co-v4 .co-side{order:-1;position:relative;top:auto;padding:36px 36px 40px;gap:20px;color:#fff;
     background:radial-gradient(500px 300px at 0% 0%,rgba(46,200,255,.25),transparent 60%),linear-gradient(180deg,#0F2747 0%,#0B1E3A 100%)}
-  .co-v4 .co-side > *{position:sticky;top:100px}
+  .co-v4 .co-side{position:sticky !important;top:64px !important;align-self:start;height:calc(100vh - 64px);overflow-y:auto;box-sizing:border-box;scrollbar-width:thin}
+  .co-v4 .co-side > *{position:relative;top:auto}
   .co-v4 .co-side .co-sumcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;color:#fff}
   .co-v4 .co-side .co-sumcard .ghz-cover{height:170px !important;max-height:170px !important;border-radius:12px}
   .co-v4 .co-side .co-cname{color:#fff;font:700 20px "Space Grotesk",sans-serif;margin:14px 0 4px}
