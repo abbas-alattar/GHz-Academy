@@ -43,7 +43,8 @@ export function showLogoutWave(text) {
     </div>`;
     (document.body || document.documentElement).appendChild(el);
   }
-  el.querySelector(".glw-msg").textContent = text || "Signing you out";
+  el.querySelector(".glw-msg").textContent = text === "" ? "" : (text || "Signing you out");
+  el.querySelector(".glw-txt").style.display = text === "" ? "none" : "";
   requestAnimationFrame(() => el.classList.add("on"));
   const started = Date.now();
   return {
