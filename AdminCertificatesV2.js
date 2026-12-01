@@ -384,57 +384,65 @@ function App({ courses, courseId, setCourseId, pack, certs, trainers, loading, e
       e("div", { className: "acv2-card" }, e("div", { className: "acv2-row" }, e("div", { className: "acv2-sk" })), e("div", { className: "acv2-row" }, e("div", { className: "acv2-sk" })))
     );
   }
-  return e("div", { className: "admin-certs acv2" },
+  const tabN = { All: merged.length, Issued: issuedN, Waiting: waitingN, Revoked: revokedN };
+  const pct = passedN ? Math.round(100 * Math.min(issuedN, passedN) / passedN) : 0;
+  const Btn = (label, cls, onClick, d) => e("button", { type: "button", className: "acx-btn " + cls, onClick }, e(Ico, { d }), label);
+  return e("div", { className: "admin-certs acv2 acx" },
     e("div", { className: "acv2-head" },
       e("div", null, e("h2", null, "Certificates"), e("p", { className: "sub" }, "Issue and manage course certificates")),
-      e(AdminPdfButton, { getData: pdfData, page: "Certificates" })
+      e("div", { className: "acx-hacts" },
+        e("div", { className: "acv2-drop" },
+          e("button", { type: "button", className: "acv2-pri", disabled: !courseDone, title: courseDone ? "" : "Available once the course is completed", onClick: () => { if (!courseDone) { setMsg("Not eligible yet"); return; } setBulkOpen((v) => !v); } }, "Issue certificates ▾"),
+          bulkOpen ? e("div", { className: "acv2-menu", role: "menu" },
+            e("button", { type: "button", onClick: issueEligible }, "Issue to all eligible students"),
+            e("button", { type: "button", onClick: issueEnrolled }, "Issue to all enrolled students")
+          ) : null
+        ),
+        e(AdminPdfButton, { getData: pdfData, page: "Certificates" })
+      )
     ),
-    e("div", { className: "acv2-bar" },
-      e("select", { className: "acv2-sel", value: cid, "aria-label": "Course", onChange: (ev) => setCourseId(ev.target.value) },
+    e("div", { className: "acx-course" },
+      e("label", null, "Course"),
+      e("select", { className: "acx-csel", value: cid, "aria-label": "Course", onChange: (ev) => setCourseId(ev.target.value) },
         e("optgroup", { label: "Active courses" }, active.map((c) => e("option", { key: c.id, value: c.id }, c.title))),
         e("optgroup", { label: "Completed courses" }, done.map((c) => e("option", { key: c.id, value: c.id }, c.title)))
       ),
       course ? e("span", { className: "acv2-st " + stClass(course.status), title: courseStatusLabel(course) }, statusChipShort(course)) : null,
-      e("span", { className: "acv2-tr" }, trainerLine),
-      e("input", { className: "acv2-in", placeholder: "Search name or Student ID", value: q, onChange: (ev) => setQ(ev.target.value) }),
-      e("select", { className: "acv2-sel", value: stF, "aria-label": "Status", onChange: (ev) => setStF(ev.target.value) },
-        e("option", null, "All"), e("option", null, "Issued"), e("option", null, "Waiting"), e("option", null, "Revoked")
-      ),
-      e("div", { className: "acv2-drop" },
-        e("button", { type: "button", className: "acv2-pri", disabled: !courseDone, title: courseDone ? "" : "Not eligible yet", onClick: () => { if (!courseDone) { setMsg("Not eligible yet"); return; } setBulkOpen((v) => !v); } }, "Issue to all eligible students"),
-        bulkOpen ? e("div", { className: "acv2-menu", role: "menu" },
-          e("button", { type: "button", onClick: issueEligible }, "Issue to all eligible students"),
-          e("button", { type: "button", onClick: issueEnrolled }, "Issue to all enrolled students")
-        ) : null
-      )
+      e("span", { className: "acx-tr" }, trainerLine),
+      e("span", { className: "acx-pm" }, "Pass mark ", e("b", null, passMark + " / 100"))
     ),
-    msg ? e("p", { className: "acv2-err", style: { color: "#0F2747" } }, msg) : null,
-    e("div", { className: "acv2-stats" },
-      e("div", { className: "acv2-stat" }, e("strong", null, String(enrolledN)), e("span", null, "Enrolled")),
-      e("div", { className: "acv2-stat" }, e("strong", null, String(passedN)), e("span", null, "Passed"), e("div", { className: "acv2-note" }, "Pass mark " + passMark)),
-      e("div", { className: "acv2-stat" }, e("strong", null, String(issuedN)), e("span", null, "Issued")),
-      e("div", { className: "acv2-stat" }, e("strong", null, String(waitingN)), e("span", null, "Waiting")),
-      e("div", { className: "acv2-stat" }, e("strong", null, String(revokedN)), e("span", null, "Revoked"))
+    e("div", { className: "acx-bar" },
+      e("div", { className: "acx-tabs", role: "tablist" }, ["All", "Issued", "Waiting", "Revoked"].map((t) =>
+        e("button", { key: t, type: "button", role: "tab", "aria-selected": stF === t, className: stF === t ? "on" : "", onClick: () => setStF(t) }, t, e("span", null, String(tabN[t] || 0))))),
+      e("div", { className: "acx-search" }, e(Ico, { d: "M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.3-4.3" }),
+        e("input", { placeholder: "Search name or Student ID", value: q, onChange: (ev) => setQ(ev.target.value) }))
+    ),
+    msg ? e("p", { className: "acx-msg" }, msg) : null,
+    e("div", { className: "acx-stats" },
+      e("div", { className: "acx-stat" }, e("strong", null, String(enrolledN)), e("span", null, "Enrolled")),
+      e("div", { className: "acx-stat" }, e("strong", { className: "g" }, String(passedN)), e("span", null, "Passed"), e("small", null, "Pass mark " + passMark)),
+      e("div", { className: "acx-stat" }, e("strong", { className: "b" }, String(issuedN)), e("span", null, "Issued"),
+        e("div", { className: "acx-meter", title: pct + "% of passed students" }, e("i", { style: { width: pct + "%" } })), e("small", null, pct + "% of passed students")),
+      e("div", { className: "acx-stat" }, e("strong", { className: "a" }, String(waitingN)), e("span", null, "Waiting"), e("small", null, revokedN + " revoked"))
     ),
     e(Boundary, { onRetry },
-      e("div", { className: "acv2-card" },
-        e("div", { className: "acv2-th" }, e("div", null, "#"), e("div", null, "Student"), e("div", null, "Average"), e("div", null, "Result"), e("div", null, "Certificate"), e("div", null, "Actions")),
-        vis.length ? vis.map((r, i) => e("div", { className: "acv2-row", key: r.uid },
-          e("div", null, String(i + 1)),
-          e("div", null, e("span", { className: "acv2-name" }, r.name), e("span", { className: "acv2-sid" }, r.studentId || "—")),
-          e("div", null, Number.isFinite(r.avg) ? formatGrade(r.avg) : "—"),
-          e("div", null, e("span", { className: "acv2-pill " + (r.result === "Passed" ? "p" : r.result === "Failed" ? "f" : "ip") }, r.result === "In progress" ? "In progress" : r.result)),
-          e("div", null,
+      e("div", { className: "acx-table" },
+        e("div", { className: "acx-row acx-h" }, e("div", null, "Student"), e("div", null, "Final grade"), e("div", null, "Result"), e("div", null, "Certificate"), e("div", null, "Actions")),
+        vis.length ? vis.map((r, i) => e("div", { className: "acx-row", key: r.uid },
+          e("div", { className: "acx-who" }, e("span", { className: "acx-rank" }, String(i + 1)), e("div", null, e("b", null, r.name), e("small", null, r.studentId || "—"))),
+          e("div", { className: "acx-grade" + (Number.isFinite(r.avg) ? (r.avg >= passMark ? " ok" : " low") : "") }, Number.isFinite(r.avg) ? formatGrade(r.avg) : "—"),
+          e("div", null, e("span", { className: "acv2-pill " + (r.result === "Passed" ? "p" : r.result === "Failed" ? "f" : "ip") }, r.result)),
+          e("div", { className: "acx-cert" },
             e("span", { className: "acv2-pill " + (r.cstat === "Issued" ? "iss" : r.cstat === "Revoked" ? "rev" : "wait") }, r.cstat),
-            r.cert?.certificateId ? e("span", { className: "acv2-sub" }, r.cert.certificateId + (r.cstat === "Issued" && fmtShort(r.cert.issuedAt) ? " · " + fmtShort(r.cert.issuedAt) : "")) : null
+            r.cert?.certificateId ? e("small", null, r.cert.certificateId + (r.cstat === "Issued" && fmtShort(r.cert.issuedAt) ? " · " + fmtShort(r.cert.issuedAt) : "")) : null
           ),
-          e("div", { className: "acv2-acts" },
-            (r.cstat !== "Issued") ? e("button", { type: "button", className: "acv2-ico", title: r.cstat === "Revoked" ? "Re-issue" : "Issue", "aria-label": r.cstat === "Revoked" ? "Re-issue" : "Issue", onClick: () => doIssue(r) }, e(Ico, { d: "M12 5v14M5 12h14" })) : null,
-            r.cert ? e("button", { type: "button", className: "acv2-ico", title: "View", "aria-label": "View", onClick: () => openCertTab(r, false) }, e(Ico, { d: "M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z M12 9a3 3 0 100 6 3 3 0 000-6z" })) : null,
-            r.cert ? e("button", { type: "button", className: "acv2-ico", title: "Download", "aria-label": "Download", onClick: () => openCertTab(r, true) }, e(Ico, { d: "M12 3v12M7 11l5 5 5-5M5 21h14" })) : null,
-            r.cstat === "Issued" ? e("button", { type: "button", className: "acv2-ico del", title: "Revoke", "aria-label": "Revoke", onClick: () => doRevoke(r) }, e(Ico, { d: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6", stroke: "#DC2626" })) : null
+          e("div", { className: "acx-acts" },
+            r.cstat !== "Issued" ? Btn(r.cstat === "Revoked" ? "Re-issue" : "Issue", "pri", () => doIssue(r), "M12 5v14M5 12h14") : null,
+            r.cert ? Btn("View", "", () => openCertTab(r, false), "M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z M12 9a3 3 0 100 6 3 3 0 000-6z") : null,
+            r.cert ? Btn("Download", "", () => openCertTab(r, true), "M12 3v12M7 11l5 5 5-5M5 21h14") : null,
+            r.cstat === "Issued" ? Btn("Revoke", "del", () => doRevoke(r), "M18 6L6 18M6 6l12 12") : null
           )
-        )) : e("p", { className: "acv2-empty" }, packLoading ? "Loading eligibility…" : "No certificates yet.")
+        )) : e("p", { className: "acv2-empty" }, packLoading ? "Loading eligibility…" : (q || stF !== "All") ? "No students match this filter." : "No students enrolled in this course yet.")
       ),
       hasMore ? e("p", { style: { padding: "12px 0" } }, e("button", { type: "button", className: "acv2-pri", disabled: moreLoading, onClick: onMore }, moreLoading ? "Loading…" : "Load more")) : null,
       error ? e("p", { className: "acv2-err" }, String(error), " ", e("button", { type: "button", className: "acv2-pri", onClick: onRetry }, "Try again")) : null

@@ -49,3 +49,78 @@
   grid-template-columns: 40px minmax(180px,1.4fr) 90px 110px minmax(180px,1.2fr) 180px;
   min-width: 980px;
 }
+/* v3 redesign (matches Grades) */
+.acx .acv2-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+.acx-hacts { display:flex; gap:8px; align-items:center; }
+.acx-course { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:12px 16px; margin:16px 0 14px; }
+.acx-course label { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#64748B; }
+.acx-csel { flex:1 1 320px; min-width:0; height:44px; border:1px solid #D5DDE8; border-radius:11px; padding:0 12px; font:500 15px "IBM Plex Sans", sans-serif; color:#0F2747; background:#fff; }
+.acx-tr { font-size:13px; color:#64748B; }
+.acx-pm { margin-left:auto; background:#EFF6FF; color:#1D4ED8; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600; white-space:nowrap; }
+.acx-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.acx-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.acx-tabs button { height:36px; padding:0 14px; border-radius:999px; border:1px solid #E2E8F0; background:#fff; font:600 13.5px "IBM Plex Sans", sans-serif; color:#334155; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+.acx-tabs button span { background:#F1F5F9; border-radius:999px; padding:1px 7px; font-size:12px; color:#475569; }
+.acx-tabs button.on { background:#0F2747; border-color:#0F2747; color:#fff; }
+.acx-tabs button.on span { background:rgba(255,255,255,.18); color:#fff; }
+.acx-search { display:flex; align-items:center; gap:8px; width:300px; max-width:100%; height:42px; border:1px solid #D5DDE8; border-radius:11px; background:#fff; padding:0 12px; color:#94A3B8; }
+.acx-search svg { width:16px; height:16px; flex:0 0 16px; }
+.acx-search input { border:0; outline:0; flex:1; min-width:0; font:14px "IBM Plex Sans", sans-serif; color:#0F2747; }
+.acx-msg { margin:0 0 12px; padding:10px 14px; border-radius:12px; background:#EFF6FF; color:#0F2747; font-size:13.5px; }
+.acx-stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.acx-stat { background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:2px; }
+.acx-stat strong { font:700 26px "Space Grotesk", sans-serif; color:#0F2747; }
+.acx-stat strong.g { color:#15803D; } .acx-stat strong.b { color:#2563EB; } .acx-stat strong.a { color:#B45309; }
+.acx-stat span { font-size:14px; font-weight:600; color:#334155; }
+.acx-stat small { font-size:12.5px; color:#64748B; }
+.acx-meter { height:6px; border-radius:99px; background:#EEF2F7; overflow:hidden; margin:6px 0 2px; }
+.acx-meter i { display:block; height:100%; background:#2563EB; border-radius:99px; }
+.acx-table { background:#fff; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; }
+.acx-row { display:grid; grid-template-columns:minmax(200px,1.4fr) 120px 130px minmax(170px,1fr) minmax(230px,auto); border-top:1px solid #E2E8F0; }
+.acx-row:first-child { border-top:0; }
+.acx-row > div { padding:12px 14px; display:flex; align-items:center; gap:8px; border-right:1px solid #E2E8F0; min-width:0; }
+.acx-row > div:last-child { border-right:0; }
+.acx-h { background:#F1F5F9; }
+.acx-h > div { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#475569; padding:10px 14px; }
+.acx-row:not(.acx-h):hover { background:#F7FAFF; }
+.acx-who b { display:block; font-size:14.5px; color:#0F2747; }
+.acx-who small { font:12px ui-monospace, monospace; color:#64748B; }
+.acx-rank { width:26px; height:26px; flex:0 0 26px; border-radius:50%; background:#F1F5F9; display:grid; place-items:center; font-size:12px; font-weight:700; color:#475569; }
+.acx-grade { justify-content:center; font:700 17px "Space Grotesk", sans-serif; color:#64748B; }
+.acx-grade.ok { color:#15803D; } .acx-grade.low { color:#B45309; background:#FFFBEB; }
+.acx-cert { flex-direction:column; align-items:flex-start !important; justify-content:center; gap:3px !important; }
+.acx-cert small { font:12px ui-monospace, monospace; color:#64748B; }
+.acx-acts { flex-wrap:wrap; gap:6px !important; }
+.acx-btn { height:32px; padding:0 10px; border-radius:9px; border:1px solid #D5DDE8; background:#fff; color:#0F2747; font:600 12.5px "IBM Plex Sans", sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+.acx-btn svg { width:14px; height:14px; }
+.acx-btn:hover { background:#F8FAFC; }
+.acx-btn.pri { background:#2563EB; border-color:#2563EB; color:#fff; }
+.acx-btn.pri:hover { background:#1D4ED8; }
+.acx-btn.del { color:#DC2626; border-color:#FECACA; }
+.acx-btn.del:hover { background:#FEF2F2; }
+@media (max-width: 900px) {
+  .acx-stats { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .acx-pm { margin-left:0; }
+  .acx-search { width:100%; }
+  .acx-h { display:none !important; }
+  .acx-row { grid-template-columns:minmax(0,1fr) auto; }
+  .acx-row > div { border-right:0; padding:8px 12px; }
+  .acx-who { grid-column:1 / -1; padding-top:12px !important; }
+  .acx-grade { justify-content:flex-start; }
+  .acx-acts { grid-column:1 / -1; padding-bottom:12px !important; }
+}
+.acx-row { grid-template-columns:minmax(200px,1.4fr) 120px 130px minmax(190px,1fr) 300px; }
+.acx, .acx * { box-sizing:border-box; }
+.acx { max-width:100%; overflow-x:hidden; }
+@media (max-width: 900px) {
+  .acx .acv2-head > * { min-width:0; }
+  .acx-hacts { width:100%; } .acx-hacts .acv2-drop { flex:1; } .acx-hacts .acv2-pri { width:100%; }
+  .acx-csel { flex:1 1 100%; width:100%; }
+  .acx-course label { width:100%; }
+  .acx-stat { min-width:0; }
+  .acx-tabs { flex-wrap:nowrap; overflow-x:auto; width:100%; scrollbar-width:none; }
+  .acx-tabs button { flex:0 0 auto; }
+  .acx-row { grid-template-columns:auto auto minmax(0,1fr); }
+  .acx-who, .acx-acts { grid-column:1 / -1; }
+  .acx-cert { flex-direction:row !important; flex-wrap:wrap; align-items:center !important; }
+}
