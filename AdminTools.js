@@ -282,7 +282,13 @@ export async function openStudentProfile(uid) {
   const courseOf = (id) => data.courses.find((c) => c.id === id) || { id, title: id };
   const att = data.attendance.filter((a) => a.uid === uid);
   const grades = data.gradeScores.filter((g) => g.uid === uid);
-  const certs = data.certificates.filter((c) => c.uid === uid);
+  const allCerts = data.certificates.filter((c) => c.uid === uid);
+  // Count like the student sees it: valid (not revoked) certificates, one per course.
+  const isArch = (c) => String(courseOf(c.courseId).status || "") === "Archived";
+  const validCerts = (() => { const seen = new Set(); return allCerts.filter((c) => String(c.status || "issued") === "issued").sort((a, b) => tsMs(b.issuedAt) - tsMs(a.issuedAt)).filter((c) => { const k = String(c.courseId || c.id); if (seen.has(k)) return false; seen.add(k); return true; }); })();
+  const revokedCerts = allCerts.filter((c) => String(c.status) === "revoked");
+  const certs = validCerts.filter((c) => !isArch(c));
+  const archCerts = validCerts.filter(isArch);
   const paid = regs.filter((r) => r.status === "enrolled" || r.status === "confirmed").reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const present = att.filter((a) => /present|late/i.test(a.status || "")).length;
   const attPct = att.length ? Math.round(present / att.length * 100) : null;
@@ -339,7 +345,7 @@ export async function openStudentProfile(uid) {
       </div>
       <section class="at-sec"><h3>Courses</h3>${courseRows || `<p class="at-none">Not enrolled in any course yet.</p>`}</section>
       <section class="at-sec"><h3>Registrations &amp; payments</h3>${regRows || `<p class="at-none">No registrations yet.</p>`}</section>
-      ${certs.length ? `<section class="at-sec"><h3>Certificates</h3>${certs.map((c) => `<div class="at-row"><div class="at-row-m"><b>${esc(c.courseTitle || courseOf(c.courseId).title)}</b><small>${esc([c.certificateId || c.id, c.issuedAt ? "Issued " + fmtDay(tsMs(c.issuedAt)) : "", c.average != null ? "Average " + c.average + "%" : ""].filter(Boolean).join(" · "))}</small></div><div class="at-row-s"></div><a class="at-btn ghost sm" href="./verify.html?id=${encodeURIComponent(c.certificateId || c.id)}" target="_blank" rel="noopener">Verify</a></div>`).join("")}</section>` : ""}
+      ${certs.length || revokedCerts.length || archCerts.length ? `<section class="at-sec"><h3>Certificates</h3>${revokedCerts.map((c) => `<div class="at-row"><div class="at-row-m"><b>${esc(c.courseTitle || courseOf(c.courseId).title)}</b><small>${esc([c.certificateId || c.id, "Revoked"].join(" · "))}</small></div><div class="at-row-s"><span class="at-pill bad">Revoked</span></div><span></span></div>`).join("")}${archCerts.map((c) => `<div class="at-row"><div class="at-row-m"><b>${esc(c.courseTitle || courseOf(c.courseId).title)}</b><small>${esc([c.certificateId || c.id, "Not shown to the student"].join(" · "))}</small></div><div class="at-row-s"><span class="at-pill mute">Course archived</span></div><span></span></div>`).join("")}${certs.map((c) => `<div class="at-row"><div class="at-row-m"><b>${esc(c.courseTitle || courseOf(c.courseId).title)}</b><small>${esc([c.certificateId || c.id, c.issuedAt ? "Issued " + fmtDay(tsMs(c.issuedAt)) : "", c.average != null ? "Average " + c.average + "%" : ""].filter(Boolean).join(" · "))}</small></div><div class="at-row-s"></div><a class="at-btn ghost sm" href="./verify.html?id=${encodeURIComponent(c.certificateId || c.id)}" target="_blank" rel="noopener">Verify</a></div>`).join("")}</section>` : ""}
     </div>`;
   panel.addEventListener("click", (e) => {
     const cp = e.target.closest("[data-copy]");

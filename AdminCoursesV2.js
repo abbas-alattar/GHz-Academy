@@ -321,7 +321,7 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
   const pickTab = (t) => { setTab(t); try { sessionStorage.setItem("ghz-courses-tab", t); } catch (_) {} };
   useEffect(() => {
     let live = true;
-    const pull = () => import("./AdminTools.js?v=1").then((m) => m.getData()).then((d) => { if (live) setEx(d || {}); }).catch(() => {});
+    const pull = () => import("./AdminTools.js?v=2").then((m) => m.getData()).then((d) => { if (live) setEx(d || {}); }).catch(() => {});
     pull();
     window.addEventListener("ghz-admin-changed", pull);
     return () => { live = false; window.removeEventListener("ghz-admin-changed", pull); };
