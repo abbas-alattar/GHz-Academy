@@ -882,3 +882,4 @@
 .tax-row { grid-template-columns:minmax(190px,1.7fr) minmax(130px,1.1fr) minmax(96px,.9fr) minmax(110px,.9fr) minmax(92px,.8fr) 214px !important; }
 .tax-row .thx-btn { white-space:nowrap; }
 @media (max-width: 900px) { .tax-row { grid-template-columns:repeat(3, minmax(0,1fr)) !important; } }
+body.trainer-portal .ghz-legal, body.trainer-portal .ghz-legal a { font-size:.85rem !important; } @media (min-width: 901px) { body.trainer-portal .ghz-legal { padding:16px 24px !important; margin:0 !important; text-align:left !important; } }
