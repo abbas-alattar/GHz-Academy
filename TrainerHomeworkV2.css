@@ -583,3 +583,7 @@
 .thx-acts { flex-wrap:nowrap !important; }
 .thx-acts > *:last-child { flex:0 0 auto; margin-left:auto; }
 @media (max-width: 1180px) and (min-width: 901px) { .thx-row { grid-template-columns:minmax(180px,2fr) 124px 116px 110px 100px 190px; } }
+@media (min-width: 901px) {
+  .thx-row { grid-template-columns:minmax(150px,2.2fr) minmax(108px,1fr) minmax(96px,1fr) minmax(92px,.9fr) minmax(88px,.8fr) 172px !important; }
+  .thx-acts > *:last-child { margin-left:0; }
+}
