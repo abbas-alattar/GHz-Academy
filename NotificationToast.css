@@ -1,0 +1,26 @@
+/* Notification pop-ups (design B: card with actions) */
+.nv2-toast-host { right: 20px !important; width: min(380px, calc(100vw - 32px)) !important; }
+.ntb-stack { gap: 10px !important; }
+.ntb { pointer-events: auto; position: relative; overflow: hidden; background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 16px 36px rgba(15,39,71,.16); padding: 14px 14px 16px; font-family: "IBM Plex Sans", system-ui, sans-serif; animation: ntbIn .25s cubic-bezier(.2,.8,.2,1); }
+.ntb-main { display: flex; gap: 12px; align-items: flex-start; }
+.ntb .nt2-ico { width: 38px !important; height: 38px !important; border-radius: 11px !important; flex: 0 0 38px; display: grid; place-items: center; }
+.ntb-body { flex: 1; min-width: 0; }
+.ntb-body strong { display: block; font-size: 14.5px; font-weight: 700; color: #0F2747; line-height: 1.3; }
+.ntb-body p { margin: 3px 0 0; font-size: 13px; color: #475569; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ntb-body small { display: block; margin-top: 4px; font-size: 12px; color: #94A3B8; }
+.ntb-x { width: 28px; height: 28px; flex: 0 0 28px; border: 0; border-radius: 8px; background: transparent; color: #94A3B8; font-size: 18px; line-height: 1; cursor: pointer; margin: -4px -4px 0 0; }
+.ntb-x:hover { background: #F1F5F9; color: #334155; }
+.ntb-acts { display: flex; gap: 8px; margin-top: 12px; padding-left: 50px; }
+.ntb-btn { height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid #D5DDE8; background: #fff; color: #0F2747; font: 600 13px "IBM Plex Sans", sans-serif; cursor: pointer; }
+.ntb-btn:hover { background: #F8FAFC; }
+.ntb-btn.pri { background: #2563EB; border-color: #2563EB; color: #fff; }
+.ntb-btn.pri:hover { background: #1D4ED8; }
+.ntb-ok .ntb-btn.pri { background: #16A34A; border-color: #16A34A; } .ntb-ok .ntb-btn.pri:hover { background: #15803D; }
+.ntb-err .ntb-btn.pri { background: #0F2747; border-color: #0F2747; }
+.ntb-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #2563EB; transform-origin: left; animation: ntbBar 8s linear forwards; }
+.ntb:hover .ntb-bar { animation-play-state: paused; }
+.ntb-ok .ntb-bar { background: #16A34A; } .ntb-warn .ntb-bar { background: #D97706; } .ntb-err .ntb-bar { background: #DC2626; }
+@keyframes ntbIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ntbBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 600px) { .nv2-toast-host { right: 12px !important; left: 12px !important; width: auto !important; } .ntb-acts { padding-left: 0; } .ntb-btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .ntb { animation: none; } .ntb-bar { animation: none; } }

@@ -51,28 +51,48 @@ function ensureHost() {
   }
   return host;
 }
+function actionLabel(n) {
+  const t = String(n?.type || "");
+  if (t === "payReview") return "Review";
+  if (t === "regReceived") return "View registration";
+  if (t === "hwSub" || t === "quizSub") return "Grade";
+  if (t === "hwPosted" || t === "quizPosted") return "Open";
+  if (/Graded|Grade|grade/.test(t)) return "See grade";
+  if (t === "certIssued") return "View certificate";
+  if (t === "ann") return "Read";
+  return "Open";
+}
+function ensureCss() {
+  if (document.getElementById("ntb-css")) return;
+  const l = document.createElement("link"); l.id = "ntb-css"; l.rel = "stylesheet"; l.href = "./NotificationToast.css?v=1"; document.head.appendChild(l);
+}
 function paintStack() {
+  ensureCss();
   const el = ensureHost();
   const hdr = document.querySelector(".top, header, .portal-top");
   const top = (hdr ? hdr.getBoundingClientRect().bottom : 68) + 12;
   el.style.top = top + "px";
-  const tree = h("div", { className: "nv2-toast-stack nt2-toast-stack" },
+  const tree = h("div", { className: "nv2-toast-stack ntb-stack" },
     ...stack.slice(0, 3).map((t) =>
       h("div", {
-        className: "nv2-toast nt2-toast nv2-toast-" + t.kind,
-        key: t.id,
+        className: "ntb ntb-" + t.kind, key: t.id, role: "status", "aria-live": "polite",
         onMouseEnter: () => pause(t.id),
-        onMouseLeave: () => resume(t.id),
-        onClick: () => t.onView?.(t.n)
+        onMouseLeave: () => resume(t.id)
       },
-        typeIco(t.n),
-        h("div", { className: "nv2-toast-body" },
-          h("strong", null, t.n.title || "Notification"),
-          h("p", null, t.n.message || ""),
-          h("small", null, "Just now")
+        h("div", { className: "ntb-main" },
+          typeIco(t.n),
+          h("div", { className: "ntb-body" },
+            h("strong", null, t.n.title || "Notification"),
+            t.n.message ? h("p", null, t.n.message) : null,
+            h("small", null, "Just now")
+          ),
+          h("button", { type: "button", className: "ntb-x", "aria-label": "Close", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "×")
         ),
-        h("button", { type: "button", className: "nv2-x", "aria-label": "Close", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "×"),
-        h("span", { className: "nv2-toast-bar" })
+        h("div", { className: "ntb-acts" },
+          h("button", { type: "button", className: "ntb-btn pri", onClick: (e) => { e.stopPropagation(); t.onView?.(t.n); } }, actionLabel(t.n)),
+          h("button", { type: "button", className: "ntb-btn", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "Dismiss")
+        ),
+        h("span", { className: "ntb-bar" + (timers.get(t.id)?.paused ? " paused" : "") })
       )
     )
   );
@@ -81,7 +101,7 @@ function paintStack() {
 function pause(id) { const t = timers.get(id); if (t) { clearTimeout(t.tid); t.paused = true; } }
 function resume(id) {
   const t = timers.get(id);
-  if (t && t.paused) { t.tid = setTimeout(() => dismiss(id, false), 2500); t.paused = false; }
+  if (t && t.paused) { t.tid = setTimeout(() => dismiss(id, false), 3000); t.paused = false; }
 }
 function dismiss(id, viaView) {
   const t = timers.get(id);
@@ -101,7 +121,7 @@ export function pushNotificationToast(n, { onView } = {}) {
   const rec = { id: n.id, n, kind, onView: (item) => { dismiss(n.id, true); onView?.(item); } };
   stack = [rec, ...stack].slice(0, 3);
   paintStack();
-  timers.set(n.id, { tid: setTimeout(() => dismiss(n.id, false), 6000), paused: false });
+  timers.set(n.id, { tid: setTimeout(() => dismiss(n.id, false), 8000), paused: false });
 }
 
 export function NotificationToast({ toast, onView, onClose }) {
