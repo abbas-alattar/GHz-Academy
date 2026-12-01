@@ -499,7 +499,8 @@ function ReviewPage({ pack, a, uid, go, courses }) {
 
 function Page({ uid, go, assignmentId, courseId }) {
   const [pack, setPack] = useState(getTrainerStore());
-  const [cid, setCid] = useState(() => { try { return sessionStorage.getItem(HW_KEY) || ""; } catch { return ""; } });
+  const [cid, setCid] = useState(() => { try { const v = sessionStorage.getItem(HW_KEY); return v && v !== "__all" ? v : ""; } catch { return ""; } });
+  const [allChosen, setAllChosen] = useState(() => { try { return sessionStorage.getItem(HW_KEY) === "__all"; } catch { return false; } });
   useEffect(() => { if (courseId) { setCid(courseId); setTrainerCourseId("homework", courseId); try { sessionStorage.setItem(HW_KEY, courseId); } catch {} } }, [courseId]);
   const [form, setForm] = useState(null);
   const [visFilter, setVisFilter] = useState("All");
@@ -507,8 +508,14 @@ function Page({ uid, go, assignmentId, courseId }) {
   const [menu, setMenu] = useState("");
   useEffect(() => subscribeTrainerStore(setPack), []);
   useEffect(() => { if (uid) loadTrainerStore(uid); }, [uid]);
-  const pick = (id) => { setCid(id); setTrainerCourseId("homework", id); try { sessionStorage.setItem(HW_KEY, id); } catch {}; go(id ? ("homework?course=" + id) : "homework"); };
+  const pick = (id) => { setCid(id); setAllChosen(!id); setTrainerCourseId("homework", id); try { sessionStorage.setItem(HW_KEY, id || "__all"); } catch {}; go(id ? ("homework?course=" + id) : "homework"); };
   const courses = pack?.courses || [];
+  useEffect(() => {
+    if (cid || allChosen || courseId || !courses.length) return;
+    const act = courses.filter((c) => !isCourseLocked(c));
+    const first = courses.find(isActiveCourse) || act[0] || courses[0];
+    if (first) { setCid(first.id); setTrainerCourseId("homework", first.id); }
+  }, [courses.length, cid, allChosen, courseId]);
   const assignsAll = pack?.assignments || [];
   const subs = pack?.submissions || [];
   const ens = pack?.enrollments || [];
@@ -521,8 +528,14 @@ function Page({ uid, go, assignmentId, courseId }) {
     return rankA(a) % 2 ? db - da : da - db;
   });
   const inCourse = assigns;
-  const tabTest = { All: () => true, "To grade": (a) => awaiting(a) > 0, Open: (a) => isPublished(a) && !dueKind(a).overdue, Closed: (a) => isPublished(a) && dueKind(a).overdue, Draft: (a) => !isPublished(a) };
+  const doneC = (a) => isCourseLocked(course(a.courseId));
+  const tabTest = { All: (a) => !doneC(a), "To grade": (a) => !doneC(a) && awaiting(a) > 0, Open: (a) => !doneC(a) && isPublished(a) && !dueKind(a).overdue, Closed: (a) => !doneC(a) && isPublished(a) && dueKind(a).overdue, Draft: (a) => !doneC(a) && !isPublished(a), Completed: doneC };
   const tabCount = Object.fromEntries(Object.keys(tabTest).map((k) => [k, inCourse.filter(tabTest[k]).length]));
+  useEffect(() => {
+    const lk = !!cid && isCourseLocked(courses.find((c) => c.id === cid));
+    if (lk && visFilter !== "Completed") setVisFilter("Completed");
+    if (!lk && cid && visFilter === "Completed") setVisFilter("All");
+  }, [cid, courses.length]);
   assigns = assigns.filter(tabTest[visFilter] || tabTest.All);
   if (hq) assigns = assigns.filter((a) => (a.title + " " + (course(a.courseId)?.title || "")).toLowerCase().includes(hq.toLowerCase()));
   const createDisabled = !!cid && isCourseLocked(course(cid));
@@ -641,6 +654,7 @@ function Page({ uid, go, assignmentId, courseId }) {
     );
   };
   const totalN = inCourse.length;
+  const selLocked = !!cid && isCourseLocked(course(cid));
   const gradedN = gradedSubs.length;
   const subAll = subs.filter((s) => s.status !== "not_submitted" && inCourse.some((a) => a.id === s.assignmentId)).length;
   const gPct = subAll ? Math.round(100 * gradedN / subAll) : 0;
