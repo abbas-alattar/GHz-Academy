@@ -4,7 +4,7 @@ import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBat
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r2";
 import { NotificationBell } from "./NotificationBell.js";
 import { NotificationPanel } from "./NotificationPanel.js?v=r3";
-import { NotificationToast, pushNotificationToast } from "./NotificationToast.js?v=r3";
+import { NotificationToast, pushNotificationToast, toastShownBefore } from "./NotificationToast.js?v=r4";
 import { h, create } from "./nv2-h.js";
 export { h };
 
@@ -81,7 +81,7 @@ function visibleBadge(items, seenAt, hidden, muted, readIds) {
   return items.filter((n) => !n.read && !read.has(n.id) && n.time > (seenAt || 0) && !hid.has(n.id) && !mut.has(n.category)).length;
 }
 function toastShown(id) {
-  try { return (JSON.parse(sessionStorage.getItem("ghz-toast-shown") || "[]") || []).includes(id); } catch { return false; }
+  return toastShownBefore(id);
 }
 
 export function bootNotificationsV2({ role, uid, host }) {

@@ -1,15 +1,25 @@
 import { h, create } from "./nv2-h.js";
 import { toneFor } from "./NotificationPanel.js?v=r3";
 
+// A pop-up appears only for something that happens while the portal is open, and only once ever.
+// Older events (from before this page was opened) go to the bell without a pop-up.
+const OPENED_AT = Date.now();
+const SHOWN_KEY = "ghz-toast-shown-v2";
 function shownSet() {
-  try { return new Set(JSON.parse(sessionStorage.getItem("ghz-toast-shown") || "[]")); } catch { return new Set(); }
+  try { return new Set(JSON.parse(localStorage.getItem(SHOWN_KEY) || "[]")); } catch { return new Set(); }
 }
 function remember(id) {
   try {
     const s = shownSet();
     s.add(id);
-    sessionStorage.setItem("ghz-toast-shown", JSON.stringify([...s].slice(-200)));
+    localStorage.setItem(SHOWN_KEY, JSON.stringify([...s].slice(-400)));
   } catch (_) {}
+}
+export function toastShownBefore(id) { return shownSet().has(id); }
+export function toastAllowed(n) {
+  if (!n?.id || shownSet().has(n.id)) return false;
+  const t = Number(n.time) || 0;
+  return t >= OPENED_AT - 30000;
 }
 function edge(n) {
   if (n?.type === "courseDone" || n?.type === "coursePass" || n?.celebrate) return "ok";
@@ -84,8 +94,7 @@ function dismiss(id, viaView) {
 
 export function pushNotificationToast(n, { onView } = {}) {
   if (!n?.id) return;
-  const shown = shownSet();
-  if (shown.has(n.id)) return;
+  if (!toastAllowed(n)) { remember(n.id); return; }
   if (stack.some((x) => x.id === n.id)) return;
   remember(n.id);
   const kind = edge(n);
