@@ -127,3 +127,17 @@
 .bl1-col:hover { filter:brightness(1.1); }
 .bl1-ml span.sel { color:#0F2747; font-weight:700; }
 @media (max-width: 767px) { .bl1-pchips { width:100%; overflow-x:auto; flex-wrap:nowrap; } .bl1-pchip { flex:0 0 auto; } .bl1-pmonth, .bl1-pmonth select { width:100%; } }
+.bl1-donutrow { flex-wrap:wrap; }
+.bl1-leg2 { flex:1 1 200px; min-width:0; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.bl1-legbtn { width:100%; display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:10px; align-items:center; text-align:left; border:0; background:transparent; padding:7px 8px; border-radius:10px; cursor:pointer; font:inherit; }
+.bl1-legbtn:hover:not(:disabled) { background:#F1F5F9; }
+.bl1-legbtn.on { background:#EFF6FF; box-shadow:inset 0 0 0 1px #93C5FD; }
+.bl1-legbtn:disabled { cursor:default; }
+.bl1-legname { font-size:13px; color:#0F2747; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bl1-legv { display:flex; flex-direction:column; align-items:flex-end; }
+.bl1-legv b { font-size:13px; color:#0F2747; white-space:nowrap; } .bl1-legv small { font-size:11.5px; color:#64748B; }
+.bl1-leghint { flex:1 1 100%; margin:10px 0 0; font-size:12px; color:#94A3B8; }
+.bl1-donutwrap span { background:none !important; }
+.bl1-leg2 li { display:block !important; }
+.bl1-donutrow { grid-template-columns:130px minmax(0,1fr) !important; }
+.bl1-leghint { grid-column:1 / -1; }

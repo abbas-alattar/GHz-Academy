@@ -176,7 +176,7 @@ function Page() {
     if (!paid.length) return [];
     const top = paid.slice(0, 5);
     const rest = paid.slice(5).reduce((a, x) => a + x.confA, 0);
-    const parts = top.map((x) => ({ t: x.title, v: x.confA }));
+    const parts = top.map((x) => ({ t: x.title, v: x.confA, id: x.id }));
     if (rest) parts.push({ t: "Others", v: rest });
     return parts;
   })();
@@ -307,12 +307,13 @@ function Page() {
             ),
             e("span", null, money(totConf, mainCur))
           ),
-          e("ul", { className: "bl1-leg" }, donut.map((p, i) => e("li", { key: p.t },
-            e("span", { className: "bl1-dot", style: { background: cols[i % cols.length] } }),
-            e("span", { className: "bl1-trunc", title: p.t }, p.t),
-            e("span", null, money(p.v, mainCur)),
-            e("span", { className: "bl1-mute" }, totConf ? Math.round((p.v / totConf) * 100) + "%" : "—")
-          )))
+          e("ul", { className: "bl1-leg bl1-leg2" }, donut.map((p, i) => e("li", { key: p.t },
+            e("button", { type: "button", className: "bl1-legbtn" + (cid && cid === p.id ? " on" : ""), disabled: !p.id, title: p.id ? "Show this course's transactions" : "", onClick: () => { if (!p.id) return; setCid(cid === p.id ? "" : p.id); setTimeout(() => document.querySelector(".bl1-filters")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); } },
+              e("span", { className: "bl1-dot", style: { background: cols[i % cols.length] } }),
+              e("span", { className: "bl1-legname" }, p.t),
+              e("span", { className: "bl1-legv" }, e("b", null, money(p.v, mainCur)), e("small", null, totConf ? Math.round((p.v / totConf) * 100) + "%" : "—"))
+            )))),
+          e("p", { className: "bl1-leghint" }, "Share of confirmed revenue by course. Click a course to see its transactions.")
         ) : e("p", { className: "bl1-empty" }, "No paid revenue yet")
       )
     ),
