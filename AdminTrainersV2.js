@@ -224,13 +224,13 @@ function App(props) {
     return rows.filter((r) => {
       if (tab === "active" && r.t.active === false) return false;
       if (tab === "off" && r.t.active !== false) return false;
-      if (tab === "none" && r.mine.length) return false;
+      if (tab === "none" && r.mine.some((c) => isActiveCourse(c.status))) return false;
       if (!s) return true;
       return [r.t.name, r.t.email, r.t.specialty].some((v) => String(v || "").toLowerCase().includes(s));
     }).sort((a, b) => (b.last || 0) - (a.last || 0));
   }, [rows, tab, q]);
 
-  const without = rows.filter((r) => !r.mine.length).length;
+  const without = rows.filter((r) => r.t.active !== false && !r.mine.some((c) => isActiveCourse(c.status))).length;
   const pill = (id, lab, n) => e("button", { type: "button", className: "atv2-pill" + (tab === id ? " on" : ""), onClick: () => setTab(id) }, lab + " (" + n + ")");
 
   const pdfData = () => ({
@@ -261,65 +261,54 @@ function App(props) {
 
   const drawer = sel && rows.find((r) => r.tid === sel);
 
-  return e("div", { className: "admin-trainers atv2" },
-    e("div", { className: "atv2-headrow" },
-      e("div", null,
-        e("h2", null, "Trainers"),
-        e("p", { className: "sub" }, "Manage your teaching team")
-      ),
-      e("div", { className: "atv2-head-act" },
+  const kpi = (k, cls, n, lab, note) => e("button", { type: "button", key: k, className: "atx-kpi" + (cls ? " " + cls : "") + (tab === k ? " on" : ""), onClick: () => { if (k === "all" || k === "none") setTab(k); } }, e("b", null, String(n)), e("span", null, lab), note ? e("em", null, note) : null);
+  const TABS = [["all", "All", trainers.length], ["active", "Active", activeTrainers], ["off", "Deactivated", deactN], ["none", "Without courses", without]];
+  const totalStudents = rows.reduce((t, r) => t + (r.students || 0), 0);
+  return e("div", { className: "admin-trainers atv2 atx" },
+    e("div", { className: "atx-head" },
+      e("div", null, e("h2", null, "Trainers"), e("p", null, "Your teaching team, their courses and activity")),
+      e("div", { className: "atx-hacts" },
         e(AdminPdfButton, { getData: pdfData, page: "Trainers" }),
-        e("button", { type: "button", className: "atv2-add", onClick: onAdd }, icoPlus(), " Add trainer")
+        e("button", { type: "button", className: "acv2-add atx-add", onClick: onAdd }, icoPlus(), "Add trainer")
       )
     ),
-    e("div", { className: "atv2-stats" },
-      [
-        ["#DBEAFE", "👥", trainers.length, "Total trainers"],
-        ["#DCFCE7", "✓", activeTrainers, "Active"],
-        ["#FEF3C7", "⏸", deactN, "Deactivated"],
-        ["#EDE9FE", "📚", taughtCourses, "Courses being taught"]
-      ].map(([bg, ic, n, lab]) => e("div", { className: "atv2-stat", key: lab },
-        e("div", { className: "atv2-stat-ic", style: { background: bg } }, ic),
-        e("div", null, e("strong", null, String(n)), e("span", null, lab))
-      ))
+    e("div", { className: "atx-kpis" },
+      kpi("all", "", trainers.length, "Trainers", activeTrainers + " active"),
+      kpi("c1", "", taughtCourses, "Courses with a trainer", courseList.filter((c) => isActiveCourse(c.status)).length + " live courses"),
+      kpi("all2", "", enErr ? "—" : totalStudents, "Students taught", "In live courses"),
+      kpi("none", without ? "amber" : "", without, "Without courses", without ? "Assign them a course" : "Everyone is teaching")
     ),
-    e("div", { className: "atv2-bar" },
-      pill("all", "All", trainers.length),
-      pill("active", "Active", activeTrainers),
-      pill("off", "Deactivated", deactN),
-      pill("none", "Without courses", without),
-      e("input", { className: "atv2-search", value: q, placeholder: "Search name, email, specialty", "aria-label": "Search trainers", onChange: (ev) => setQ(ev.target.value) })
+    e("div", { className: "atx-bar" },
+      e("div", { className: "atx-tabs", role: "tablist" }, TABS.map(([k, lab, n]) => e("button", { type: "button", key: k, role: "tab", "aria-selected": tab === k, className: "atx-tab" + (tab === k ? " on" : ""), onClick: () => setTab(k) }, lab, e("em", null, n)))),
+      e("label", { className: "atx-search" },
+        e("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "m20 20-3.5-3.5" })),
+        e("input", { value: q, placeholder: "Search name, email or specialty", "aria-label": "Search trainers", onChange: (ev) => setQ(ev.target.value) }))
     ),
     error ? e("div", { className: "atv2-err" }, String(error), " ", e("button", { type: "button", className: "atv2-edit", onClick: onRetry }, "Try again")) : null,
-    e("div", { className: "atv2-card" },
-      e("div", { className: "atv2-th" },
-        e("span", null, "Trainer"), e("span", null, "Specialty"), e("span", null, "Courses"),
-        e("span", null, "Students"), e("span", null, "Status"), e("span", null, "Last activity"), e("span", null, "Actions")
-      ),
+    e("div", { className: "atx-table", role: "table", "aria-label": "Trainers" },
+      e("div", { className: "atx-th", role: "row" }, ["Trainer", "Specialty", "Courses", "Students", "Status", "Last active", ""].map((h, i) => e("div", { key: i, role: "columnheader", className: i === 3 ? "atx-num" : "" }, h))),
       filtered.length ? filtered.map((r) => {
         const lastTip = r.last ? ((r.lastLabel || "Activity") + " · " + fmtWhen(r.last) + (r.lastCourse ? " · " + r.lastCourse : "")) : "Never";
-        return e("div", { className: "atv2-row", key: r.tid, onClick: () => { setSel(r.tid); setDtab("profile"); } },
-          e("div", { className: "atv2-person" },
-            e("div", { className: "atv2-av", style: { background: avBg(r.t.name) } }, initials(r.t.name)),
-            e("div", { className: "atv2-ptxt" }, e("p", null, r.t.name || "Trainer"), e("small", { title: r.t.email || "" }, r.t.email || ""))
-          ),
-          e("div", null, e("span", { className: "atv2-spec" + (r.t.specialty ? "" : " miss"), title: r.t.specialty || "Not set" }, r.t.specialty || "Not set")),
-          e(CourseCounts, { total: r.mine.length, activeN: r.activeN, doneN: r.doneN, titles: r.names }),
-          e("div", { className: "atv2-stu" },
-            enErr ? e("span", { title: enErr }, "—") : (r.students == null ? e("div", { className: "atv2-sk" }) : e("strong", null, String(r.students))),
-            e("span", { className: "atv2-cmeta" }, "enrolled")
-          ),
-          e("div", null, e("span", { className: "atv2-st " + (r.t.active === false ? "off" : "on") }, r.t.active === false ? "Deactivated" : "Active")),
-          e("div", { className: "atv2-last" },
-            extraLoading && !r.actErr && !r.last ? e("div", { className: "atv2-sk" }) :
-              (r.actErr && !r.last
-                ? e("span", { className: "atv2-miss", title: r.actErr }, "Couldn't load ",
-                    e("button", { type: "button", className: "atv2-retry", onClick: (ev) => { ev.stopPropagation(); onRetryActivity && onRetryActivity(r.tid); } }, "Retry"))
-                : e("span", { className: r.last ? "" : "atv2-miss", title: lastTip }, r.last ? ago(r.last) : "Never"))
-          ),
-          e(Actions, { t: r.t, onEdit, onResend, onWelcome, onToggle: askToggle, onView: () => { setSel(r.tid); setDtab("courses"); } })
+        const live = r.mine.filter((c) => isActiveCourse(c.status));
+        const off = r.t.active === false;
+        return e("div", { role: "row", className: "atx-row" + (off ? " off" : ""), key: r.tid, onClick: () => { setSel(r.tid); setDtab("profile"); } },
+          e("div", { className: "atx-c atx-who", role: "cell" },
+            e("span", { className: "atx-av", style: { background: avBg(r.t.name) } }, initials(r.t.name)),
+            e("span", { className: "atx-who-t" }, e("b", null, r.t.name || "Trainer"), e("small", { title: r.t.email || "" }, r.t.email || ""))),
+          e("div", { className: "atx-c", role: "cell" }, r.t.specialty ? e("span", { className: "atx-spec" }, r.t.specialty) : e("span", { className: "atx-mut" }, "Not set")),
+          e("div", { className: "atx-c atx-courses", role: "cell" },
+            live.length ? e("ul", null, live.slice(0, 3).map((c) => e("li", { key: c.id, title: (c.title || c.id) + " · " + courseStatusLabel(c) }, e("i", { className: "atx-cdot " + (c.status === "Coming soon" ? "sc" : "on") }), c.title || c.id)), live.length > 3 ? e("li", { className: "atx-more" }, "+" + (live.length - 3) + " more") : null)
+              : e("span", { className: "atx-mut" }, r.mine.length ? "No live courses" : "No courses"),
+            r.doneN ? e("small", null, r.doneN + " completed") : null),
+          e("div", { className: "atx-c atx-num", role: "cell" }, enErr ? "—" : (r.students == null ? e("span", { className: "atv2-sk" }) : String(r.students))),
+          e("div", { className: "atx-c", role: "cell" }, e("span", { className: "atx-pill " + (off ? "off" : "on") }, off ? "Deactivated" : "Active")),
+          e("div", { className: "atx-c atx-when", role: "cell", title: lastTip },
+            extraLoading && !r.actErr && !r.last ? e("span", { className: "atv2-sk" }) :
+              (r.actErr && !r.last ? e("button", { type: "button", className: "atv2-retry", onClick: (ev) => { ev.stopPropagation(); onRetryActivity && onRetryActivity(r.tid); } }, "Retry")
+                : e("span", { className: r.last ? "" : "atx-mut" }, r.last ? ago(r.last) : "Never"))),
+          e("div", { className: "atx-c atx-act", role: "cell" }, e(Actions, { t: r.t, onEdit, onResend, onWelcome, onToggle: askToggle, onView: () => { setSel(r.tid); setDtab("courses"); } }))
         );
-      }) : e("div", { className: "atv2-empty" }, "No trainers match ", e("button", { type: "button", className: "atv2-edit", onClick: () => { setTab("all"); setQ(""); } }, "Clear filters"))
+      }) : e("div", { className: "atx-empty" }, e("p", null, trainers.length ? "No trainers match" : "No trainers yet"), trainers.length ? e("button", { type: "button", className: "atv2-edit", onClick: () => { setTab("all"); setQ(""); } }, "Clear filters") : e("button", { type: "button", className: "acv2-add", onClick: onAdd }, "Add your first trainer"))
     ),
     drawer ? e("div", { className: "atv2-dim", onClick: () => setSel(null) },
       e("div", { className: "atv2-draw", onClick: (ev) => ev.stopPropagation() },

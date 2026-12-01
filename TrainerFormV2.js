@@ -178,92 +178,77 @@ function Form(props) {
     );
   }
 
-  return e("div", { className: "tfv2-dim" },
-    e("div", { className: "tfv2", role: "dialog", "aria-labelledby": "tfv2t", onClick: (ev) => ev.stopPropagation() },
-      e("div", { className: "tfv2-h" },
-        e("div", null,
-          e("h2", { id: "tfv2t" }, edit ? "Edit trainer" : "Add trainer"),
-          e("p", null, edit ? "Update this trainer’s profile and courses" : "They will receive an email to set their password")
-        ),
-        e("button", { type: "button", className: "tfv2-x", "aria-label": "Close", onClick: onClose }, "×")
+  const ini = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  const hueBg = (n) => { let h = 0; String(n || "").split("").forEach((ch) => { h = (h * 17 + ch.charCodeAt(0)) % 360; }); return `linear-gradient(135deg,hsl(${h},62%,42%),hsl(${(h + 40) % 360},70%,56%))`; };
+  const go = (id) => document.getElementById("tf3-" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const done = { profile: validName && validEmail && !emailTaken, about: !!bio.trim() || !!specialty.trim(), courses: assigned.length > 0 };
+  const NAV = [["profile", "Profile"], ["about", "Specialty & bio"], ["courses", "Courses"]];
+  const assignedCourses = courses.filter((c) => assigned.includes(c.id));
+  const liveN = assignedCourses.filter((c) => c.status === "Open" || c.status === "Coming soon" || c.status === "Closed").length;
+  const sec = (id, ttl, hint, ...kids) => e("section", { className: "cf3-sec", id: "tf3-" + id, key: id }, e("div", { className: "cf3-sec-h" }, e("h3", null, ttl), hint ? e("p", null, hint) : null), ...kids);
+  const phoneShown = (() => { const p = buildPhone(iso, local); return p.phone || ""; })();
+
+  return e("div", { className: "cfv2-dim cf3-dim tf3-dim" },
+    e("div", { className: "cfv2 cf3 tf3", role: "dialog", "aria-labelledby": "tfv2t", onClick: (ev) => ev.stopPropagation() },
+      e("header", { className: "cf3-h" },
+        e("div", { className: "cf3-h-t" }, e("small", null, edit ? "Edit trainer" : "New trainer"), e("h2", { id: "tfv2t" }, name.trim() || (edit ? "Trainer" : "Add a trainer"))),
+        e("div", { className: "cf3-h-acts" },
+          fail ? e("span", { className: "cfv2-err cf3-herr" }, fail) : null,
+          e("button", { type: "button", className: "cf3-btn ghost", onClick: onClose, disabled: saving }, "Cancel"),
+          e("button", { type: "button", className: "cf3-btn pri", disabled: !canSave, onClick: submit }, saving ? (edit ? "Saving…" : "Creating…") : (edit ? "Save changes" : "Create trainer")),
+          e("button", { type: "button", className: "cfv2-x cf3-x", "aria-label": "Close", onClick: onClose }, "×")
+        )
       ),
-      e("div", { className: "tfv2-b" },
-        e("section", { className: "tfv2-sec" },
-          e("h3", null, "👤 Personal info"),
-          e("label", null, "Full name",
-            e("div", { className: "tfv2-in" },
-              ico("M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8"),
-              e("input", { ref: first, className: "tfv2-pad", value: name, onChange: (ev) => setName(ev.target.value) })
+      e("div", { className: "cf3-body" },
+        e("nav", { className: "cf3-nav", "aria-label": "Sections" }, NAV.map(([id, lab]) => e("button", { type: "button", key: id, onClick: () => go(id) }, e("span", { className: "cf3-dot" + (done[id] ? " ok" : "") }, done[id] ? "✓" : ""), lab))),
+        e("div", { className: "cf3-main cfv2-b" },
+          sec("profile", "Profile", edit ? "The trainer signs in with this email." : "We'll email them a link to set their password.",
+            e("div", { className: "cf3-grid2" },
+              e("label", null, "Full name", e("input", { ref: first, value: name, placeholder: "e.g. Hadi Othman", onChange: (ev) => setName(ev.target.value) }), errs.name ? e("span", { className: "cfv2-err" }, errs.name) : null),
+              e("label", null, "Email", e("input", { type: "email", value: email, disabled: edit, readOnly: edit, placeholder: "name@example.com", onChange: (ev) => setEmail(ev.target.value) }),
+                errs.email ? e("span", { className: "cfv2-err" }, errs.email) : (edit ? e("span", { className: "cfv2-help" }, "Email can't be changed here") : (emailTaken ? e("span", { className: "cfv2-err" }, "This email is already registered") : null)))
             ),
-            errs.name ? e("span", { className: "tfv2-err" }, errs.name) : null
+            e("div", { className: "tf3-phone" }, e(PhoneField, { iso, local, onIso: setIso, onLocal: setLocal }))
           ),
-          e("label", null, "Email",
-            e("div", { className: "tfv2-in" },
-              ico(edit ? "M12 15v2M7 11V8a5 5 0 0110 0v3M6 11h12v10H6z" : "M4 6h16v12H4zM4 6l8 7 8-7"),
-              e("input", { className: "tfv2-pad", type: "email", value: email, disabled: edit, readOnly: edit, onChange: (ev) => setEmail(ev.target.value) })
+          sec("about", "Specialty & bio", "Shown to students on course pages.",
+            e("label", null, "Specialty", e("input", { value: specialty, list: "tfv2spec", placeholder: "e.g. RAN Planning", onChange: (ev) => setSpecialty(ev.target.value) }), e("datalist", { id: "tfv2spec" }, SPECS.map((x) => e("option", { key: x, value: x })))),
+            e("div", { className: "tf3-specs" }, SPECS.map((x) => e("button", { type: "button", key: x, className: specialty === x ? "on" : "", onClick: () => setSpecialty(x) }, x))),
+            e("label", null, "Short bio", e("textarea", { value: bio, maxLength: 300, placeholder: "Experience, background and what they teach…", onChange: (ev) => setBio(ev.target.value.slice(0, 300)) }), e("span", { className: "cfv2-help" }, bio.length + " / 300"))
+          ),
+          sec("courses", "Courses", "Pick the courses this trainer teaches. They will see them in their portal.",
+            e("div", { className: "tf3-ctools" },
+              e("label", { className: "tf3-csearch" }, e("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "m20 20-3.5-3.5" })), e("input", { placeholder: "Search courses", "aria-label": "Search courses", value: q, onChange: (ev) => setQ(ev.target.value) })),
+              e("span", { className: "tf3-ccount" }, assigned.length + " selected"),
+              assigned.length ? e("button", { type: "button", className: "cf3-btn ghost sm", onClick: () => setAssigned([]) }, "Clear") : null
             ),
-            errs.email ? e("span", { className: "tfv2-err" }, errs.email) : null
-          ),
-          e("label", null, "Specialty",
-            e("input", { value: specialty, list: "tfv2spec", onChange: (ev) => setSpecialty(ev.target.value) }),
-            e("datalist", { id: "tfv2spec" }, SPECS.map((s) => e("option", { key: s, value: s })))
-          ),
-          e(PhoneField, { iso, local, onIso: setIso, onLocal: setLocal })
-        ),
-        e("section", { className: "tfv2-sec" },
-          e("h3", null, "📚 Teaching"),
-          e("label", null, "Short bio",
-            e("textarea", { value: bio, maxLength: 300, onChange: (ev) => setBio(ev.target.value.slice(0, 300)) }),
-            e("span", { className: "tfv2-help" }, bio.length + "/300")
-          ),
-          e("div", { className: "tfv2-pick" + (filtered.length > 8 ? " nest" : "") },
-            e("div", { className: "tfv2-pick-h" },
-              e("span", { className: "tfv2-pick-lab" }, "Courses to assign"),
-              e("div", { className: "tfv2-links" },
-                e("button", { type: "button", onClick: () => setAssigned(courses.map((c) => c.id)) }, "Select all"),
-                e("button", { type: "button", onClick: () => setAssigned([]) }, "Clear")
-              ),
-              e("span", { className: "tfv2-help" }, assigned.length + " selected")
-            ),
-            e("div", { className: "tfv2-search" },
-              ico("M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"),
-              e("input", { placeholder: "Search courses", "aria-label": "Search courses", value: q, onChange: (ev) => setQ(ev.target.value) })
-            ),
-            e("div", { className: "tfv2-clist", onWheel: filtered.length > 8 ? (ev) => ev.stopPropagation() : undefined },
-              (() => {
-                const sel = filtered.filter((c) => assigned.includes(c.id));
-                const rest = filtered.filter((c) => !assigned.includes(c.id));
-                const card = (c) => {
-                  const on = assigned.includes(c.id);
-                  const note = trainerNote(c, users, trainer.id);
-                  return e("button", { type: "button", key: c.id, className: "tfv2-ccard" + (on ? " on" : ""), onClick: () => toggle(c.id) },
-                    e("span", { className: "tfv2-ck", "aria-hidden": "true" }, on ? e("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "#FFFFFF", strokeWidth: "3" }, e("path", { d: "M5 12l5 5L20 7", strokeLinecap: "round", strokeLinejoin: "round" })) : null),
-                    e("span", { className: "tfv2-cmain" },
-                      e("strong", { className: "tfv2-ctitle" }, c.title || c.id),
-                      e("span", { className: "tfv2-cmeta" }, (c.level || "Level") + " · " + courseStatusLabel(c),
-                        note ? e("span", { className: "tfv2-amber" }, " · " + note) : null)
-                    ),
-                    e("span", { className: "tfv2-st " + stClass(c.status), title: courseStatusLabel(c) }, statusChipShort(c))
-                  );
-                };
-                return [
-                  sel.length ? e("div", { className: "tfv2-g", key: "a" }, "Assigned (" + sel.length + ")") : null,
-                  ...sel.map(card),
-                  rest.length ? e("div", { className: "tfv2-g", key: "b" }, "Available (" + rest.length + ")") : null,
-                  ...rest.map(card)
-                ];
-              })()
+            e("div", { className: "tf3-clist" },
+              filtered.length ? [...filtered].sort((x, y) => (assigned.includes(y.id) - assigned.includes(x.id)) || String(x.title || "").localeCompare(String(y.title || ""))).map((c) => {
+                const on = assigned.includes(c.id);
+                const note = trainerNote(c, users, trainer.id);
+                return e("button", { type: "button", key: c.id, className: "tf3-co" + (on ? " on" : ""), "aria-pressed": on, onClick: () => toggle(c.id) },
+                  e("span", { className: "cf3-chk" }, on ? "✓" : ""),
+                  e("span", { className: "tf3-co-t" }, e("b", null, c.title || c.id), e("small", null, [c.level, note].filter(Boolean).join(" · ") || "No other trainer")),
+                  e("span", { className: "tf3-st " + stClass(c.status) }, statusChipShort(c)));
+              }) : e("p", { className: "cfv2-help", style: { padding: 12 } }, "No courses match")
             )
           )
         ),
-        fail ? e("p", { className: "tfv2-err" }, fail) : null
-      ),
-      e("div", { className: "tfv2-f" },
-        e("div", { className: "tfv2-f-r" },
-          e("button", { type: "button", className: "tfv2-can", onClick: onClose }, "Cancel"),
-          e("button", { type: "button", className: "tfv2-save", disabled: !canSave, onClick: submit },
-            saving ? e("span", null, e("span", { className: "tfv2-spin" }), edit ? "Saving…" : "Creating…") : (edit ? "Save changes" : "Create trainer")
-          )
+        e("aside", { className: "cf3-side" },
+          e("div", { className: "cf3-card tf3-prev" },
+            e("div", { className: "cf3-card-h" }, e("h4", null, "Preview"), e("span", null, "trainer card")),
+            e("div", { className: "tf3-pcard" },
+              e("span", { className: "tf3-pav", style: { background: hueBg(name) } }, ini(name)),
+              e("b", null, name.trim() || "Trainer name"),
+              e("span", { className: "tf3-pspec" }, specialty.trim() || "Specialty"),
+              e("p", null, bio.trim() || "A short bio will appear here.")
+            ),
+            e("ul", { className: "tf3-pinfo" },
+              e("li", null, e("span", null, "Email"), e("b", null, email.trim() || "—")),
+              e("li", null, e("span", null, "Phone"), e("b", null, phoneShown || "—")),
+              e("li", null, e("span", null, "Courses"), e("b", null, assigned.length + (liveN ? " (" + liveN + " live)" : "")))
+            )
+          ),
+          !edit ? e("div", { className: "cf3-card" }, e("h4", { style: { margin: "0 0 6px", font: "700 15px 'Space Grotesk',sans-serif", color: "#0F2747" } }, "What happens next"), e("p", { className: "cfv2-help", style: { margin: 0, lineHeight: 1.5 } }, "We create their account and send a password setup email. You'll also get a welcome message you can copy and send on WhatsApp.")) : null
         )
       )
     )
