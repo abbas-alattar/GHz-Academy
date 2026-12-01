@@ -169,7 +169,7 @@ function SessionForm({ courses, uid, go, onClose, edit }) {
   };
   const fld = (lab, kids) => e("div", { className: "th2-dlg-f" }, e("label", null, lab), kids);
   return createPortal(e("div", { className: "th2-dlg-scrim", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
-    e("div", { className: "th2-dlg th2-sessdlg", role: "dialog", "aria-modal": "true", "aria-labelledby": "th2-sess-title" },
+    e("div", { className: "th2-dlg th2-sessdlg hfx qfx", role: "dialog", "aria-modal": "true", "aria-labelledby": "th2-sess-title" },
       e("div", { className: "th2-dlg-h" },
         e("span", { className: "th2-dlg-ico", "aria-hidden": true }, e(CalPlus)),
         e("div", null,
@@ -179,24 +179,31 @@ function SessionForm({ courses, uid, go, onClose, edit }) {
         e("button", { type: "button", className: "th2-dlg-x", onClick: onClose, "aria-label": "Close" }, "×")
       ),
       e("div", { className: "th2-dlg-b" },
-        fld("Course", e(CourseSelect, { courses, cid, onPick: setCid, hideAll: true, disableLocked: true })),
         locked ? e("p", { className: "th2-lockban" }, "This course is completed — sessions can't be added") : null,
-        ferr.course ? e("span", { className: "th2-ferr" }, ferr.course) : null,
-        fld("Title", e("input", { ref: (n) => { refs.title = n; }, value: title, placeholder: "e.g. Session 3 – Antenna basics", onChange: (ev) => setTitle(ev.target.value) })),
-        ferr.title ? e("span", { className: "th2-ferr" }, ferr.title) : null,
-        e("div", { className: "th2-3col" },
-          fld("Date", e("input", { ref: (n) => { refs.date = n; }, type: "date", value: date, onChange: (ev) => setDate(ev.target.value) })),
-          fld("Start time", e("input", { ref: (n) => { refs.start = n; }, type: "time", value: start, onChange: (ev) => setStart(ev.target.value) })),
-          fld("End time", [e("input", { key: "e", ref: (n) => { refs.end = n; }, type: "time", value: end, onChange: (ev) => setEnd(ev.target.value) }), dur ? e("span", { key: "d", className: "th2-durchip" }, dur) : null])
-        ),
-        ferr.date || ferr.start || ferr.end ? e("span", { className: "th2-ferr" }, ferr.date || ferr.start || ferr.end) : null,
-        whenLine ? e("p", { className: "th2-whenprev" }, whenLine) : null,
-        fld("Notes", e("textarea", { rows: 3, value: notes, onChange: (ev) => setNotes(ev.target.value) })),
-        fld("Online link", e("div", { className: "th2-dlg-wrap" }, e("span", { className: "ic" }, e(LinkIco)), e("input", { value: link, placeholder: "https://…", onChange: (ev) => setLink(ev.target.value) }))),
-        !edit?.id ? e("div", { className: "th2-swcard" },
+        e("div", { className: "th2-sec" }, e("h4", null, e("b", null, "Details"), e("small", null, "Course and session title")),
+          fld("Course", e(CourseSelect, { courses, cid, onPick: setCid, hideAll: true, disableLocked: true })),
+          ferr.course ? e("span", { className: "th2-ferr" }, ferr.course) : null,
+          fld("Title", e("input", { ref: (n) => { refs.title = n; }, value: title, placeholder: "e.g. Session 3 – Antenna basics", onChange: (ev) => setTitle(ev.target.value) })),
+          ferr.title ? e("span", { className: "th2-ferr" }, ferr.title) : null),
+        e("div", { className: "th2-sec" }, e("h4", null, e("b", null, "Date & time"), e("small", null, "When the session takes place")),
+          e("div", { className: "th2-3col" },
+            fld("Date", e("input", { ref: (n) => { refs.date = n; }, type: "date", value: date, onChange: (ev) => setDate(ev.target.value) })),
+            fld("Start time", e("input", { ref: (n) => { refs.start = n; }, type: "time", value: start, onChange: (ev) => setStart(ev.target.value) })),
+            fld("End time", e("input", { ref: (n) => { refs.end = n; }, type: "time", value: end, onChange: (ev) => setEnd(ev.target.value) }))
+          ),
+          e("div", { className: "tax-durs" }, e("span", null, "Length"),
+            [[60, "1 h"], [90, "1.5 h"], [120, "2 h"], [180, "3 h"]].map(([m, l]) => {
+              const sm = timeMins(start);
+              const on = sm != null && timeMins(end) === sm + m;
+              return e("button", { type: "button", key: m, className: on ? "on" : "", disabled: sm == null, onClick: () => { const t = sm + m; if (t >= 24 * 60) return; setEnd(String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")); } }, l);
+            }),
+            dur ? e("em", null, dur) : null),
+          ferr.date || ferr.start || ferr.end ? e("span", { className: "th2-ferr" }, ferr.date || ferr.start || ferr.end) : null,
+          whenLine ? e("p", { className: "tax-when" }, e(Cal), " ", whenLine) : null),
+        !edit?.id ? e("div", { className: "th2-sec" }, e("h4", null, e("b", null, "Repeat"), e("small", null, "Create the same session every week")),
           e("div", { className: "th2-swrow" },
             e("button", { type: "button", className: "th2-sw" + (rep ? " on" : ""), role: "switch", "aria-checked": rep, onClick: () => setRep(!rep) }, e("span")),
-            e("span", { className: "th2-swlab" }, "Repeat weekly"),
+            e("span", { className: "th2-swlab" }, rep ? "Repeat weekly" : "Just this date"),
             rep ? e("span", { className: "th2-step" },
               e("span", null, "for"),
               e("button", { type: "button", onClick: () => setWeeks(Math.max(1, nWeeks - 1)), "aria-label": "Fewer weeks" }, "−"),
@@ -205,8 +212,11 @@ function SessionForm({ courses, uid, go, onClose, edit }) {
               e("span", null, "weeks")
             ) : null
           ),
-          rep && preview.length ? e("p", { className: "th2-prevdates" }, preview.map((d) => dayLabel(d)).join(", ")) : null
+          rep && preview.length ? e("div", { className: "tax-prev" }, preview.map((d) => e("span", { key: d }, dayLabel(d)))) : null
         ) : null,
+        e("div", { className: "th2-sec" }, e("h4", null, e("b", null, "Online & notes"), e("small", null, "Optional")),
+          fld("Online link", e("div", { className: "th2-dlg-wrap" }, e("span", { className: "ic" }, e(LinkIco)), e("input", { value: link, placeholder: "https://zoom.us/… or Google Meet link", onChange: (ev) => setLink(ev.target.value) }))),
+          fld("Notes", e("textarea", { rows: 3, value: notes, placeholder: "Topics, room, anything students should know", onChange: (ev) => setNotes(ev.target.value) }))),
         err ? e("p", { className: "th2-err" }, err) : null
       ),
       e("div", { className: "th2-dlg-ft" },
@@ -315,15 +325,25 @@ function MarkPage({ pack, uid, go, sessionId }) {
   }, [dirtyN]);
   if (!sess) return e("div", { className: "th2" }, e("p", { className: "th2-err" }, "Session not found"), e("button", { type: "button", className: "th2-backpill", "data-nav": attListHash(resolveTrainerCourseId("attendance", { courses: pack.courses })), "aria-label": "Back to Attendance" }, "← Attendance"));
   const segs = [["present", "Present", "ok"], ["late", "Late", "warn"], ["absent", "Absent", "bad"], ["excused", "Excused", "info"]];
-  return e("div", { className: "th2 th2-att" },
-    e("button", { type: "button", className: "th2-backpill", "data-nav": attListHash(sess.courseId), "aria-label": "Back to Attendance" }, "← Attendance"),
+  const unm = ens.length - n("present") - n("late") - n("absent") - n("excused");
+  const durL = durChip(sess.startTime, sess.endTime);
+  return e("div", { className: "th2 th2-att tgx tam" },
+    e("button", { type: "button", className: "thr-back", "data-nav": attListHash(sess.courseId), "aria-label": "Back to Attendance" }, "← Back to sessions"),
     locked ? e("div", { className: "th2-lockban" }, "Course completed — attendance is locked") : null,
-    e("div", { className: "th2-hero" },
-      e("h2", { style: { margin: 0 } }, sess.title || "Session"),
-      e("div", { className: "th2-optrow" }, e(StatusBadge, { course }), e("span", { className: "th2-sub" }, dayLabel(sess.date) + " · " + (sess.startTime || "") + " – " + (sess.endTime || "")))
+    e("div", { className: "thr-hero" },
+      e("div", { className: "thr-hl" },
+        e("small", { className: "thr-course" }, course?.title || "", " ", e(StatusBadge, { course })),
+        e("h2", null, sess.title || "Session"),
+        e("div", { className: "thr-meta" },
+          e("span", null, dayLabel(sess.date)),
+          e("span", null, (sess.startTime || "") + " – " + (sess.endTime || "")),
+          durL ? e("span", null, durL) : null,
+          e("span", null, ens.length + " students"),
+          sess.meetingLink ? e("a", { className: "tam-link", href: sess.meetingLink, target: "_blank", rel: "noopener" }, "Open online link ↗") : null))
     ),
-    e("div", { className: "th2-kpis" },
-      [["Present", n("present"), "teal"], ["Late", n("late"), "amber"], ["Absent", n("absent"), "violet"], ["Excused", n("excused"), "blue"], ["Not marked", ens.length - n("present") - n("late") - n("absent") - n("excused"), "blue"]].slice(0, 4).map(([l, v, k]) => e("div", { className: "th2-kpi " + k, key: l }, e("span", { className: "ico" }, e(Users)), e("div", null, e("span", null, l), e("strong", null, String(v)))))
+    e("div", { className: "tam-stats" },
+      [["Present", n("present"), "ok"], ["Late", n("late"), "warn"], ["Absent", n("absent"), "bad"], ["Excused", n("excused"), "info"], ["Not marked", unm, "none"]].map(([l, v, k]) =>
+        e("div", { key: l, className: "tam-stat " + k }, e("strong", null, String(v)), e("span", null, l)))
     ),
     e("div", { className: "th2-grd-toolbar" },
       e("input", { type: "search", placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) }),
@@ -360,14 +380,14 @@ function MarkPage({ pack, uid, go, sessionId }) {
       } }, "Export CSV")
     ),
     e("div", { className: "th2-card" },
-      e("table", { className: "th2-table" },
-        e("thead", null, e("tr", null, e("th", null, "#"), e("th", null, "Student"), e("th", null, "Mark"), e("th", null, "In course"))),
+      e("table", { className: "th2-table th2-grd-table tam-table" },
+        e("thead", null, e("tr", null, e("th", null, "#"), e("th", { className: "th2-stul" }, "Student"), e("th", null, "Mark"), e("th", null, "Attendance in course"))),
         e("tbody", null, vis.map((en, i) => {
           const m = draft[en.uid] || {};
           const info = attendancePct(sess.courseId, en.uid, { ...pack, sessionId, status: m.status });
-          return e("tr", { key: en.uid },
+          return e("tr", { key: en.uid, className: "tam-r " + (m.status || "none") },
             e("td", null, String(i + 1)),
-            e("td", null, e("div", { className: "ha1-stu" }, e("span", { className: "ha1-av" }, initials(en.studentName)), e("span", { className: "ha1-stun" }, e("b", null, en.studentName || "Student"), e("span", { className: "ha1-id" }, id7(en))))),
+            e("td", { className: "th2-stul" }, e("div", { className: "ha1-stu" }, e("span", { className: "ha1-av" }, initials(en.studentName)), e("span", { className: "ha1-stun" }, e("b", null, en.studentName || "Student"), e("span", { className: "ha1-id" }, id7(en))))),
             e("td", null, e("div", { className: "th2-seg" }, segs.map(([st, lab, cls]) => e("button", { key: st, type: "button", className: "th2-segb " + cls + (m.status === st ? " on" : ""), disabled: locked, onClick: () => setSt(en.uid, st) }, lab)))),
             e("td", { title: info.tip }, info.pct == null ? "—" : info.display + "%")
           );
@@ -401,17 +421,20 @@ function ListPage({ pack, uid, go, courseId }) {
   const atts = pack.attendance || [];
   const now = Date.now();
   const today = todayStr();
-  const rows = sessAll.map((s) => {
+  const chipTest = {
+    All: () => true,
+    Today: (r) => r.s.date === today,
+    Upcoming: (r) => sessWhen(r.s) > now && r.s.date !== today,
+    Past: (r) => sessWhen(r.s) < now && r.s.date !== today,
+    "To mark": (r) => r.kind.l !== "Completed" && r.kind.l !== "Upcoming" && !r.marked
+  };
+  const rowsAll = sessAll.map((s) => {
     const marked = atts.filter((a) => a.sessionId === s.id && a.status).length;
     const kind = sessKind(s, marked, ens.length, now, atts);
     return { s, marked, kind };
-  }).filter((r) => {
-    if (chip === "Upcoming") return sessWhen(r.s) > now;
-    if (chip === "Today") return r.s.date === today;
-    if (chip === "Past") return sessWhen(r.s) < now && r.s.date !== today;
-    if (chip === "To mark") return r.kind.l !== "Completed" && r.kind.l !== "Upcoming" && !r.marked;
-    return true;
-  }).sort((a, b) => sessWhen(a.s) - sessWhen(b.s));
+  });
+  const chipCnt = Object.fromEntries(Object.keys(chipTest).map((k) => [k, rowsAll.filter(chipTest[k]).length]));
+  const rows = rowsAll.filter(chipTest[chip] || chipTest.All).sort((a, b) => sessWhen(a.s) - sessWhen(b.s));
   const sessSorted = sessAll.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.startTime || "").localeCompare(String(b.startTime || "")));
   const shortSess = (s) => {
     try {
@@ -437,43 +460,50 @@ function ListPage({ pack, uid, go, courseId }) {
     });
     exportAttendanceMatrixPdf({ course, trainerName: who, sessions, rows });
   };
-  return e("div", { className: "th2 th2-att" },
+  const exportCsv = () => {
+    const head = ["Name (ID)", "Student ID", ...sessSorted.map((s) => shortSess(s)), "Attendance %", "Absences"];
+    const lines = [head.join(",")].concat(ens.map((en) => {
+      const info = attendancePct(cid, en.uid, pack);
+      const ni = nameWithId(en.studentName, id7(en));
+      const cells = sessSorted.map((s) => {
+        const st = (atts.find((a) => a.sessionId === s.id && a.uid === en.uid) || {}).status || "";
+        return st === "present" ? "P" : st === "late" ? "L" : st === "absent" ? "A" : st === "excused" ? "E" : "";
+      });
+      return [ni.label, ni.id, ...cells, info.display, info.absent].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(",");
+    }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "attendance-matrix.csv"; a.click();
+  };
+  const doneN = rowsAll.filter((r) => r.marked > 0).length;
+  const avgN = Number(avg);
+  return e("div", { className: "th2 th2-att thx tax" },
     pack.sessErr ? e("p", { className: "th2-err" }, pack.sessErr, " ", e("button", { className: "th2-btn", onClick: () => refreshTrainerStore(uid) }, "Try again")) : null,
     e("div", { className: "th2-head" },
-      e("div", null, e("h2", null, "Attendance"), e("p", null, "Sessions and marks for your classes")),
+      e("div", null, e("h2", null, "Attendance"), e("p", null, "Schedule sessions and take attendance")),
       e("div", { className: "th2-head-acts" },
-        e(CourseSelect, { courses, cid, counts: Object.fromEntries(courses.map((c) => [c.id, { items: (pack.sessions || []).filter((s) => s.courseId === c.id && s.status !== "Cancelled").length, students: (pack.enrollments || []).filter((en) => en.courseId === c.id && String(en.status || "").toLowerCase() !== "cancelled").length }])), countNoun: "session", onPick: pick }),
-        e("button", { className: "th2-create", disabled: locked, onClick: () => setForm({}) }, e(Plus), " Add session")
+        e("button", { className: "th2-btn th2-avgbtn", onClick: pdfMatrix }, "View PDF"),
+        e("button", { className: "th2-btn th2-avgbtn", onClick: exportCsv }, "Export CSV"),
+        e("button", { className: "th2-create", disabled: locked, title: locked ? "Course is completed" : "", onClick: () => setForm({}) }, e(Plus), " Add session")
       )
+    ),
+    e("div", { className: "thx-course" },
+      e("label", null, "Course"),
+      e(CourseSelect, { courses, cid, counts: Object.fromEntries(courses.map((c) => [c.id, { items: (pack.sessions || []).filter((s) => s.courseId === c.id && s.status !== "Cancelled").length, students: (pack.enrollments || []).filter((en) => en.courseId === c.id && String(en.status || "").toLowerCase() !== "cancelled").length }])), countNoun: "session", hideAll: true, onPick: pick }),
+      e("span", { className: "thx-meta" }, ens.length + " students · " + sessAll.length + " sessions")
     ),
     locked ? e("div", { className: "th2-lockban" }, "This course is completed and read-only.") : null,
-    e("div", { className: "th2-kpis th2-sheet-kpis" },
-      e("div", { className: "th2-kpi blue" }, e("span", { className: "ico" }, e(Cal)), e("div", null, e("span", null, "Sessions"), e("strong", null, String(sessAll.length)))),
-      e("div", { className: "th2-kpi teal" }, e("span", { className: "ico" }, e(Trend)), e("div", null, e("span", null, "Average attendance"), e("strong", null, String(avg)))),
-      e("div", { className: "th2-kpi amber" }, e("span", { className: "ico" }, e(Alarm)), e("div", null, e("span", null, "Sessions to mark"), e("strong", null, String(toMark)))),
-      e("div", { className: "th2-kpi violet" }, e("span", { className: "ico" }, e(Cal)), e("div", null, e("span", null, "Next session"), e("strong", null, next ? dayLabel(next.date) : "—")))
+    e("div", { className: "thx-stats" },
+      e("div", { className: "thx-stat" }, e("strong", null, String(sessAll.length)), e("span", null, "Sessions"), e("small", null, doneN + " with attendance taken")),
+      e("div", { className: "thx-stat" }, e("strong", { className: avgN >= 75 ? "g" : "a" }, avg === "—" ? "—" : avg + "%"), e("span", null, "Average attendance"),
+        e("div", { className: "thx-meter" }, e("i", { style: { width: Math.min(100, avgN || 0) + "%", background: avgN >= 75 ? "#16A34A" : "#F59E0B" } })), e("small", null, "Present or late, all students")),
+      e("div", { className: "thx-stat" + (toMark ? " hot" : "") }, e("strong", { className: "v" }, String(toMark)), e("span", null, "To mark"), e("small", null, toMark ? "Past sessions without attendance" : "You're all caught up")),
+      e("div", { className: "thx-stat" }, e("strong", { className: "tax-next" }, next ? dayLabel(next.date) : "—"), e("span", null, "Next session"), e("small", null, next ? ((next.startTime || "") + (next.endTime ? " – " + next.endTime : "")) : "Nothing scheduled"))
     ),
-    e("div", { className: "th2-attbar" },
-      e("div", { className: "th2-fchips" },
-        ["All", "Upcoming", "Today", "Past", "To mark"].map((c) => e("button", { key: c, className: "th2-fchip" + (chip === c ? " on" : ""), onClick: () => setChip(c) }, c))
-      ),
-      e("div", { className: "th2-attbar-r" },
-      e("button", { className: "th2-btn th2-tog" + (byStu ? " on" : ""), onClick: () => setByStu((v) => !v) }, "By student"),
-      e("button", { className: "th2-btn", onClick: pdfMatrix }, "View PDF"),
-      e("button", { className: "th2-btn", onClick: () => {
-        const head = ["Name (ID)", "Student ID", ...sessSorted.map((s) => shortSess(s)), "Attendance %", "Absences"];
-        const lines = [head.join(",")].concat(ens.map((en) => {
-          const info = attendancePct(cid, en.uid, pack);
-          const ni = nameWithId(en.studentName, id7(en));
-          const cells = sessSorted.map((s) => {
-            const st = (atts.find((a) => a.sessionId === s.id && a.uid === en.uid) || {}).status || "";
-            return st === "present" ? "P" : st === "late" ? "L" : st === "absent" ? "A" : st === "excused" ? "E" : "";
-          });
-          return [ni.label, ni.id, ...cells, info.display, info.absent].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(",");
-        }));
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "attendance-matrix.csv"; a.click();
-      } }, "Export CSV")
-      )
+    e("div", { className: "thx-bar" },
+      e("div", { className: "thx-tabs", role: "tablist" }, Object.keys(chipTest).map((c) =>
+        e("button", { key: c, type: "button", role: "tab", "aria-selected": chip === c && !byStu, className: (chip === c && !byStu ? "on" : "") + (c === "To mark" && chipCnt[c] ? " hot" : ""), onClick: () => { setByStu(false); setChip(c); } }, c, e("span", null, String(chipCnt[c] || 0))))),
+      e("div", { className: "tax-view" },
+        e("button", { type: "button", className: !byStu ? "on" : "", onClick: () => setByStu(false) }, "Sessions"),
+        e("button", { type: "button", className: byStu ? "on" : "", onClick: () => setByStu(true) }, "By student"))
     ),
     byStu ? e("div", { className: "th2-card th2-grd-wrap" },
       e("table", { className: "th2-table" },
@@ -494,50 +524,48 @@ function ListPage({ pack, uid, go, courseId }) {
       e("div", { className: "th2-legend" },
         [["present", "Present"], ["late", "Late"], ["absent", "Absent"], ["excused", "Excused"], ["none", "Not marked"]].map(([k, l]) => e("span", { key: k }, e("i", { className: "th2-dot " + k }), l))
       )
-    ) : e("div", { className: "th2-card th2-att-scroll" },
-      !rows.length ? e("div", { className: "th2-empty th2-empty-sess" }, e(Cal), e("p", null, "No sessions yet"), e("span", null, "Sessions appear here when the course has a schedule")) :
-      e("div", { className: "th2-agrid" },
-        e("div", { className: "th2-rh" },
-          e("div", null, "Session"),
-          e("div", null, "Date and time"),
-          e("div", null, "Attendance"),
-          e("div", null, "Status"),
-          e("div", { className: "th2-hact" }, "Actions")
-        ),
+    ) : (!rows.length ? e("div", { className: "thx-empty" }, e("span", { className: "thx-eico" }, e(Cal)), e("b", null, sessAll.length ? "No sessions in this view" : "No sessions yet"), e("p", null, sessAll.length ? "Try another tab." : "Add a session to start taking attendance."),
+        sessAll.length ? e("button", { type: "button", className: "th2-btn", onClick: () => setChip("All") }, "Show all sessions") : e("button", { type: "button", className: "th2-create", disabled: locked, onClick: () => setForm({}) }, e(Plus), " Add session")) :
+      e("div", { className: "thx-table" },
+        e("div", { className: "thx-row thx-h tax-row" }, e("div", null, "Session"), e("div", null, "Date & time"), e("div", null, "Marked"), e("div", null, "Present"), e("div", null, "Status"), e("div", null, "Actions")),
         rows.flatMap((r) => {
           const mk = monthKey(r.s.date);
           const monthN = rows.filter((x) => monthKey(x.s.date) === mk).length;
-          const head = mk !== lastM ? [(lastM = mk, e("div", { key: "m" + mk, className: "th2-monthband" }, String(mk).toUpperCase() + " \u00b7 " + monthN + " session" + (monthN === 1 ? "" : "s")))] : [];
+          const head = mk !== lastM ? [(lastM = mk, e("div", { key: "m" + mk, className: "tax-month" }, String(mk), e("span", null, monthN + " session" + (monthN === 1 ? "" : "s"))))] : [];
           const courseS = courses.find((c) => c.id === r.s.courseId);
           const pct = ens.length ? Math.round((r.marked / ens.length) * 100) : 0;
           const present = atts.filter((a) => a.sessionId === r.s.id && (a.status === "present" || a.status === "late")).length;
-          const pPct = r.marked ? Math.round((present / r.marked) * 100) : 0;
+          const pPct = r.marked ? Math.round((present / r.marked) * 100) : null;
           const upcoming = r.kind.l === "Upcoming";
           const completed = r.kind.l === "Completed" && r.marked > 0;
+          const needs = !upcoming && !r.marked;
           const goMark = () => { setTrainerCourseId("attendance", r.s.courseId); go("attendance/" + r.s.id); };
-          const actBtn = upcoming ? e("button", { className: "th2-open th2-mark", disabled: true, title: "Available when the session starts" }, "Mark attendance")
-            : completed ? e("button", { className: "th2-btn th2-mark", onClick: goMark }, "Edit attendance")
-            : e("button", { className: "th2-open th2-mark", onClick: goMark }, "Mark attendance");
-          const extra = [r.s.notes, r.s.note, r.s.location, r.s.room].filter(Boolean).join(" \u00b7 ");
-          const showCourse = !cid;
           const rawT = String(r.s.title || "").trim();
           const generic = !rawT || /^session$/i.test(rawT) || rawT === "\u2014" || rawT === "-";
           const sessN = sessAll.slice().sort((a, b) => sessWhen(a) - sessWhen(b)).findIndex((x) => x.id === r.s.id) + 1;
           const sessTitle = generic ? ("Session " + (sessN || 1)) : rawT;
-          return head.concat([e("div", { key: r.s.id, className: "th2-rr th2-acard" },
-            e("div", { className: "th2-ac-sess" }, e("b", { className: "th2-cname", title: sessTitle }, sessTitle)),
-            e("div", { className: "th2-ac-when" }, e("div", null, dayLabel(r.s.date)), e("div", { className: "th2-sub" }, (r.s.startTime || "") + " \u2013 " + (r.s.endTime || ""))),
-            e("div", { className: "th2-attcell" }, e("span", { className: "th2-attn", title: r.marked + " of " + ens.length + " students marked" }, r.marked + " / " + ens.length), e("i", null, e("b", { style: { width: pct + "%" } })), e("span", { className: "th2-attp", title: "present" }, pPct + "%")),
-            e("div", { className: "th2-ac-st" }, e("span", { className: "th2-pill " + r.kind.k }, r.kind.l)),
-            e("div", { className: "th2-cact" }, actBtn, e(RowMenu, { locked: isCourseLocked(courseS), items: [
-                { label: "Edit", icon: "edit", lockWhenDone: true, onClick: () => setForm(r.s) },
+          const extra = [r.s.notes, r.s.note, r.s.location, r.s.room].filter(Boolean).join(" \u00b7 ");
+          const link = r.s.meetingLink || r.s.link || "";
+          return head.concat([e("div", { key: r.s.id, className: "thx-row tax-row" + (needs ? " need" : "") + (r.s.date === today ? " today" : "") },
+            e("div", { className: "thx-hw" },
+              e("span", { className: "thx-title", title: sessTitle }, e("i", { className: "tax-n" }, String(sessN || "")), sessTitle),
+              extra || link ? e("small", null, extra, extra && link ? " · " : "", link ? e("a", { href: link, target: "_blank", rel: "noopener", onClick: (ev) => ev.stopPropagation() }, "Online link") : null) : null),
+            e("div", { className: "thx-due" }, e("b", null, dayLabel(r.s.date)), e("small", null, (r.s.startTime || "") + (r.s.endTime ? " – " + r.s.endTime : "") + (r.s.date === today ? " · Today" : ""))),
+            e("div", { className: "thx-subm" }, e("b", null, r.marked, e("span", null, " / " + ens.length)), e("i", null, e("em", { style: { width: pct + "%" } }))),
+            e("div", { className: "thx-gr" }, e("b", { className: pPct == null ? "" : pPct >= 75 ? "tgl-ok" : "tgl-bad" }, pPct == null ? "—" : pPct + "%"), e("small", null, r.marked ? present + " present or late" : "Not taken yet")),
+            e("div", null, e("span", { className: "thx-pill " + (upcoming ? "soon" : completed ? "open" : needs ? "closed tax-due" : "open") }, upcoming ? "Upcoming" : completed ? "Taken" : needs ? "To mark" : r.kind.l)),
+            e("div", { className: "thx-acts" },
+              upcoming ? e("button", { className: "thx-btn", disabled: true, title: "Available when the session starts" }, "Not started")
+                : completed ? e("button", { className: "thx-btn", onClick: goMark }, "Edit")
+                : e("button", { className: "thx-btn pri tax-markbtn", onClick: goMark }, "Take attendance"),
+              e(RowMenu, { locked: isCourseLocked(courseS), items: [
+                { label: "Edit session", icon: "edit", lockWhenDone: true, onClick: () => setForm(r.s) },
                 { label: "Duplicate", icon: "dup", lockWhenDone: true, onClick: async () => { try { await addDoc(collection(db, "sessions"), { courseId: r.s.courseId, title: r.s.title, date: r.s.date, startTime: r.s.startTime, endTime: r.s.endTime, meetingLink: r.s.meetingLink || "", notes: r.s.notes || "", status: "Scheduled", createdBy: uid, createdAt: serverTimestamp() }); refreshTrainerStore(uid); } catch (er) { await showNoticeDialog({ tone: "danger", title: "Could not duplicate", message: fbErr(er) }); } } },
                 { label: "Delete", icon: "del", danger: true, lockWhenDone: true, onClick: async () => { const ok = await showConfirmDialog({ title: "Delete session?", message: "This cannot be undone.", tone: "danger", confirmLabel: "Delete" }); if (!ok || ok.ok === false) return; try { await deleteDoc(doc(db, "sessions", r.s.id)); refreshTrainerStore(uid); } catch (er) { await showNoticeDialog({ tone: "danger", title: "Could not delete", message: fbErr(er) }); } } }
               ] }))
           )]);
         })
-      )
-    ),
+      )),
     form ? e(SessionForm, { courses, uid, go, edit: form.id ? form : { courseId: cid }, onClose: () => setForm(null) }) : null
   );
 }
