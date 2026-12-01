@@ -297,38 +297,38 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
         ))
     ),
     e(Boundary, { onRetry },
-      e("div", { className: "agv2-card" },
-        e("div", { className: "agv2-th", style: grid },
-          e("button", { type: "button", onClick: () => clickSort("avg") }, "#"),
-          e("button", { type: "button", onClick: () => clickSort("name") }, "Student"),
-          components.map((c) => e("button", { type: "button", key: c.id, title: (c.title || "") + " (" + (Number(c.weight) || 0) + "%)", onClick: () => clickSort(c.id) }, shortHead(c), e("span", { className: "agv2-w" }, (Number(c.weight) || 0) + "%"))),
-          !components.length ? e("span", null, "Components") : null,
-          e("button", { type: "button", title: "Average", onClick: () => clickSort("avg") }, "Avg."),
-          e("button", { type: "button", onClick: () => clickSort("status") }, "Status")
-        ),
-        loading ? e("div", { className: "agv2-row" }, e("div", { className: "agv2-sk" })) :
-          (rows.length ? rows.map((r, i) => e("div", { className: "agv2-row", key: r.uid || i, style: grid },
-            e("div", null, String(i + 1)),
-            e("div", null, e("span", { className: "agv2-name" }, r.name), e("span", { className: "agv2-sid" }, r.studentId || "—")),
-            components.map((c) => {
-              if (r.unpublished) return e("div", { key: c.id, className: "agv2-z" }, "—");
-              const v = parseScore(r.vals[c.id]);
-              const low = v != null && v < passMark;
-              return e("div", { key: c.id, className: v == null ? "agv2-z" : (low ? "agv2-low" : "") }, v == null ? "—" : fmt1(v));
-            }),
-            e("div", { className: "agv2-avg", title: r.unpublished || r.missing || !Number.isFinite(r.avg) ? "The trainer has not saved this part yet" : "" }, r.unpublished || r.missing || !Number.isFinite(r.avg) ? e("span", { className: "agx-na" }, "—") : e("span", { className: "agx-avg " + (r.avg >= passMark ? "p" : "f") }, e("b", null, fmt1(r.avg)), e("i", null, e("u", { style: { width: Math.min(100, r.avg) + "%" } })))),
-            e("div", { className: "agv2-pills" },
-              r.unpublished || r.missing || !Number.isFinite(r.avg) ? e("span", { className: "agv2-pill i", title: "The trainer has not saved this part yet" }, "Not saved yet") :
-              e("span", { className: "agv2-pill " + (r.info?.result === "Passed" ? "p" : r.info?.result === "Failed" ? "f" : "i") }, r.info?.result || "In progress")
-            )
-          )).concat([
-            e("div", { className: "agv2-row agv2-foot", key: "class-avg", style: grid },
-              e("div", null, ""),
-              e("div", null, e("span", { className: "agv2-name" }, "Class average"), e("span", { className: "agv2-sid" }, "\u00a0")),
-              components.map((c, i) => e("div", { key: c.id }, footParts[i])),
-              e("div", { className: "agv2-avg" }, footAvg),
-              e("div", { className: "agv2-pills" }, "")
-            )
+      e("div", { className: "agv2-card agx-list" },
+        components.length ? e("div", { className: "agx-legend" },
+          e("span", { className: "agx-lg-t" }, "Grade sections"),
+          components.map((c) => e("button", { type: "button", key: c.id, className: "agx-lg", onClick: () => clickSort(c.id), title: "Sort by " + (c.title || "") }, c.title || shortHead(c), e("small", null, (Number(c.weight) || 0) + "%"))),
+          e("span", { className: "agx-lg-sort" }, "Sort:", e("button", { type: "button", onClick: () => clickSort("avg") }, "Final grade"), e("button", { type: "button", onClick: () => clickSort("name") }, "Name"))
+        ) : null,
+        loading ? e("div", { className: "agx-srow" }, e("div", { className: "agv2-sk" })) :
+          (rows.length ? rows.map((r, i) => {
+            const na = r.unpublished || r.missing || !Number.isFinite(r.avg);
+            const res = na ? "Not saved yet" : (r.info?.result || "In progress");
+            const rk = res === "Passed" ? "p" : res === "Failed" ? "f" : "i";
+            return e("div", { className: "agx-srow " + rk, key: r.uid || i },
+              e("div", { className: "agx-who" },
+                e("span", { className: "agx-rank" }, String(i + 1)),
+                e("div", null, e("b", null, r.name), e("small", null, r.studentId || "—"))),
+              e("div", { className: "agx-parts" }, components.map((c) => {
+                const v = r.unpublished ? null : parseScore(r.vals[c.id]);
+                const cls = v == null ? "z" : (v < passMark ? "low" : "ok");
+                return e("div", { key: c.id, className: "agx-part " + cls, title: (c.title || "") + " · weight " + (Number(c.weight) || 0) + "%" },
+                  e("span", { className: "agx-pt" }, c.title || shortHead(c)),
+                  e("span", { className: "agx-pv" }, v == null ? "—" : fmt1(v)),
+                  e("i", null, e("u", { style: { width: v == null ? 0 : Math.min(100, v) + "%" } })));
+              })),
+              e("div", { className: "agx-final" },
+                e("span", { className: "agx-fv" }, na ? "—" : fmt1(r.avg)),
+                e("span", { className: "agx-res " + rk }, res))
+            );
+          }).concat([
+            e("div", { className: "agx-srow agx-sum", key: "class-avg" },
+              e("div", { className: "agx-who" }, e("span", { className: "agx-rank" }, "Σ"), e("div", null, e("b", null, "Class average"), e("small", null, rows.length + " students"))),
+              e("div", { className: "agx-parts" }, components.map((c, i) => e("div", { key: c.id, className: "agx-part sum" }, e("span", { className: "agx-pt" }, c.title || shortHead(c)), e("span", { className: "agx-pv" }, footParts[i] ?? "—")))),
+              e("div", { className: "agx-final" }, e("span", { className: "agx-fv" }, footAvg), e("span", { className: "agx-res i" }, "Pass mark " + passMark)))
           ]) : e("p", { className: "agv2-empty" }, "No students match.")),
         pack?.updatedAt ? e("p", { className: "agv2-note", style: { padding: "10px 16px" } }, "Updated by trainer on " + fmtUpdated(pack.updatedAt)) : e("p", { className: "agv2-note", style: { padding: "10px 16px" } }, "Updated by trainer on —")
       )
