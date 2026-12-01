@@ -1,6 +1,6 @@
 import { beginNav, endNav, swapLoadingText } from "./NavLoader.js";
 import { idlePrefetch, hoverPrefetch } from "./usePrefetch.js";
-import { loadStudentDash } from "./student-dash-data.js?v=stu11-r2";
+import { loadStudentDash } from "./student-dash-data.js?v=stu11-r2q";
 
 function roleOf() {
   const p = location.pathname || "";

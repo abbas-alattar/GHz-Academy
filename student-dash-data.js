@@ -546,7 +546,7 @@ export async function ensureSubmissions() {
 }
 export async function ensureQuizAttempts() {
   return once("quizAttempts", async (user) => {
-    const snap = await timedQuery("quizAttempts uid", () => getDocs(query(collection(db, "quizAttempts"), where("uid", "==", user.uid), limit(80))));
+    const snap = await timedQuery("quizAttempts uid", () => getDocs(query(collection(db, "quizAttempts"), where("uid", "==", user.uid), limit(200))));
     const quizAttempts = snap && snap.docs ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
     mergePatch({ quizAttempts });
   });
@@ -619,7 +619,7 @@ export async function getCourseResult(courseId) {
   if (unpublished) {
     return { status: "unpublished", course, title: course?.title || "this course", pass, unpublished: true, avg: null, passed: null };
   }
-  const { resultFromStored, formatGrade } = await import("./gradeCalc.js?v=r4");
+  const { resultFromStored, formatGrade } = await import("./gradeCalc.js?v=r4q");
   const res = resultFromStored(scheme, raw, course?.status);
   if (res.unpublished || res.missing) {
     return { status: "unpublished", course, title: course?.title || "this course", pass, unpublished: true, avg: null, passed: null };

@@ -1,7 +1,7 @@
 import { createElement as e, useState } from "https://esm.sh/react@18.3.1";
 import { showConfirmDialog } from "./ConfirmDialog.js";
 import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
-import { formatGrade } from "./gradeCalc.js?v=r4";
+import { formatGrade } from "./gradeCalc.js?v=r4q";
 
 const JSPDF = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
 const AUTO = "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js";

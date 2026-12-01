@@ -3,7 +3,7 @@ import { portalStatus } from "./portal-status.js?v=r2";
 import { formatCourseDate } from "./courseDates.js";
 import { statusChipShort, statusChipKind } from "./courseStatusLabel.js?v=r2";
 import { icon } from "./ghz-icons.js";
-import { attendancePct, formatGrade } from "./gradeCalc.js?v=r4";
+import { attendancePct, formatGrade } from "./gradeCalc.js?v=r4q";
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");

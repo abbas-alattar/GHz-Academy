@@ -5,7 +5,7 @@ import { db, auth } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { titleOf } from "./AnnouncementCard.js";
 import { loadAnnouncementReads, markAnnouncementRead, markAllAnnouncementsRead, isRead, unreadCount, onAnnouncementReads, annTimeAgo } from "./announcementReads.js?v=stu7";
-import { getStudentStore, ensureSectionData, asArray } from "./student-dash-data.js?v=stu11-r2";
+import { getStudentStore, ensureSectionData, asArray } from "./student-dash-data.js?v=stu11-r2q";
 
 function showSecErr(host, err, retry) {
   if (!host) return;

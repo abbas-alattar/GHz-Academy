@@ -1,3 +1,4 @@
+import { bestAttempt } from "./quiz-best.js";
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const duePast = (due) => {
   if (!due) return false;
@@ -175,7 +176,7 @@ export function quizFinal(course, student) {
   const n = quizBestN(scheme, quizzes.length);
   if (!n) return null;
   const pcts = quizzes.map((q) => {
-    const a = (attempts || []).find((x) => x.uid === uid && x.quizId === q.id);
+    const a = bestAttempt(attempts, uid, q.id);
     return quizAttemptPct(q, a);
   }).sort((a, b) => b - a);
   const avg = pcts.slice(0, n).reduce((sum, v) => sum + v, 0) / n;

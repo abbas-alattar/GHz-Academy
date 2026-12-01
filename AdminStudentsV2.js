@@ -5,7 +5,7 @@ import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { AdminPdfButton, fmtPdfDate, exportStudentProfilePdf } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { loadGradePack } from "./AdminGradesV2.js?v=r6-r7";
-import { storedCourseResult, formatGrade } from "./gradeCalc.js?v=r4";
+import { storedCourseResult, formatGrade } from "./gradeCalc.js?v=r4q";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
 

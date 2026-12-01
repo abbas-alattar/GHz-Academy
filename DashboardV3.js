@@ -1,11 +1,11 @@
 import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { onDashData, loadStudentDash, asArray, asObject, ensureSectionData, getEnrolledCourses, getActiveCourses, getCompletedCourses, enrollmentsReady, datasetStatus, getCourseResult } from "./student-dash-data.js?v=stu11-r2";
+import { onDashData, loadStudentDash, asArray, asObject, ensureSectionData, getEnrolledCourses, getActiveCourses, getCompletedCourses, enrollmentsReady, datasetStatus, getCourseResult } from "./student-dash-data.js?v=stu11-r2q";
 import { getFirstName } from "./displayName.js";
 import { getReadSet, unreadCount, onAnnouncementReads, loadAnnouncementReads, annTimeAgo } from "./announcementReads.js?v=stu7";
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { attendancePct, gradeCalc, formatScore } from "./gradeCalc.js?v=r4";
+import { attendancePct, gradeCalc, formatScore } from "./gradeCalc.js?v=r4q";
 import { sessionStatus } from "./sessionStatus.js";
 
 class Boundary extends Component {
@@ -160,7 +160,7 @@ function Count({ value, suffix }) {
 
 async function freshResult(uid, courseId, course) {
   try {
-    const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+    const { resultFromStored } = await import("./gradeCalc.js?v=r4q");
     const [sc, gs] = await Promise.all([
       getDoc(doc(db, "gradeSchemes", courseId)),
       getDoc(doc(db, "gradeScores", uid + "_" + courseId))

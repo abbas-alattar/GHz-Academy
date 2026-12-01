@@ -1,7 +1,7 @@
 const chunks = {
   student: [
     "./DashboardV3.js", "./HomeworkV2.js?v=r2", "./StudentScheduleV2.js?v=r2", "./AttendanceV2.js",
-    "./QuizzesV2.js?v=r2", "./StudentGradesV3.js", "./AnnouncementsV2.js", "./CertificatesV2.js",
+    "./QuizzesV2.js?v=r2q", "./StudentGradesV3.js", "./AnnouncementsV2.js", "./CertificatesV2.js",
     "./MyCoursesV2.js?v=r2", "./BrowseCoursesV2.js?v=r2", "./ProfileV2.js?v=r2"
   ],
   trainer: ["./HomeworkSubmitV2.js?v=r2", "./DeliveryDays.js"],

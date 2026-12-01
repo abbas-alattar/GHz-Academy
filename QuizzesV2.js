@@ -1,3 +1,4 @@
+import { pickBest, maxAttemptsOf } from "./quiz-best.js";
 const asArray = (x) => Array.isArray(x) ? x : [];
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 const state = { page: "inprog", q: "", open: {} };
@@ -43,8 +44,9 @@ function fmtOpen(ms) {
 }
 
 function attFor(q, attempts) {
-  const list = Array.isArray(attempts) ? attempts : [];
-  return list.find((a) => (a?.quizId ?? "") === (q?.id ?? "")) || null;
+  const list = (Array.isArray(attempts) ? attempts : []).filter((a) => (a?.quizId ?? "") === (q?.id ?? ""));
+  const b = pickBest(list);
+  return b ? Object.assign({}, b, { __n: list.length }) : null;
 }
 
 function itemKind(q, att) {
@@ -97,6 +99,7 @@ function rowHtml(q, att, readonly) {
   const nq = Array.isArray(q?.questions) ? q.questions.length : Number(q?.questionCount) || 0;
   const meta = [];
   if (att && tsMs(att.submittedAt || att.createdAt)) meta.push("Taken " + usWhen(tsMs(att.submittedAt || att.createdAt)));
+  if (maxAttemptsOf(q) > 1) meta.push((att ? (Number(att.__n) || 1) + " of " : "") + maxAttemptsOf(q) + " attempts");
   else { if (Number.isFinite(lim) && lim > 0) meta.push("⏱ " + lim + " min"); if (nq) meta.push(plural(nq, "question")); }
   const icon = k === "graded" ? "🎉" : (k === "submitted" || k === "partial") ? "📤" : k === "missed" ? "⛔" : win === "scheduled" ? "🗓️" : "❓";
   const icBg = k === "graded" ? "#ECFDF5" : (k === "submitted" || k === "partial") ? "#F5F3FF" : k === "missed" ? "#FEF2F2" : "#F5F3FF";
@@ -112,7 +115,9 @@ function rowHtml(q, att, readonly) {
   const sc = scoreOf(att);
   const score = sc ? `<b>${sc.e}</b> <small>/ ${sc.m}</small><span class="shw-mb"><i style="width:${Math.max(0, Math.min(100, sc.pct))}%;background:${sc.pct >= 70 ? "#22C55E" : sc.pct >= 50 ? "#F59E0B" : "#EF4444"}"></i></span>` : `<span class="shw-dash">—</span>`;
   let action = "";
-  if (att) action = `<button type="button" class="shw-ab sec" data-qz2-view="${esc(q.id)}">View result</button>`;
+  const maxA = maxAttemptsOf(q), usedA = Number(att?.__n) || (att ? 1 : 0);
+  const canRetake = att && !readonly && usedA < maxA && String(q?.status || "") === "Published" && win === "open" && !(e && e < Date.now());
+  if (att) action = (canRetake ? `<button type="button" class="shw-ab pri" data-qz2-start="${esc(q.id)}" title="Attempt ${usedA + 1} of ${maxA}">Retake (${usedA + 1}/${maxA})</button> ` : "") + `<button type="button" class="shw-ab sec" data-qz2-view="${esc(q.id)}">View result</button>`;
   else if (!readonly && (k === "take" || k === "soon")) {
     const can = String(q?.status || "") === "Published" && win === "open";
     action = can ? `<button type="button" class="shw-ab pri" data-qz2-start="${esc(q.id)}">Start quiz</button>`

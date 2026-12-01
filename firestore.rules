@@ -375,7 +375,17 @@ service cloud.firestore {
       allow create: if isActive()
         && request.auth.token.email_verified == true
         && request.resource.data.uid == request.auth.uid
-        && id == request.resource.data.quizId + '_' + request.auth.uid
+        && (
+          (id == request.resource.data.quizId + '_' + request.auth.uid
+            && !('attemptNo' in request.resource.data))
+          || (request.resource.data.attemptNo is int
+            && request.resource.data.attemptNo >= 2
+            && request.resource.data.attemptNo <= quizData(request.resource.data.quizId).get('maxAttempts', 1)
+            && id == request.resource.data.quizId + '_' + request.auth.uid + '_' + string(request.resource.data.attemptNo)
+            && exists(/databases/$(database)/documents/quizAttempts/$(request.resource.data.attemptNo == 2
+              ? request.resource.data.quizId + '_' + request.auth.uid
+              : request.resource.data.quizId + '_' + request.auth.uid + '_' + string(request.resource.data.attemptNo - 1))))
+        )
         && enrolled(request.resource.data.courseId)
         && !courseDone(request.resource.data.courseId)
         && quizData(request.resource.data.quizId).courseId == request.resource.data.courseId

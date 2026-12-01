@@ -17,10 +17,10 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js?v=stu11";
     import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
     import { sessionStatus } from "./sessionStatus.js?v=stu11";
-    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r2";
+    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r2q";
     import { healOwnNameOnce, liveStudentName } from "./nameSync.js?v=stu11";
-    import { computeAverage, computeStatus, mergedSectionValues, autoValuesForStudent, parseScore, gradeCalc } from "./gradeCalc.js?v=stu11-r4";
-    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r2";
+    import { computeAverage, computeStatus, mergedSectionValues, autoValuesForStudent, parseScore, gradeCalc } from "./gradeCalc.js?v=stu11-r4q";
+    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r2q";
     import "./ghz-perf.js";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
@@ -48,12 +48,12 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderHomeworkSubmitV2 = async (a) => (await L("./HomeworkSubmitV2.js?v=stu11-r2")).renderHomeworkSubmitV2(a);
     const renderQuizResultV2 = async (a) => (await L("./QuizResultV2.js?v=stu11")).renderQuizResultV2(a);
     const closeQuizResultV2 = async () => { try { (await L("./QuizResultV2.js?v=stu11")).closeQuizResultV2(); } catch (_) {} };
-    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3")).renderStudentQuizTake(h, a);
-    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3")).unmountStudentQuizTake(); } catch (_) {} };
+    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3q")).renderStudentQuizTake(h, a);
+    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3q")).unmountStudentQuizTake(); } catch (_) {} };
     const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3")).renderStudentScheduleV2(a);
     const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r4")).renderAttendanceV2(a);
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r6")).renderProfileV2(a);
-    const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3")).renderQuizzesV2(a);
+    const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3q")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
     const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r6")).renderStudentGradesV4(a);
     const renderAnnouncementsV2 = async (a) => (await L("./AnnouncementsV2.js?v=stu11")).renderAnnouncementsV2(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r4","QuizzesV2.js?v=stu11-r3","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r4","QuizzesV2.js?v=stu11-r3q","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -754,7 +754,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         let store = await ensureSectionData(["enrollments", "catalog", "quizzes", "quizAttempts"]);
         const q = (store.quizzes || []).find((x) => x.id === qid);
         if (!q) throw Object.assign(new Error("not-found"), { code: "not-found" });
-        const att = (store.quizAttempts || []).find((x) => x.quizId === qid);
+        const att = (await import("./quiz-best.js")).bestAttempt(store.quizAttempts, null, qid);
         const course = store.courses?.[q.courseId] || { title: q.courseTitle || "" };
         if (att) {
           if (host) host.innerHTML = `<div class="qr2-skel" style="min-height:120px"></div>`;
@@ -775,14 +775,15 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         let store = await ensureSectionData(["enrollments", "catalog", "quizzes", "quizAttempts"]);
         const q = (store.quizzes || []).find((x) => x.id === qid);
         if (!q) throw Object.assign(new Error("not-found"), { code: "not-found" });
-        const att = (store.quizAttempts || []).find((x) => x.quizId === qid);
+        const { attemptsFor, maxAttemptsOf } = await import("./quiz-best.js");
+        const mine = attemptsFor(store.quizAttempts, null, qid);
         const course = store.courses?.[q.courseId] || { title: q.courseTitle || "" };
-        if (att) {
+        if (mine.length >= maxAttemptsOf(q)) {
           location.hash = "quiz/" + qid;
           return;
         }
         await renderStudentQuizTake(host, {
-          quiz: q, course, uid: currentUser?.uid, studentName: window.__ghzLiveName || "",
+          quiz: q, course, uid: currentUser?.uid, attemptNo: mine.length + 1, maxAttempts: maxAttemptsOf(q), studentName: window.__ghzLiveName || "",
           onBack: async () => { unmountStudentQuizTake(); location.hash = "quizzes"; },
           onSubmitted: () => { loadStore(true); }
         });
@@ -911,7 +912,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           if (tok && tok !== navTok) return;
           student.name = window.__ghzLiveName || store.name;
           student.studentId = store.studentId || store.user?.studentId || "";
-          const { mergedSectionValues } = await import("./gradeCalc.js?v=stu11-r4");
+          const { mergedSectionValues } = await import("./gradeCalc.js?v=stu11-r4q");
           const { db } = await import("./firebase-config.js?v=auth10");
           const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js");
           const ens = getEnrolledCourses(store).map((c) => ({ courseId: c.id, courseTitle: c.title, status: c.status, courseStatus: c.status }));
@@ -1215,7 +1216,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
                 if (!window.__mcFresh[key]) window.__mcFresh[key] = (async () => {
                   const { db } = await import("./firebase-config.js?v=auth10");
                   const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js");
-                  const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+                  const { resultFromStored } = await import("./gradeCalc.js?v=r4q");
                   const [sc, gs] = await Promise.all([getDoc(doc(db, "gradeSchemes", courseId)), getDoc(doc(db, "gradeScores", (user?.uid || auth.currentUser?.uid || "") + "_" + courseId))]);
                   if (!sc.exists()) return null;
                   const scheme = sc.data() || {};

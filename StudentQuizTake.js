@@ -53,7 +53,7 @@ function HeaderCard({ quiz, course, qs, limOk, lim, onBack }) {
   );
 }
 
-function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
+function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptNo = 1, maxAttempts = 1 }) {
   const [phase, setPhase] = useState("load");
   const [qs, setQs] = useState([]);
   const [err, setErr] = useState("");
@@ -250,8 +250,9 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
     if (!auto && missing.length) { setConfirm(true); return; }
     setBusy(true); setSubErr(""); setConfirm(false);
     try {
-      const id = quiz.id + "_" + uid;
+      const id = attemptNo > 1 ? quiz.id + "_" + uid + "_" + attemptNo : quiz.id + "_" + uid;
       await setDoc(doc(db, "quizAttempts", id), {
+        ...(attemptNo > 1 ? { attemptNo } : {}),
         quizId: quiz.id,
         courseId: quiz.courseId,
         uid,
@@ -304,7 +305,7 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted }) {
             ? ("You have " + lim + " minutes. The timer starts now and cannot be paused.")
             : "There is no time limit. Once you start, you can submit when you are ready."),
           e("ul", { className: "sq2-rules" },
-            e("li", null, e("span", { className: "sq2-ruleico" }, svg("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z")), " One attempt only"),
+            e("li", null, e("span", { className: "sq2-ruleico" }, svg("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z")), maxAttempts > 1 ? " Attempt " + attemptNo + " of " + maxAttempts + " · your highest score counts" : " One attempt only"),
             e("li", null, e("span", { className: "sq2-ruleico" }, svg("M12 8v4l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z")), " Auto-submit when time ends"),
             e("li", null, e("span", { className: "sq2-ruleico" }, svg("M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8")), " Answers are saved as you go"),
             e("li", { className: "sq2-rule-warn" }, e("span", { className: "sq2-ruleico" }, svg("M12 9v4M12 17h.01M10.3 4.9L2.5 19h19L13.7 4.9a2 2 0 00-3.4 0z")), " Stay on this page: leaving it (another tab, another app, or closing the browser) is allowed once with a warning. The second time, your quiz is submitted automatically."),
@@ -422,7 +423,7 @@ export function renderStudentQuizTake(host, opts = {}) {
   if (!host) return false;
   try {
     if (!root) root = createRoot(host);
-    root.render(e(TakeApp, opts || {}));
+    root.render(e(TakeApp, { ...(opts || {}), key: (opts?.quiz?.id || "") + "#" + (opts?.attemptNo || 1) }));
     return true;
   } catch (er) {
     host.innerHTML = `<p class="banner">${friendlyError(er)}</p><button class="btn btn-sm" type="button" id="sqtRetry">Retry</button>`;

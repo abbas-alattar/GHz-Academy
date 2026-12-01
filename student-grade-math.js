@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js?v=auth10";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { collapseBest } from "./quiz-best.js";
 
 export function num(v) {
   const n = Number(v);
@@ -106,7 +107,7 @@ export async function resolveGradedItems(data, courseId) {
     if (courseId && it.courseId && it.courseId !== courseId) continue;
     items.push(it);
   }
-  for (const s of data.quizAttempts || []) {
+  for (const s of collapseBest(data.quizAttempts)) {
     if (s.status !== "graded") continue;
     if (courseId && s.courseId && s.courseId !== courseId) continue;
     const parent = await getParent("quizzes", s.quizId);
@@ -127,7 +128,7 @@ export function allGradedItems(data, courseId) {
     if (courseId && it.courseId && it.courseId !== courseId) return;
     items.push(it);
   });
-  (data.quizAttempts || []).forEach((s) => {
+  collapseBest(data.quizAttempts).forEach((s) => {
     const q = (data.quizzes || []).find((x) => x.id === s.quizId);
     const it = quizGradeItem(s, q, q ? {} : { missing: true });
     if (!it) return;

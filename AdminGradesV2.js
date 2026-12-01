@@ -2,7 +2,7 @@ import { createElement as e, useMemo, useState, useEffect, Component } from "htt
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { parseScore, computeAverage, computeStatus, mergedSectionValues, fmt1, gradeCalc, averageTip, readPublished, publishedPayload, storedCourseResult } from "./gradeCalc.js?v=r4";
+import { parseScore, computeAverage, computeStatus, mergedSectionValues, fmt1, gradeCalc, averageTip, readPublished, publishedPayload, storedCourseResult } from "./gradeCalc.js?v=r4q";
 import { AdminPdfButton } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { csvDown } from "./grades-shell.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";

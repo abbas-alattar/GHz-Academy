@@ -3,10 +3,11 @@ import { createElement as e, useEffect, useMemo, useState, Component } from "htt
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { quizBestN, quizFinal, publishedQuizzes, fmt1, bestNTip } from "./gradeCalc.js?v=r4";
+import { quizBestN, quizFinal, publishedQuizzes, fmt1, bestNTip } from "./gradeCalc.js?v=r4q";
 import { StatusBadge, CourseSelect } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { bestAttempt } from "./quiz-best.js";
 
 function fbErr(er) { return friendlyError(er); }
 function initials(n) {
@@ -38,7 +39,7 @@ function ChartIco() {
     e("path", { d: "M3 3v18h18" }), e("path", { d: "M7 14v4M12 9v9M17 11v7" }));
 }
 function attemptOf(atts, uid, quizId) {
-  return (atts || []).find((x) => x.uid === uid && x.quizId === quizId);
+  return bestAttempt(atts, uid, quizId);
 }
 function quizPct(q, att) {
   if (!att) return 0;
@@ -213,8 +214,8 @@ function Page({ uid, go, courseId, courses }) {
   }
   const errBlock = (k) => errs[k] ? e("p", { className: "th2-err", key: k }, k + ": " + errs[k], " ", e("button", { className: "th2-btn", onClick: load }, "Try again")) : null;
 
-  return e("div", { className: "th2 th2-avg" },
-    e("button", { type: "button", className: "th2-back", "data-nav": "quizzes", "aria-label": "Back to Quizzes" }, "← Quizzes"),
+  return e("div", { className: "th2 th2-avg hax" },
+    e("button", { type: "button", className: "th2-back", "data-nav": "quizzes", "aria-label": "Back to Quizzes" }, "← Back to quizzes"),
     e("div", { className: "th2-hero" },
       e("div", { className: "th2-avg-top" },
         e("div", null,
@@ -231,22 +232,23 @@ function Page({ uid, go, courseId, courses }) {
     ),
     Object.keys(errs).map(errBlock),
     e("div", { className: "th2-card th2-avg-ctrl" },
+      e("div", { className: "hax-ch" }, e("b", null, "Final quiz grade rule"), e("small", null, "The student's final quiz grade is the average of their best quizzes. On each quiz, the highest attempt counts.")),
       schemeExists ? e("div", { className: "th2-avg-step" },
         e("span", null, "Count the best"),
-        e("button", { type: "button", className: "th2-btn", disabled: locked || nDraft <= 1, onClick: () => setNDraft(Math.max(1, nDraft - 1)) }, "−"),
-        e("strong", null, String(n)),
-        e("span", null, "of"),
-        e("strong", null, String(total)),
-        e("span", null, "quizzes"),
-        e("button", { type: "button", className: "th2-btn", disabled: locked || nDraft >= Math.max(1, total), onClick: () => setNDraft(Math.min(Math.max(1, total), nDraft + 1)) }, "+"),
+        e("div", { className: "hax-stepper" },
+          e("button", { type: "button", "aria-label": "Fewer", disabled: locked || nDraft <= 1, onClick: () => setNDraft(Math.max(1, nDraft - 1)) }, "−"),
+          e("strong", null, String(n)),
+          e("button", { type: "button", "aria-label": "More", disabled: locked || nDraft >= Math.max(1, total), onClick: () => setNDraft(Math.min(Math.max(1, total), nDraft + 1)) }, "+")),
+        e("span", null, "of ", e("b", null, String(total)), " published quizzes"),
         e("button", { type: "button", className: "th2-btn pri", disabled: locked || busy || !total, onClick: saveN }, busy ? "Saving…" : "Save"),
         saveMsg ? e("span", { className: saveMsg === "Saved" ? "th2-oknote" : "th2-err", style: { margin: 0, padding: "6px 10px" } }, saveMsg) : null,
         locked ? e("span", { className: "th2-sub" }, "Completed · read only") : null
       ) : e("p", { className: "th2-err", style: { margin: 0 } }, "The admin has not set up the grade scheme for this course yet"),
-      e("p", { className: "th2-sub", style: { margin: "8px 0 0" } }, "The student's final quiz grade is the average of their N highest quiz grades.")
+      null
     ),
     e("div", { className: "th2-card" },
-      e("div", { className: "th2-avg-tools" }, e("input", { type: "search", placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) })),
+      e("div", { className: "th2-avg-tools" }, e("input", { type: "search", placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) }),
+        e("div", { className: "hax-legend" }, e("span", null, e("i", { className: "k" }), "Counted"), e("span", null, e("i", { className: "s" }), "Not counted (lowest)"), e("span", null, e("i", { className: "m" }), "Not graded"))),
       loading ? e("div", { className: "th2-skline", style: { margin: 16, height: 160 } }) :
       e("div", { className: "ha1-wrap" },
         e("table", { className: "ha1-table" },

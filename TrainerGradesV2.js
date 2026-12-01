@@ -7,10 +7,11 @@ import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
-import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4";
+import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4q";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { formatCourseDate } from "./courseDates.js";
+import { bestAttempt } from "./quiz-best.js";
 
 function fbErr(er) { return friendlyError(er); }
 function initials(n) { return String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?"; }
@@ -221,7 +222,7 @@ function calcTip(kind, pack, scheme, courseId, en, autoV) {
     const quizzes = publishedQuizzes(pack.quizzes, courseId);
     const n = quizBestN(scheme, quizzes.length);
     const pcts = quizzes.map((q) => {
-      const a = (pack.quizAttempts || []).find((x) => x.uid === en.uid && x.quizId === q.id);
+      const a = bestAttempt(pack.quizAttempts, en.uid, q.id);
       const max = Number(a?.maxScore) || Number(q?.maxScore) || Number(q?.points) || 0;
       if (a && (a.status === "graded" || a.status === "partial") && max > 0) return Math.max(0, Math.min(100, ((Number(a.score) || 0) / max) * 100));
       return 0;

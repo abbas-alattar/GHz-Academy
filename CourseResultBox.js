@@ -1,5 +1,5 @@
-import { formatGrade } from "./gradeCalc.js?v=r4";
-import { getStudentStore, getCourseResult } from "./student-dash-data.js?v=stu11-r2";
+import { formatGrade } from "./gradeCalc.js?v=r4q";
+import { getStudentStore, getCourseResult } from "./student-dash-data.js?v=stu11-r2q";
 import { db } from "./firebase-config.js?v=auth10";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { loadSeenBoxes, baselineStudentSeen, markResultSeen, seenResult, completionRound } from "./seenBoxes.js";
@@ -115,7 +115,7 @@ async function freshCourseResult(uid, courseId, store) {
   const course = store?.courses?.[courseId] || null;
   const title = course?.title || "this course";
   try {
-    const { resultFromStored } = await import("./gradeCalc.js?v=r4");
+    const { resultFromStored } = await import("./gradeCalc.js?v=r4q");
     const [sc, gs] = await Promise.all([
       getDoc(doc(db, "gradeSchemes", courseId)),
       getDoc(doc(db, "gradeScores", uid + "_" + courseId))

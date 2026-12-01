@@ -1,12 +1,12 @@
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, updateDoc, limit } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { formatGrade, resultFromStored } from "./gradeCalc.js?v=r4";
+import { formatGrade, resultFromStored } from "./gradeCalc.js?v=r4q";
 import { completionRound } from "./seenBoxes.js";
 import {
   asArray, asObject, getStudentStore, getCompletedCourses,
   ensureEnrollments, ensureRegistrations, ensureAssignments, ensureQuizzes,
   ensureSubmissions, ensureQuizAttempts, ensureAnnouncements, ensureCertificates, ensureCatalog
-} from "./student-dash-data.js?v=stu11-r2";
+} from "./student-dash-data.js?v=stu11-r2q";
 
 const TTL = 60000;
 const cache = new Map();
