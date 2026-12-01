@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./AdminDashboardV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminCoursesV2.css?v=r5" />
   <link rel="stylesheet" href="./CourseFormV2.css?v=r5" />
-  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r2" />
+  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r3" />
   <link rel="stylesheet" href="./AdminStudentsV2.css?v=3-r2" />
   <link rel="stylesheet" href="./AdminTrainersV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminPdfExport.css" />
@@ -153,7 +153,7 @@
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
     import { protect } from "./auth-guard.js?v=auth10-r5";
-    import { bootPortalSpa } from "./portal-spa.js?v=r7";
+    import { bootPortalSpa } from "./portal-spa.js?v=r8";
     bootPortalSpa();
     import { bootNotify } from "./portal-notify.js";
     import { bootPageMotion } from "./PageTransition.js";
@@ -179,7 +179,7 @@
     const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt5")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (a) => (await LA("./TrainerFormV2.js?v=opt2")).bootTrainerFormV2(a);
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt2")).unmountTrainerFormV2(); } catch (_) {} };
-    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt8")).renderAdminRegistrationsV2(host, opts);
+    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt9")).renderAdminRegistrationsV2(host, opts);
     const renderAdminStudentsV2 = async (host, opts) => (await LA("./AdminStudentsV2.js?v=opt2-r3")).renderAdminStudentsV2(host, opts);
     const renderAdminTrainersV2 = async (host, opts) => (await LA("./AdminTrainersV2.js?v=act1")).renderAdminTrainersV2(host, opts);
     const loadTrainerExtras = async (a) => (await LA("./AdminTrainersV2.js?v=opt2")).loadTrainerExtras(a);

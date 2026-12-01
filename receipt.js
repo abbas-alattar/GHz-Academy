@@ -101,7 +101,7 @@ function paint(r, course, profile, user) {
   const heroSub = free ? "Enrollment confirmed on " + paidOn : "Paid on " + paidOn + (method ? " · via " + method : "");
   document.getElementById("rcRoot").innerHTML = `
     <div class="rc-bar">
-      <a class="rc-back" href="./student.html#regs">← My registrations</a>
+      <a class="rc-back" href="${window.__rcAdmin ? "./admin.html#registrations" : "./student.html#regs"}">← ${window.__rcAdmin ? "Registrations" : "My registrations"}</a>
       <div class="rc-acts">
         <button type="button" class="rc-pr" id="rcPr">Print</button>
         <button type="button" class="rc-dl" id="rcDl">Download PDF</button>
@@ -316,7 +316,12 @@ async function boot() {
         return;
       }
       const r = { id: snap.id, ...snap.data() };
+      let isAdmin = false;
       if (r.uid !== user.uid) {
+        try { const me = await getDoc(doc(db, "users", user.uid)); isAdmin = me.exists() && me.data().role === "admin"; } catch (_) {}
+      }
+      window.__rcAdmin = isAdmin;
+      if (r.uid !== user.uid && !isAdmin) {
         showMsg("<p>This receipt belongs to another student.</p><p><a href=\"./student.html#regsv2\">Back to registrations</a></p>");
         return;
       }
@@ -329,7 +334,7 @@ async function boot() {
         }
       } catch (_) {}
       try {
-        const us = await getDoc(doc(db, "users", user.uid));
+        const us = await getDoc(doc(db, "users", r.uid || user.uid));
         if (us.exists()) profile = us.data();
       } catch (_) {}
       paint(r, course, profile, user);

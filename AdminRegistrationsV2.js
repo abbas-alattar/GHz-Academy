@@ -178,20 +178,66 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
 
   const courseTitle = (r) => r.courseTitle || (courses.find((c) => c.id === r.courseId) || {}).title || "Course";
 
+  const [meth, setMeth] = useState("");
+  const [when, setWhen] = useState("");
+  const [sel, setSel] = useState({});
+  const [bulkBusy, setBulkBusy] = useState("");
+  const methods = useMemo(() => [...new Set(regs.map((r) => methodMeta(r).name).filter((x) => x && x !== "—"))].sort(), [regs]);
+  const courseOf = (id) => courses.find((c) => c.id === id) || {};
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
+    const now = Date.now();
+    const since = when === "7" ? now - 7 * 86400000 : when === "30" ? now - 30 * 86400000 : when === "month" ? new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime() : 0;
     const list = regs.filter((r) => {
       if (tab !== "all" && (tab === "cancel" ? (bucket(r.status) !== "cancel" && bucket(r.status) !== "other") : bucket(r.status) !== tab)) return false;
       if (cid && r.courseId !== cid) return false;
+      if (meth && methodMeta(r).name !== meth) return false;
+      if (since && activityMs(r) < since) return false;
       if (!qq) return true;
-      return [r.studentName, r.studentEmail, r.courseTitle].join(" ").toLowerCase().includes(qq);
+      const p = unpackPay(r);
+      return [r.studentName, r.studentEmail, r.studentId, r.courseTitle, p.ghz, p.conf, p.sender, r.receiptNo, r.phone].join(" ").toLowerCase().includes(qq);
     });
     return [...list].sort((a, b) => {
+      const ra = bucket(a.status) === "review" ? 0 : 1, rb = bucket(b.status) === "review" ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return activityMs(a) - activityMs(b);
       const cmp = activityMs(b) - activityMs(a);
-      if (cmp !== 0) return cmp;
-      return String(a.id || "").localeCompare(String(b.id || ""));
+      return cmp !== 0 ? cmp : String(a.id || "").localeCompare(String(b.id || ""));
     });
-  }, [regs, tab, cid, q, courses]);
+  }, [regs, tab, cid, q, meth, when, courses]);
+  const money = (n, cur) => Number(n || 0).toLocaleString("en-US") + " " + (cur || "USD");
+  const sum = (list) => list.reduce((t, r) => t + (Number(r.amount) || 0), 0);
+  const revList = regs.filter((r) => bucket(r.status) === "review");
+  const waitList = regs.filter((r) => bucket(r.status) === "wait");
+  const okList = regs.filter((r) => bucket(r.status) === "ok");
+  const oldest = revList.length ? Math.min(...revList.map(activityMs).filter(Boolean)) : 0;
+  const selIds = Object.keys(sel).filter((k) => sel[k] && regs.some((r) => r.id === k && bucket(r.status) === "review"));
+  const selRows = regs.filter((r) => selIds.includes(r.id));
+  const timing = (r) => {
+    const c = courseOf(r.courseId); const st = String(c.status || "");
+    if (st === "Completed") return "Completed";
+    const m = String(c.startDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) { const d = Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(new Date().toDateString())) / 86400000); if (d > 1) return "Starts in " + d + " days"; if (d === 1) return "Starts tomorrow"; if (d === 0) return "Starts today"; }
+    return st === "Open" || st === "Closed" ? "Ongoing" : st === "Coming soon" ? "Scheduled" : "";
+  };
+  const agoTxt = (ms) => { if (!ms) return "—"; const s2 = Date.now() - ms; if (s2 < 3600000) return Math.max(1, Math.round(s2 / 60000)) + " min ago"; if (s2 < 86400000) return Math.round(s2 / 3600000) + " h ago"; const d = Math.round(s2 / 86400000); if (d === 1) return "yesterday"; if (d < 7) return d + " days ago"; return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+  const openReview = (r) => { if (window.__ghzAdminTools?.openReview) window.__ghzAdminTools.openReview(r?.id); else if (r) setOpen(r); };
+  const remind = (r) => {
+    const amt = money(r.amount, r.currency);
+    const msg = "Hello " + (r.studentName || "").split(" ")[0] + ", this is GHz Academy. Your registration for " + courseTitle(r) + " is waiting for payment (" + amt + "). You can complete it from My registrations: https://www.ghzacademy.com/student.html#regsv2";
+    const ph = String(r.phone || "").replace(/[^\d]/g, "");
+    if (ph.length >= 8) window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    else if (r.studentEmail) location.href = "mailto:" + r.studentEmail + "?subject=" + encodeURIComponent("Your GHz Academy registration") + "&body=" + encodeURIComponent(msg);
+  };
+  const approveSelected = async () => {
+    if (!selRows.length || !window.__ghzRegActions?.confirm) return;
+    let n = 0;
+    for (const r of selRows) { setBulkBusy("Approving " + (n + 1) + " of " + selRows.length + "…"); if (await window.__ghzRegActions.confirm(r, { quiet: true, noReload: true })) n++; }
+    setBulkBusy(""); setSel({});
+    window.__ghzRegActions.toast?.(n + " payment" + (n === 1 ? "" : "s") + " approved.");
+    try { window.__ghzAdminTools?.invalidate(); window.dispatchEvent(new CustomEvent("ghz-admin-changed")); } catch (_) {}
+    onRefresh?.();
+  };
 
   const stOf = (r) => String(r.status || "");
   const isOk = (r) => stOf(r) === "enrolled" || stOf(r) === "confirmed";
@@ -219,74 +265,92 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
   if (error) {
     return e("div", { className: "admin-regs arv2" }, e("p", { className: "arv2-err" }, String(error)), e("button", { type: "button", className: "arv2-ok", onClick: onRetry }, "Try again"),);
   }
+  const TABS = [["all", "All", counts.all], ["review", "Needs review", counts.review], ["wait", "Awaiting payment", counts.wait], ["ok", "Confirmed", counts.ok], ["cancel", "Rejected / cancelled", counts.cancel]];
+  const runAudit = async () => { setBusy(true); const list = await onAudit?.(); setBusy(false); setAudit(Array.isArray(list) ? list : []); setPicked({}); setFixedN(0); };
+  const action = (r) => {
+    const b = bucket(r.status);
+    if (b === "review") return e("button", { type: "button", className: "arx-btn ok", onClick: () => openReview(r) }, "Review");
+    if (b === "wait") return e("button", { type: "button", className: "arx-btn", onClick: () => remind(r), title: "Send a payment reminder by WhatsApp or email" }, "Remind");
+    if (b === "ok") return e("a", { className: "arx-btn", href: "./receipt.html#" + encodeURIComponent(r.id), target: "_blank", rel: "noopener" }, "Receipt");
+    if (b === "cancel") return e("button", { type: "button", className: "arx-btn", onClick: () => onConfirm(r) }, "Re-confirm");
+    return e("button", { type: "button", className: "arx-btn", onClick: () => setOpen(r) }, "Details");
+  };
+  const grouped = tab === "all" && revList.length > 0;
+  const firstOther = grouped ? rows.findIndex((r) => bucket(r.status) !== "review") : -1;
+  const nRevShown = grouped ? rows.filter((r) => bucket(r.status) === "review").length : 0;
+  const tile = (k, cls, big, label, note) => e("button", { type: "button", key: k, className: "arx-kpi" + (cls ? " " + cls : "") + (tab === k ? " on" : ""), onClick: () => setTab(k) }, e("b", null, big), e("span", null, label), note ? e("em", null, note) : null);
+  const rowEl = (r) => {
+    const b = bucket(r.status);
+    const p = unpackPay(r);
+    const mm = methodMeta(r);
+    const ref = b === "ok" && r.receiptNo ? r.receiptNo : (p.ghz || p.conf);
+    const canSel = b === "review";
+    return e("div", { role: "row", className: "arx-row" + (b === "review" ? " rv" : "") + (sel[r.id] ? " picked" : ""), key: r.id, onClick: () => setOpen(r) },
+      e("div", { className: "arx-c arx-cb", role: "cell", onClick: (ev) => ev.stopPropagation() },
+        canSel ? e("input", { type: "checkbox", checked: !!sel[r.id], "aria-label": "Select " + (r.studentName || "registration"), onChange: (ev) => setSel((x) => ({ ...x, [r.id]: ev.target.checked })) }) : null),
+      e("div", { className: "arx-c arx-who", role: "cell" },
+        e("span", { className: "arx-av", style: { background: avBg(r.studentName) } }, initials(r.studentName || r.studentEmail)),
+        e("span", { className: "arx-who-t" }, e("b", { title: r.studentName || "" }, r.studentName || "Student"), e("small", { title: r.studentEmail || "" }, r.studentId || r.studentEmail || ""))),
+      e("div", { className: "arx-c arx-course", role: "cell" }, e("span", { title: courseTitle(r) }, courseTitle(r)), timing(r) ? e("small", null, timing(r)) : null),
+      e("div", { className: "arx-c arx-amt", role: "cell" }, money(r.amount, r.currency)),
+      e("div", { className: "arx-c arx-pay", role: "cell" },
+        b === "wait" ? e("span", { className: "arx-mut" }, "Not paid yet") :
+        b === "cancel" && (r.rejectNote || r.rejectReason) ? [e("span", { key: "m" }, mm.name), e("small", { key: "n" }, "“" + (r.rejectNote || r.rejectReason) + "”")] :
+        [e("span", { key: "m" }, mm.name), ref ? e("small", { key: "r", className: "arx-mono" }, ref) : null]),
+      e("div", { className: "arx-c", role: "cell" }, e("span", { className: "arx-pill " + b }, labelOf(r.status))),
+      e("div", { className: "arx-c arx-when", role: "cell", title: submittedLabel(r) }, agoTxt(activityMs(r))),
+      e("div", { className: "arx-c arx-act", role: "cell", onClick: (ev) => ev.stopPropagation() }, action(r),
+        e("button", { type: "button", className: "arx-btn arx-more", "aria-label": "Details", title: "Details", onClick: () => setOpen(r) }, "⋯"))
+    );
+  };
 
-  return e("div", { className: "admin-regs arv2" },
-    e("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" } },
-      e("div", null, e("h2", null, "Registrations"), e("p", { className: "sub" }, "Review payments and confirm student enrollments")),
-      e("div", { className: "arv2-hacts" },
-      counts.review > 0 ? e("button", { type: "button", className: "arv2-review", onClick: () => window.__ghzAdminTools?.openReview() }, "Review payments (" + counts.review + ")") : null,
-      e(AdminPdfButton, { page: "Registrations", getData: () => ({
-        page: "Registrations",
-        filters: "Status: " + (tab === "all" ? "All" : tab) + (cid ? " · Course: " + ((courses.find((c) => c.id === cid) || {}).title || cid) : " · Course: All courses") + (q ? " · Search: " + q : ""),
-        summary: "Total " + rows.length + " · Confirmed " + counts.ok + " · Pending " + (counts.review + counts.wait),
-        columns: [
-          { key: "student", label: "Student" }, { key: "email", label: "Email" }, { key: "course", label: "Course" },
-          { key: "amount", label: "Amount" }, { key: "status", label: "Status" }, { key: "method", label: "Payment method" }, { key: "date", label: "Date" }
-        ],
-        rows: rows.map((r) => ({
-          student: r.studentName || "Student", email: r.studentEmail || "—", course: courseTitle(r),
-          amount: (r.amount || 0) + " " + (r.currency || ""), status: labelOf(r.status), method: r.paymentMethod || "—", date: submittedLabel(r)
-        }))
-      }) })
-    )),
-    e("div", { className: "arv2-stats" },
-      [
-        { k: "review", n: counts.review, label: "Pending payments", cls: counts.review ? " amber" : "" },
-        { k: "wait", n: counts.wait, label: "Awaiting payment", cls: "" },
-        { k: "ok", n: counts.ok, label: "Confirmed", cls: "" },
-        { k: "cancel", n: counts.cancel, label: "Cancelled / rejected", cls: "" }
-      ].map((s) => e("button", { type: "button", key: s.k, className: "arv2-stat" + s.cls, onClick: () => setTab(s.k) }, e("strong", null, String(s.n)), e("span", null, s.label)))
+  return e("div", { className: "admin-regs arv2 arx" },
+    e("div", { className: "arx-head" },
+      e("div", null, e("h2", null, "Registrations"), e("p", null, "Payments and enrollments for every course")),
+      e("div", { className: "arx-hacts" },
+        e("button", { type: "button", className: "arx-btn lg", onClick: runAudit, disabled: busy }, busy ? "Checking…" : "Check enrollments"),
+        e(AdminPdfButton, { page: "Registrations", getData: () => ({
+          page: "Registrations",
+          filters: "Status: " + (TABS.find((t) => t[0] === tab) || [])[1] + (cid ? " · Course: " + (courseOf(cid).title || cid) : "") + (meth ? " · Method: " + meth : "") + (q ? " · Search: " + q : ""),
+          summary: "Total " + rows.length + " · Confirmed " + counts.ok + " · Pending " + (counts.review + counts.wait),
+          columns: [{ key: "student", label: "Student" }, { key: "email", label: "Email" }, { key: "course", label: "Course" }, { key: "amount", label: "Amount" }, { key: "status", label: "Status" }, { key: "method", label: "Payment method" }, { key: "date", label: "Date" }],
+          rows: rows.map((r) => ({ student: r.studentName || "Student", email: r.studentEmail || "—", course: courseTitle(r), amount: (r.amount || 0) + " " + (r.currency || ""), status: labelOf(r.status), method: r.paymentMethod || "—", date: submittedLabel(r) }))
+        }) }),
+        counts.review > 0 ? e("button", { type: "button", className: "arv2-review arx-revbtn", onClick: () => openReview(null) }, "Review payments (" + counts.review + ")") : null
+      )
     ),
-    e("div", { className: "arv2-bar" },
-      [["all", "All"], ["review", "Needs review"], ["wait", "Awaiting payment"], ["ok", "Confirmed"], ["cancel", "Cancelled / rejected"]].map(([k, lab]) =>
-        e("button", { type: "button", key: k, className: "arv2-pill" + (tab === k ? " on" : ""), onClick: () => setTab(k) }, lab + " " + (k === "all" ? counts.all : counts[k]))
-      ),
-      e("select", { className: "arv2-sel", value: cid, onChange: (ev) => setCid(ev.target.value) },
-        e("option", { value: "" }, "All courses"),
-        courses.map((c) => e("option", { key: c.id, value: c.id }, c.title))
-      ),
-      e("input", { className: "arv2-search", placeholder: "Search student, email, course", value: q, onChange: (ev) => setQ(ev.target.value) }),
-      e("button", { type: "button", className: "arv2-view", onClick: async () => {
-        setBusy(true);
-        const list = await onAudit?.();
-        setBusy(false);
-        setAudit(Array.isArray(list) ? list : []);
-        setPicked({});
-        setFixedN(0);
-      } }, busy ? "Checking…" : "Check enrollments")
+    e("div", { className: "arx-kpis" },
+      tile("review", counts.review ? "amber" : "", String(counts.review), "Waiting for review", counts.review ? money(sum(revList)) + " · oldest " + agoTxt(oldest) : "All clear"),
+      tile("wait", "", String(counts.wait), "Awaiting payment", counts.wait ? money(sum(waitList)) + " expected" : "None"),
+      tile("ok", "", money(sum(okList)), "Confirmed revenue", counts.ok + " enrollment" + (counts.ok === 1 ? "" : "s")),
+      tile("cancel", "", String(counts.cancel), "Rejected / cancelled", "All time")
     ),
-    e("div", { className: "arv2-card" },
-      e("div", { className: "arv2-th" }, e("div", null, "Student"), e("div", null, "Course"), e("div", null, "Amount"), e("div", null, "Status"), e("div", { className: "arv2-paycol" }, "Payment"), e("div", null, "Date"), e("div", null, "Actions")),
-      loading ? [1, 2, 3].map((i) => e("div", { className: "arv2-row", key: i }, e("div", { className: "arv2-sk" }))) :
-      !regs.length ? e("div", { className: "arv2-empty" }, e("p", null, "No registrations yet")) :
-      !rows.length ? e("div", { className: "arv2-empty" }, e("p", null, "No registrations match"), e("button", { type: "button", className: "arv2-view", onClick: () => { setTab("all"); setCid(""); setQ(""); } }, "Clear filters")) :
-      rows.map((r) => {
-        const sub = submittedLabel(r);
-        const stop = (ev) => ev.stopPropagation();
-        return e("div", { className: "arv2-row", key: r.id, onClick: () => setOpen(r) },
-          e("div", { className: "arv2-edge", style: { background: hue(r.courseId) } }),
-          e("div", { className: "arv2-stu" },
-            e("div", { className: "arv2-av", style: { background: avBg(r.studentName) } }, initials(r.studentName || r.studentEmail)),
-            e("div", { className: "arv2-stu-txt" }, e("p", { title: r.studentName || "Student" }, r.studentName || "Student"), e("small", { title: r.studentEmail || "" }, r.studentEmail || ""))
-          ),
-          e("div", { className: "arv2-course", title: courseTitle(r) }, courseTitle(r)),
-          e("div", { className: "arv2-amt" }, (r.amount || 0) + " " + (r.currency || "")),
-          e("div", { className: "arv2-stcell" }, e("span", { className: "arv2-st " + pillClass(r.status) }, labelOf(r.status)), e("span", { className: "arv2-payunder" }, [r.paymentMethod, unpackPay(r).conf].filter(Boolean).join(" · ") || "—")),
-          e("div", { className: "arv2-paycol" }, [r.paymentMethod, unpackPay(r).conf].filter(Boolean).join(" · ") || "—"),
-          e("div", { className: "arv2-date", title: sub }, e("span", { className: "arv2-date-d" }, sub.split(" ")[0] || "—"), sub.includes(" ") ? e("span", { className: "arv2-date-t" }, sub.split(" ")[1]) : null),
-          acts(r, stop)
-        );
-      })
+    e("div", { className: "arx-tabs", role: "tablist" }, TABS.map(([k, lab, n]) => e("button", { type: "button", key: k, role: "tab", "aria-selected": tab === k, className: "arx-tab" + (tab === k ? " on" : ""), onClick: () => setTab(k) }, lab, e("em", null, n)))),
+    e("div", { className: "arx-filters" },
+      e("label", { className: "arx-search" }, e("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "m20 20-3.5-3.5" })),
+        e("input", { value: q, onChange: (ev) => setQ(ev.target.value), placeholder: "Search student, email, ID, transfer code or receipt", "aria-label": "Search registrations" })),
+      e("select", { className: "arx-sel", value: cid, onChange: (ev) => setCid(ev.target.value), "aria-label": "Course" }, e("option", { value: "" }, "All courses"), courses.map((c) => e("option", { key: c.id, value: c.id }, c.title))),
+      e("select", { className: "arx-sel", value: meth, onChange: (ev) => setMeth(ev.target.value), "aria-label": "Payment method" }, e("option", { value: "" }, "All methods"), methods.map((m) => e("option", { key: m, value: m }, m))),
+      e("select", { className: "arx-sel", value: when, onChange: (ev) => setWhen(ev.target.value), "aria-label": "Date" }, e("option", { value: "" }, "Any date"), e("option", { value: "7" }, "Last 7 days"), e("option", { value: "30" }, "Last 30 days"), e("option", { value: "month" }, "This month"))
+    ),
+    selRows.length ? e("div", { className: "arx-bulk" },
+      e("b", null, selRows.length + " selected"), e("span", null, "· " + money(sum(selRows))),
+      e("span", { className: "arx-bulk-a" },
+        e("button", { type: "button", className: "arx-btn ok", disabled: !!bulkBusy, onClick: approveSelected }, bulkBusy || ("Approve " + selRows.length)),
+        e("button", { type: "button", className: "arx-btn ghost-d", disabled: !!bulkBusy, onClick: () => setSel({}) }, "Clear"))
+    ) : null,
+    e("div", { className: "arx-table", role: "table", "aria-label": "Registrations" },
+      e("div", { className: "arx-th", role: "row" },
+        e("div", { className: "arx-cb", role: "columnheader" }, revList.length && (tab === "all" || tab === "review") ? e("input", { type: "checkbox", "aria-label": "Select all payments waiting for review", checked: rows.filter((r) => bucket(r.status) === "review").length > 0 && rows.filter((r) => bucket(r.status) === "review").every((r) => sel[r.id]), onChange: (ev) => { const on = ev.target.checked; const n = {}; rows.filter((r) => bucket(r.status) === "review").forEach((r) => { n[r.id] = on; }); setSel(n); } }) : null),
+        ["Student", "Course", "Amount", "Payment", "Status", "Sent", ""].map((h, i) => e("div", { key: i, role: "columnheader", className: i === 2 ? "arx-amt" : "" }, h))),
+      loading ? [1, 2, 3].map((i) => e("div", { className: "arx-row arx-skrow", key: i }, e("div", { className: "arv2-sk" }))) :
+      !regs.length ? e("div", { className: "arx-empty" }, e("p", null, "No registrations yet")) :
+      !rows.length ? e("div", { className: "arx-empty" }, e("p", null, "No registrations match"), e("button", { type: "button", className: "arx-btn", onClick: () => { setTab("all"); setCid(""); setQ(""); setMeth(""); setWhen(""); } }, "Clear filters")) :
+      rows.map((r, i) => [
+        grouped && i === 0 && nRevShown ? e("div", { className: "arx-grp rv", key: "g1" }, "Needs review · " + nRevShown) : null,
+        grouped && i === firstOther ? e("div", { className: "arx-grp", key: "g2" }, "Everything else · " + (rows.length - nRevShown)) : null,
+        rowEl(r)
+      ])
     ),
     open ? e("div", { className: "arv2-dim", onClick: () => { setOpen(null); setRejectWhy(""); setRejectOther(""); } }) : null,
     open ? (() => {
