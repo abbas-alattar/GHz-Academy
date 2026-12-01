@@ -1,4 +1,4 @@
-import { attendancePct } from "./gradeCalc.js?v=r4q";
+import { attendancePct } from "./gradeCalc.js?v=r4qg";
 const asArray = (x) => Array.isArray(x) ? x : [];
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");

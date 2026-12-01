@@ -7,7 +7,7 @@ import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
-import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4q";
+import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4qg";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { formatCourseDate } from "./courseDates.js";
@@ -248,6 +248,7 @@ function CourseSheet({ pack, course, uid, go }) {
   const [loadErr, setLoadErr] = useState("");
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [stF, setStF] = useState("All");
   const [saving, setSaving] = useState(false);
   const [invalid, setInvalid] = useState({});
   const [liveExtra, setLiveExtra] = useState({ assignments: [], submissions: [], quizzes: [], quizAttempts: [], attendance: [], sessions: [], errors: {} });
@@ -509,41 +510,58 @@ function CourseSheet({ pack, course, uid, go }) {
 
   const statusCell = (info) => {
     if (!info.ip && info.result) return e("span", { className: "th2-pill " + (info.result === "Passed" ? "graded" : "missing") }, info.result);
-    if (info.ip && info.result) return e("span", { className: "th2-pill soon", title: "Course in progress. Final result after the course is completed." }, "IP · " + info.result);
+    if (info.ip && info.avg != null) return e("span", { className: "th2-pill " + (info.avg >= passM ? "graded" : "soon"), title: "Course in progress. The final result is set when the course is completed." }, info.avg >= passM ? "On track" : "At risk");
     if (info.ip) return e("span", { className: "th2-pill soon" }, "IP");
     return null;
   };
 
   const saveBtn = !locked && e("button", { type: "button", className: "th2-btn pri nowrap", disabled: saving || !dirty || !schemeOk, onClick: saveGrades }, e(CheckIco), saving ? " Saving…" : " Save grades");
 
-  return e("div", { className: "th2 th2-grd th2-jak" },
-    e("button", { type: "button", className: "th2-backpill", "data-nav": "grades?course=" + (courseId || ""), "aria-label": "Back to Grades" }, "← Grades"),
+  const doneC = locked;
+  const goodL = doneC ? "Passed" : "On track", badL = doneC ? "Failed" : "At risk";
+  const kindOfRow = (r) => r.info.avg == null ? "none" : (r.info.avg >= passM ? "good" : "bad");
+  const tabs = [["All", () => true], [goodL, (r) => kindOfRow(r) === "good"], [badL, (r) => kindOfRow(r) === "bad"], ["No grade yet", (r) => kindOfRow(r) === "none"]];
+  const tabCnt = Object.fromEntries(tabs.map(([k, f]) => [k, rows.filter(f).length]));
+  const curTab = tabs.find(([k]) => k === stF) || tabs[0];
+  const rowsF = rows.filter(curTab[1]);
+  const goodN = tabCnt[goodL] || 0;
+  const avgNum = Number(classAvg);
+  return e("div", { className: "th2 th2-grd th2-jak tgx" },
+    e("button", { type: "button", className: "thr-back", "data-nav": "grades?course=" + (courseId || ""), "aria-label": "Back to Grades" }, "← Back to grades"),
     locked ? e("div", { className: "th2-lockban" }, "Course completed — grades are locked") : null,
-    e("div", { className: "th2-hero th2-sheet-hero" },
-      e("h2", { className: "th2-sheet-title" }, course.title || "Course"),
-      e("div", { className: "th2-sheet-meta" },
-        e(StatusBadge, { course }),
-        e("span", { className: "th2-sub" }, Array.isArray(course.trainerNames) ? course.trainerNames.join(", ") : (course.trainerName || "")),
-        schemeOk ? e("div", { className: "th2-schips" },
-          comps.map((c, i) => e("span", { key: c.id, className: "th2-schip" }, e("i", { style: { background: DOT[i % DOT.length] } }), (c.title || "Section") + " " + (c.weight || 0) + "%")),
-          e("span", { className: "th2-schip pass" }, "Pass mark " + passM + "%")
-        ) : null
-      ),
-      schemeOk ? null : e("p", { className: "th2-err" }, "The admin has not set up the grade scheme for this course yet")
+    e("div", { className: "thr-hero tgx-hero" },
+      e("div", { className: "thr-htop" },
+        e("div", { className: "thr-hl" },
+          e("small", { className: "thr-course" }, (Array.isArray(course.trainerNames) ? course.trainerNames.join(", ") : (course.trainerName || "")) || "Grade sheet", " ", e(StatusBadge, { course })),
+          e("h2", null, course.title || "Course"),
+          schemeOk ? e("div", { className: "tgx-secs" },
+            comps.map((c, i) => e("span", { key: c.id, title: kindFrom(c) === "manual" ? "Entered by you" : "Calculated automatically" }, e("i", { style: { background: DOT[i % DOT.length] } }), (c.title || "Section"), e("b", null, (c.weight || 0) + "%"), kindFrom(c) === "manual" ? null : e("em", null, "Auto"))),
+            e("span", { className: "tgx-pm" }, "Pass mark ", e("b", null, passM + " / 100"))
+          ) : e("p", { className: "th2-err" }, "The admin has not set up the grade scheme for this course yet")
+        ),
+        e("div", { className: "thr-hacts" },
+          e("button", { type: "button", className: "th2-btn nowrap", onClick: pdf }, e(FileIco), " View PDF"),
+          e("button", { type: "button", className: "th2-btn nowrap", onClick: csv }, e(Dl), " Export CSV"))
+      )
     ),
     loadErr ? e("p", { className: "th2-err" }, loadErr, " ", e("button", { className: "th2-btn", onClick: load }, "Try again")) : null,
-    e("div", { className: "th2-grd-toolbar" },
-      e("input", { type: "search", placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) }),
-      projComps.length && !locked ? e("button", { type: "button", className: "th2-btn nowrap", disabled: !schemeOk, onClick: applyAllProjected }, e(Wand), " Apply all projected") : null,
-      e("button", { type: "button", className: "th2-btn nowrap", onClick: pdf }, e(FileIco), " View PDF"),
-      e("button", { type: "button", className: "th2-btn nowrap", onClick: csv }, e(Dl), " Export CSV"),
-      saveBtn
+    e("div", { className: "thx-stats" },
+      e("div", { className: "thx-stat" }, e("strong", null, String(ens.length)), e("span", null, "Students"), e("small", null, fullyN + " fully graded")),
+      e("div", { className: "thx-stat" }, e("strong", { className: avgNum >= passM ? "g" : "a" }, String(classAvg)), e("span", null, "Class average"),
+        e("div", { className: "tgx-meter" }, e("i", { style: { width: Math.min(100, avgNum || 0) + "%" }, className: avgNum >= passM ? "ok" : "bad" }), e("b", { style: { left: passM + "%" }, title: "Pass mark " + passM })),
+        e("small", null, "Pass mark " + passM)),
+      e("div", { className: "thx-stat" }, e("strong", { className: "g" }, String(goodN)), e("span", null, goodL), e("small", null, (tabCnt[badL] || 0) + " " + badL.toLowerCase())),
+      e("div", { className: "thx-stat" + (pendingN ? " hot" : "") }, e("strong", { className: "v" }, String(pendingN)), e("span", null, "Pending"), e("small", null, pendingN ? "Grades still to enter" : "Nothing missing"))
     ),
-    e("div", { className: "th2-kpis th2-sheet-kpis" },
-      e("div", { className: "th2-kpi blue" }, e("span", { className: "ico" }, e(Users)), e("div", null, e("span", null, "Students"), e("strong", null, String(ens.length)))),
-      e("div", { className: "th2-kpi violet" }, e("span", { className: "ico" }, e(Trend)), e("div", null, e("span", null, "Class average"), e("strong", null, String(classAvg)))),
-      e("div", { className: "th2-kpi teal" }, e("span", { className: "ico" }, e(CheckIco)), e("div", null, e("span", null, "Fully graded"), e("strong", null, fullyN + " / " + ens.length))),
-      e("div", { className: "th2-kpi amber" }, e("span", { className: "ico" }, e(Hour)), e("div", null, e("span", null, "Pending"), e("strong", null, String(pendingN))))
+    e("div", { className: "thx-bar" },
+      e("div", { className: "thx-tabs", role: "tablist" }, tabs.map(([t]) =>
+        e("button", { key: t, type: "button", role: "tab", "aria-selected": curTab[0] === t, className: curTab[0] === t ? "on" : "", onClick: () => setStF(t) }, t, e("span", null, String(tabCnt[t] || 0))))),
+      e("div", { className: "tgx-tools" },
+        e("div", { className: "thx-search" },
+          e("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2 }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "M21 21l-4.3-4.3" })),
+          e("input", { placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) })),
+        projComps.length && !locked ? e("button", { type: "button", className: "th2-btn nowrap", disabled: !schemeOk, onClick: applyAllProjected }, e(Wand), " Apply all projected") : null,
+        saveBtn)
     ),
     loading ? e("div", { className: "th2-skline", style: { height: 160, marginTop: 12 } }) :
     e("div", { className: "th2-card th2-grd-card" },
@@ -553,13 +571,13 @@ function CourseSheet({ pack, course, uid, go }) {
             e("th", { className: "th2-stul" }, "Student"),
             comps.map((c) => {
               const t = String(c.title || "Section");
-              const short = /attendance/i.test(t) ? "Attend." : /homework/i.test(t) ? "Home." : t;
+              const short = t;
               return e("th", { key: c.id, className: "th2-numh", title: t }, e("span", { className: "th2-2line" }, short), e("span", { className: "th2-sub" }, (c.weight || 0) + "%"));
             }),
             e("th", { className: "th2-avgl" }, "Average"),
             e("th", { className: "th2-stath" }, "Status")
           )),
-          e("tbody", null, rows.map((r) => e("tr", { key: r.en.uid },
+          e("tbody", null, rowsF.map((r) => e("tr", { key: r.en.uid, className: "tgx-r " + kindOfRow(r) },
             e("td", { className: "th2-stul" },
               e("div", { className: "ha1-stu" },
                 e("span", { className: "ha1-av" }, initials(r.en.studentName)),
@@ -699,50 +717,51 @@ function ListPage({ pack, uid, go, pick }) {
     return String(c.level || c.courseLevel || "").trim() || formatCourseDate(c.startDate) || "";
   };
 
-  return e("div", { className: "th2 th2-grd th2-jak" },
-    e("div", { className: "th2-head th2-grd-head" },
-      e("div", null, e("h2", null, "Grades"), e("p", null, "Course results for your classes")),
-      e(CourseSelect, { hideAll: true, courses, cid: pick, counts: Object.fromEntries(courses.map((c) => [c.id, { items: (pack.enrollments || []).filter((en) => en.courseId === c.id && String(en.status || "").toLowerCase() !== "cancelled").length }])), countNoun: "student", onPick: (id) => go(id ? "grades/" + id : "grades") })
+  const [ltab, setLtab] = useState("Active");
+  const actRows = rows.filter((r) => !isCourseLocked(r.c)), doneRows = rows.filter((r) => isCourseLocked(r.c));
+  const shown = ltab === "Completed" ? doneRows : actRows;
+  const atRisk = actRows.reduce((n, r) => n + (r.m.debug || []).filter((d) => d.avg != null && d.avg < (r.m.pass || 60)).length, 0);
+  return e("div", { className: "th2 th2-grd th2-jak thx tgx" },
+    e("div", { className: "th2-head" },
+      e("div", null, e("h2", null, "Grades"), e("p", null, "Results and grade sheets for your courses"))
     ),
-    e("div", { className: "th2-kpis" },
-      e("div", { className: "th2-kpi blue" }, e("span", { className: "ico" }, e(CapIco)), e("div", null, e("span", null, "Courses"), e("strong", null, String(courses.length)))),
-      e("div", { className: "th2-kpi violet" }, e("span", { className: "ico" }, e(Users)), e("div", null, e("span", null, "Students"), e("strong", null, String(totStu)))),
-      e("div", { className: "th2-kpi teal" }, e("span", { className: "ico" }, e(Trend)), e("div", null, e("span", null, "Class average"), e("strong", null, classAvg == null ? "—" : fmt1(classAvg)))),
-      e("div", { className: "th2-kpi amber" }, e("span", { className: "ico" }, e(Award)), e("div", null, e("span", null, "Passed"), e("strong", null, String(totPass))))
+    e("div", { className: "thx-course" },
+      e("label", null, "Open grade sheet"),
+      e(CourseSelect, { hideAll: true, courses, cid: pick, counts: Object.fromEntries(courses.map((c) => [c.id, { items: (pack.enrollments || []).filter((en) => en.courseId === c.id && String(en.status || "").toLowerCase() !== "cancelled").length }])), countNoun: "student", onPick: (id) => { if (id) go("grades/" + id); } }),
+      e("span", { className: "thx-meta" }, courses.length + " courses · " + totStu + " students")
     ),
-    !courses.length ? e("div", { className: "th2-empty" }, e(CapIco), e("p", null, "No courses assigned yet")) :
-    e("div", { className: "th2-card th2-gscroll" },
-      e("div", { className: "th2-ggrid" },
-        e("div", { className: "th2-rh th2-ggrid" },
-          e("div", { className: "th2-sort", onClick: () => clickSort("name") }, "Course"),
-          e("div", { className: "th2-sort th2-numh", onClick: () => clickSort("students") }, "Students"),
-          e("div", { className: "th2-sort th2-numh", title: "Class average", onClick: () => clickSort("avg") }, "Class avg"),
-          e("div", { className: "th2-numh" }, "Passed"), e("div", { className: "th2-numh" }, "Failed"), e("div", { className: "th2-numh" }, "In progress"), e("div", { className: "th2-hact" }, "Actions")
-        ),
-        rows.map(({ c, m }) => {
-          const pass = m.pass || 60;
-          const tone = barTone(m.avg, pass);
-          const sub = courseSub(c);
-          return e("div", { key: c.id, className: "th2-rr th2-clickrow th2-gcard", onClick: () => go("grades/" + c.id) },
-            e("div", { className: "th2-gc-course" }, e("span", { className: "th2-cname", title: c.title || "Course" }, c.title || "Course"), e("span", { className: "th2-gc-under" }, e(StatusBadge, { course: c }), sub ? e("span", { className: "th2-sub" }, sub) : null)),
-            e("div", { className: "th2-num th2-gc-stu", "data-lab": "Students" }, String(m.n)),
-            e("div", { className: "th2-gc-avg th2-numh", "data-lab": "Class avg" }, e("div", { className: "th2-avgbar " + tone }, e("span", { className: "th2-num" }, m.avg == null ? "—" : fmt1(m.avg)))),
-            e("div", { className: "th2-numh", "data-lab": "Passed" }, chip(m.passed, "ok")),
-            e("div", { className: "th2-numh", "data-lab": "Failed" }, chip(m.failed, "bad")),
-            e("div", { className: "th2-numh", "data-lab": "In progress" }, chip(m.ip, "warn")),
-            e("div", { className: "th2-cact", onClick: (ev) => ev.stopPropagation() }, e("button", { className: "th2-open", onClick: () => go("grades/" + c.id) }, "Open grades"))
-          );
-        })
-      ),
-      debugOn ? e("div", { className: "th2-card", style: { marginTop: 16, overflow: "auto" } },
-        e("h3", { style: { fontSize: 14, margin: "0 0 8px" } }, "Grade check (list vs live gradeCalc)"),
-        e("table", { className: "th2-table" },
-          e("thead", null, e("tr", null, e("th", null, "Course"), e("th", null, "Student"), e("th", null, "List avg"), e("th", null, "List status"))),
-          e("tbody", null, rows.flatMap(({ c, m }) => (m.debug || []).map((d, i) => e("tr", { key: c.id + i },
-            e("td", null, c.title), e("td", null, d.name), e("td", null, d.avg == null ? "—" : fmt1(d.avg)), e("td", null, d.status)
-          ))))
-        )
-      ) : null
+    e("div", { className: "thx-stats" },
+      e("div", { className: "thx-stat" }, e("strong", null, String(actRows.length)), e("span", null, "Active courses"), e("small", null, doneRows.length + " completed")),
+      e("div", { className: "thx-stat" }, e("strong", null, String(totStu)), e("span", null, "Students"), e("small", null, "Across all your courses")),
+      e("div", { className: "thx-stat" }, e("strong", { className: "g" }, classAvg == null ? "—" : fmt1(classAvg)), e("span", null, "Average grade"), e("small", null, "All courses")),
+      e("div", { className: "thx-stat" + (atRisk ? " hot" : "") }, e("strong", { className: "a" }, String(atRisk)), e("span", null, "Students at risk"), e("small", null, "Below the pass mark in active courses"))
+    ),
+    e("div", { className: "thx-bar" },
+      e("div", { className: "thx-tabs", role: "tablist" }, [["Active", actRows.length], ["Completed", doneRows.length]].map(([t, n]) =>
+        e("button", { key: t, type: "button", role: "tab", "aria-selected": ltab === t, className: ltab === t ? "on" : "", onClick: () => setLtab(t) }, t, e("span", null, String(n)))))
+    ),
+    !shown.length ? e("div", { className: "thx-empty" }, e("span", { className: "thx-eico" }, e(CapIco)), e("b", null, ltab === "Completed" ? "No completed courses yet" : "No active courses"), e("p", null, "Courses you teach appear here.")) :
+    e("div", { className: "thx-table" },
+      e("div", { className: "thx-row thx-h tgl-row" }, e("div", null, "Course"), e("div", null, "Students"), e("div", null, "Class average"), e("div", null, ltab === "Completed" ? "Passed" : "On track"), e("div", null, ltab === "Completed" ? "Failed" : "At risk"), e("div", null, "Actions")),
+      shown.map(({ c, m }) => {
+        const pass = m.pass || 60;
+        const sub = courseSub(c);
+        const dbg = m.debug || [];
+        const good = ltab === "Completed" ? m.passed : dbg.filter((d) => d.avg != null && d.avg >= pass).length;
+        const bad = ltab === "Completed" ? m.failed : dbg.filter((d) => d.avg != null && d.avg < pass).length;
+        const pct = Math.max(0, Math.min(100, m.avg || 0));
+        return e("div", { key: c.id, className: "thx-row tgl-row" },
+          e("div", { className: "thx-hw" },
+            e("button", { type: "button", className: "thx-title", title: c.title, onClick: () => go("grades/" + c.id) }, c.title || "Course"),
+            e("small", null, e(StatusBadge, { course: c }), sub ? " " + sub : "", " · Pass mark " + pass)),
+          e("div", { className: "thx-subm", "data-lab": "Students" }, e("b", null, String(m.n))),
+          e("div", { className: "thx-subm", "data-lab": "Class average" }, e("b", { className: m.avg == null ? "" : m.avg >= pass ? "tgl-ok" : "tgl-bad" }, m.avg == null ? "—" : fmt1(m.avg)),
+            e("i", { className: "tgx-meter" }, e("em", { style: { width: pct + "%", display: "block", height: "100%", borderRadius: 99, background: m.avg != null && m.avg >= pass ? "#16A34A" : "#F59E0B" } }), e("b", { style: { left: pass + "%" } }))),
+          e("div", { className: "thx-subm", "data-lab": ltab === "Completed" ? "Passed" : "On track" }, e("b", { className: good ? "tgl-ok" : "" }, String(good || 0))),
+          e("div", { className: "thx-subm", "data-lab": ltab === "Completed" ? "Failed" : "At risk" }, e("b", { className: bad ? "tgl-bad" : "" }, String(bad || 0))),
+          e("div", { className: "thx-acts" }, e("button", { type: "button", className: "thx-btn pri tgl-open", onClick: () => go("grades/" + c.id) }, isCourseLocked(c) ? "View grades" : "Open grade sheet"))
+        );
+      })
     )
   );
 }

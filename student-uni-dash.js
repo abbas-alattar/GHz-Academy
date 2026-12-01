@@ -1,7 +1,7 @@
 import { bound, loadStudentDash } from "./student-dash-data.js?v=stu11-r2q";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { gradeCalc, formatGrade } from "./gradeCalc.js?v=r4q";
+import { gradeCalc, formatGrade } from "./gradeCalc.js?v=r4qg";
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 const firstName = (n) => String(n || "student").split(" ")[0];

@@ -7,7 +7,7 @@ export const parseScore = (raw) => {
 
 export const averageOf = (scores, components) => {
   let sum = 0;
-  for (const c of components) {
+  for (const c of (Array.isArray(components) ? components : [])) {
     const v = parseScore(scores[c.id]);
     sum += ((v == null ? 0 : v) * (Number(c.weight) || 0)) / 100;
   }

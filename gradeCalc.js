@@ -203,7 +203,7 @@ export function autoValuesForStudent(uid, pack) {
 }
 
 export function gradeCoverage(scheme, valuesBySection) {
-  const components = Array.isArray(scheme?.components) ? scheme.components : scheme || [];
+  const components = Array.isArray(scheme?.components) ? scheme.components : Array.isArray(scheme) ? scheme : [];
   let used = 0, total = 0;
   for (const c of components) {
     const w = Number(c.weight) || 0;
@@ -214,7 +214,7 @@ export function gradeCoverage(scheme, valuesBySection) {
   return { used, total, note, allMissing: used <= 0 };
 }
 export function computeAverage(scheme, valuesBySection) {
-  const components = Array.isArray(scheme?.components) ? scheme.components : scheme || [];
+  const components = Array.isArray(scheme?.components) ? scheme.components : Array.isArray(scheme) ? scheme : [];
   let sum = 0;
   for (const c of components) {
     const v = parseScore(valuesBySection?.[c.id]);
@@ -223,7 +223,7 @@ export function computeAverage(scheme, valuesBySection) {
   return sum;
 }
 export function averageTip(scheme, valuesBySection) {
-  const components = Array.isArray(scheme?.components) ? scheme.components : scheme || [];
+  const components = Array.isArray(scheme?.components) ? scheme.components : Array.isArray(scheme) ? scheme : [];
   if (!components.length) return "";
   const parts = components.map((c) => {
     const v = parseScore(valuesBySection?.[c.id]);

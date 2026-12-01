@@ -5,7 +5,7 @@ import { getFirstName } from "./displayName.js";
 import { getReadSet, unreadCount, onAnnouncementReads, loadAnnouncementReads, annTimeAgo } from "./announcementReads.js?v=stu7";
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { attendancePct, gradeCalc, formatScore } from "./gradeCalc.js?v=r4q";
+import { attendancePct, gradeCalc, formatScore } from "./gradeCalc.js?v=r4qg";
 import { sessionStatus } from "./sessionStatus.js";
 
 class Boundary extends Component {
@@ -160,7 +160,7 @@ function Count({ value, suffix }) {
 
 async function freshResult(uid, courseId, course) {
   try {
-    const { resultFromStored } = await import("./gradeCalc.js?v=r4q");
+    const { resultFromStored } = await import("./gradeCalc.js?v=r4qg");
     const [sc, gs] = await Promise.all([
       getDoc(doc(db, "gradeSchemes", courseId)),
       getDoc(doc(db, "gradeScores", uid + "_" + courseId))

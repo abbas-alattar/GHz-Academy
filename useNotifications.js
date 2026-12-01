@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, updateDoc, limit } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { formatGrade, resultFromStored } from "./gradeCalc.js?v=r4q";
+import { formatGrade, resultFromStored } from "./gradeCalc.js?v=r4qg";
 import { completionRound } from "./seenBoxes.js";
 import {
   asArray, asObject, getStudentStore, getCompletedCourses,

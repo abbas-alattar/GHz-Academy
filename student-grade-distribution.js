@@ -1,7 +1,7 @@
 import { db } from "./firebase-config.js?v=auth10";
 import { getDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { averageOf, statusOf, parseScore } from "./grade-sheet-math.js";
-import { formatGrade } from "./gradeCalc.js?v=r4q";
+import { averageOf, statusOf, parseScore } from "./grade-sheet-math.js?v=g1";
+import { formatGrade } from "./gradeCalc.js?v=r4qg";
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");
 

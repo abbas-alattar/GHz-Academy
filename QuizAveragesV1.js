@@ -3,7 +3,7 @@ import { createElement as e, useEffect, useMemo, useState, Component } from "htt
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { quizBestN, quizFinal, publishedQuizzes, fmt1, bestNTip } from "./gradeCalc.js?v=r4q";
+import { quizBestN, quizFinal, publishedQuizzes, fmt1, bestNTip } from "./gradeCalc.js?v=r4qg";
 import { StatusBadge, CourseSelect } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";

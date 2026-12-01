@@ -1,6 +1,6 @@
 import { createElement as e, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { parseScore, computeAverage, formatGrade } from "./gradeCalc.js?v=r4q";
+import { parseScore, computeAverage, formatGrade } from "./gradeCalc.js?v=r4qg";
 import { exportStudentGradesPdf } from "./AdminPdfExport.js?v=r5-r7-r8";
 
 const roots = new WeakMap();

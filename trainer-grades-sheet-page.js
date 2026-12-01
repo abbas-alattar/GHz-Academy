@@ -2,7 +2,7 @@ import { protect } from "./auth-guard.js?v=auth10-r5";
 import { auth, db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { isCourseLocked, CompletedBanner } from "./course-lock.js";
-import { parseScore, computeAverage, computeStatus, gradeCalc, fmt1, kindFrom } from "./gradeCalc.js?v=r4q";
+import { parseScore, computeAverage, computeStatus, gradeCalc, fmt1, kindFrom } from "./gradeCalc.js?v=r4qg";
 
 const root = document.getElementById("root");
 const esc = (s) => String(s ?? "").replace(/&/g,"&"+"amp;").replace(/</g,"&"+"lt;").replace(/"/g,"&"+"quot;");

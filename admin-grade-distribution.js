@@ -1,6 +1,6 @@
 import { db, auth } from "./firebase-config.js?v=auth10";
 import { doc, getDoc, getDocs, collection, query, where, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { kindFrom } from "./gradeCalc.js?v=r4q";
+import { kindFrom } from "./gradeCalc.js?v=r4qg";
 
 const SOURCES = [
   { id: "manual", label: "Manual (trainer enters)" },
