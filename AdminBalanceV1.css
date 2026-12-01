@@ -109,3 +109,21 @@
 .bl1-sid { font-size:12px; color:#64748b; }
 .bl1-mute { color:#64748b; }
 #view-balance, #adminBalanceV1Root { max-width:100%; width:100%; }
+
+/* Period (month) filter */
+.bl1-period { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:4px 0 6px; }
+.bl1-pchips { display:flex; gap:6px; flex-wrap:wrap; background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:4px; }
+.bl1-pchip { border:0; background:transparent; padding:8px 14px; border-radius:10px; font:600 13.5px "IBM Plex Sans", sans-serif; color:#475569; cursor:pointer; }
+.bl1-pchip:hover { background:#F1F5F9; color:#0F2747; }
+.bl1-pchip.on { background:#0F2747; color:#fff; }
+.bl1-pmonth { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#475569; }
+.bl1-pmonth select { height:40px; border:1px solid #D5DDE8; border-radius:11px; padding:0 12px; font:inherit; font-size:14px; background:#fff; color:#0F2747; min-width:190px; }
+.bl1-pnote { margin:0 0 14px; font-size:13.5px; color:#64748B; display:flex; align-items:center; gap:10px; }
+.bl1-pnote b { color:#0F2747; }
+.bl1-hint { margin-left:8px; font:500 12px "IBM Plex Sans", sans-serif; color:#94A3B8; }
+.bl1-col { cursor:pointer; transition:opacity .15s, filter .15s; }
+.bl1-col.dim { opacity:.35; }
+.bl1-col.sel { opacity:1; box-shadow:0 0 0 2px #0F2747 inset; }
+.bl1-col:hover { filter:brightness(1.1); }
+.bl1-ml span.sel { color:#0F2747; font-weight:700; }
+@media (max-width: 767px) { .bl1-pchips { width:100%; overflow-x:auto; flex-wrap:nowrap; } .bl1-pchip { flex:0 0 auto; } .bl1-pmonth, .bl1-pmonth select { width:100%; } }

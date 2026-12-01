@@ -73,6 +73,8 @@ function Page() {
   const [cid, setCid] = useState("");
   const [st, setSt] = useState("");
   const [month, setMonth] = useState("");
+  const [period, setPeriod] = useState(() => { try { return sessionStorage.getItem("ghz-bal-period") || "all"; } catch { return "all"; } });
+  const pickPeriod = (p) => { setPeriod(p); try { sessionStorage.setItem("ghz-bal-period", p); } catch (_) {} };
   const [sort, setSort] = useState("date");
   const [page, setPage] = useState(0);
   const [tip, setTip] = useState(null);
@@ -92,7 +94,7 @@ function Page() {
   useEffect(() => { if (cache) setPack(cache); load(); }, []);
   const courses = pack?.courses || [];
   const courseById = useMemo(() => Object.fromEntries(courses.map((c) => [c.id, c])), [courses]);
-  const rows = useMemo(() => (pack?.regs || []).map((r) => {
+  const allRows = useMemo(() => (pack?.regs || []).map((r) => {
     const c = courseById[r.courseId] || {};
     const amount = amtOf(r, c);
     const currency = curOf(r, c);
@@ -105,6 +107,24 @@ function Page() {
       price: Number(c.price || r.amount || 0)
     };
   }).sort((a, b) => b.when - a.when), [pack, courseById]);
+  const ymOf = (ms) => { const d = new Date(ms || 0); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const nowD = new Date();
+  const curYM = ymOf(nowD.getTime());
+  const prevYM = ymOf(new Date(nowD.getFullYear(), nowD.getMonth() - 1, 1).getTime());
+  const monthName = (key) => { const [y, m] = key.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleString("en-GB", { month: "long", year: "numeric" }); };
+  const inPeriod = (ms) => {
+    if (period === "all") return true;
+    const k = ymOf(ms);
+    if (period === "this") return k === curYM;
+    if (period === "last") return k === prevYM;
+    if (period === "3m") return ms >= new Date(nowD.getFullYear(), nowD.getMonth() - 2, 1).getTime();
+    if (period === "year") return new Date(ms).getFullYear() === nowD.getFullYear();
+    return k === period;
+  };
+  const periodLabel = period === "all" ? "All time" : period === "this" ? "This month (" + monthName(curYM) + ")" : period === "last" ? "Last month (" + monthName(prevYM) + ")" : period === "3m" ? "Last 3 months" : period === "year" ? "This year (" + nowD.getFullYear() + ")" : monthName(period);
+  const singleMonth = period === "this" ? curYM : period === "last" ? prevYM : (/^\d{4}-\d{2}$/.test(period) ? period : "");
+  const rows = useMemo(() => allRows.filter((r) => inPeriod(r.when)), [allRows, period]);
+  const monthKeys = [...new Set(allRows.map((r) => ymOf(r.when)).filter((k) => k > "2000"))].sort().reverse();
 
   const confirmed = rows.filter((r) => isConfirmed(r.status));
   const paidConf = confirmed.filter((r) => r.amount > 0);
@@ -120,9 +140,12 @@ function Page() {
   const thisM = ym(now);
   const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastM = ym(last);
-  const sumMonth = (key) => paidConf.filter((r) => ym(new Date(r.when || 0)) === key && r.currency === mainCur).reduce((a, r) => a + r.amount, 0);
-  const thisAmt = sumMonth(thisM);
-  const lastAmt = sumMonth(lastM);
+  const allPaid = allRows.filter((r) => isConfirmed(r.status) && r.amount > 0);
+  const sumMonth = (key) => allPaid.filter((r) => ym(new Date(r.when || 0)) === key && r.currency === mainCur).reduce((a, r) => a + r.amount, 0);
+  const cmpKey = singleMonth || thisM;
+  const cmpPrev = (() => { const [y, m] = cmpKey.split("-").map(Number); return ym(new Date(y, m - 2, 1)); })();
+  const thisAmt = sumMonth(cmpKey);
+  const lastAmt = sumMonth(cmpPrev);
   const delta = lastAmt ? Math.round(((thisAmt - lastAmt) / lastAmt) * 100) : (thisAmt ? 100 : 0);
   const payers = new Set(paidConf.map((r) => r.uid || r.email || r.id)).size;
   const avg = payers ? (byCur[mainCur] || 0) / payers : 0;
@@ -131,7 +154,7 @@ function Page() {
   for (let i = 11; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = ym(d);
-    const list = paidConf.filter((r) => ym(new Date(r.when || 0)) === key && r.currency === mainCur);
+    const list = allPaid.filter((r) => ym(new Date(r.when || 0)) === key && r.currency === mainCur);
     months.push({ key, lab: d.toLocaleString(undefined, { month: "short" }), amt: list.reduce((a, r) => a + r.amount, 0), n: list.length, now: key === thisM });
   }
   const maxBar = Math.max(1, ...months.map((m) => m.amt));
@@ -166,16 +189,15 @@ function Page() {
     if (st === "confirmed" && !isConfirmed(r.status)) return false;
     if (st === "pending" && !isPending(r.status)) return false;
     if (st === "cancelled" && !isCancel(r.status)) return false;
-    if (month && ym(new Date(r.when || 0)) !== month) return false;
     return true;
   }).sort((a, b) => sort === "amount" ? b.amount - a.amount : b.when - a.when);
   const per = 25;
   const slice = filtered.slice(page * per, page * per + per);
-  useEffect(() => { setPage(0); }, [q, cid, st, month, sort, showFreeT]);
+  useEffect(() => { setPage(0); }, [q, cid, st, period, sort, showFreeT]);
 
   const pdfData = () => ({
     page: "Balance",
-    filters: [cid || "All courses", st || "All statuses", month || "All months"].join(" · "),
+    filters: [periodLabel, cid ? (courseById[cid]?.title || cid) : "All courses", st || "All statuses"].join(" · "),
     summary: "Confirmed " + money(byCur[mainCur] || 0, mainCur) + " · Pending " + pending.length + " · Cancelled " + cancelled.length,
     columns: [
       { key: "date", label: "Date" }, { key: "student", label: "Student" }, { key: "id", label: "ID" },
@@ -192,7 +214,7 @@ function Page() {
     }))
   });
   const exportCsv = () => {
-    csvDown("balance.csv", [
+    csvDown("balance-" + (singleMonth || period) + ".csv", [
       ["Date", "Student", "ID", "Email", "Course", "Amount", "Currency", "Method", "Status"],
       ...filtered.map((r) => [fmtPdfDate(r.confirmedAt || r.createdAt), r.studentName || r.name, r.studentId, r.email, r.courseTitle, r.amount, r.currency, r.paymentMethod || "", r.status])
     ]);
@@ -213,17 +235,26 @@ function Page() {
         e(AdminPdfButton, { getData: pdfData, page: "Balance", label: "View PDF", className: "bl1-pdf" })
       )
     ),
+    e("div", { className: "bl1-period" },
+      e("div", { className: "bl1-pchips", role: "tablist", "aria-label": "Period" },
+        [["this", "This month"], ["last", "Last month"], ["3m", "Last 3 months"], ["year", "This year"], ["all", "All time"]].map(([k, lab]) => e("button", { type: "button", key: k, role: "tab", "aria-selected": period === k, className: "bl1-pchip" + (period === k ? " on" : ""), onClick: () => pickPeriod(k) }, lab))),
+      e("label", { className: "bl1-pmonth" }, e("span", null, "Month"),
+        e("select", { value: /^\d{4}-\d{2}$/.test(period) ? period : "", onChange: (ev) => pickPeriod(ev.target.value || "all"), "aria-label": "Choose a month" },
+          e("option", { value: "" }, "Pick a month…"),
+          [...new Set([...months.map((m) => m.key).reverse(), ...monthKeys])].map((k) => e("option", { key: k, value: k }, monthName(k)))))
+    ),
+    e("p", { className: "bl1-pnote" }, "Showing ", e("b", null, periodLabel), period !== "all" ? e("button", { type: "button", className: "bl1-tog", onClick: () => pickPeriod("all") }, "Show all time") : null),
     errR ? e("p", { className: "bl1-err" }, errR, " ", e("button", { type: "button", className: "bl1-btn", onClick: load }, "Try again")) : null,
     errC ? e("p", { className: "bl1-err" }, errC, " ", e("button", { type: "button", className: "bl1-btn", onClick: load }, "Try again")) : null,
     !pack ? e("div", { className: "bl1-sk" }) : e("div", { className: "bl1-cards" },
       e("div", { className: "bl1-card main" }, e(Ico, { kind: "wallet" }), e("div", { className: "bl1-card-body" },
-        e("span", { className: "bl1-lab" }, "Confirmed balance"),
+        e("span", { className: "bl1-lab" }, period === "all" ? "Confirmed balance" : "Confirmed · " + (singleMonth ? monthName(singleMonth) : periodLabel)),
         currencies.map((c) => e("strong", { className: "bl1-num", key: c }, money(byCur[c], c))),
         e("div", { className: "bl1-note" }, paidN + " paid registration" + (paidN === 1 ? "" : "s")))),
       e("div", { className: "bl1-card" }, e(Ico, { kind: "arrow" }), e("div", { className: "bl1-card-body" },
-        e("span", { className: "bl1-lab" }, "This month"),
+        e("span", { className: "bl1-lab" }, singleMonth ? monthName(singleMonth) + " vs previous" : "This month"),
         e("strong", { className: "bl1-num" }, money(thisAmt, mainCur)),
-        e("div", { className: "bl1-note" }, e("span", { className: "bl1-pilldelta " + (delta >= 0 ? "bl1-up" : "bl1-dn") }, (delta >= 0 ? "↑ " : "↓ ") + Math.abs(delta) + "% vs last month")))),
+        e("div", { className: "bl1-note" }, e("span", { className: "bl1-pilldelta " + (delta >= 0 ? "bl1-up" : "bl1-dn") }, (delta >= 0 ? "↑ " : "↓ ") + Math.abs(delta) + "% vs " + monthName(cmpPrev).split(" ")[0])))),
       e("div", { className: "bl1-card" }, e(Ico, { kind: "clock" }), e("div", { className: "bl1-card-body" },
         e("span", { className: "bl1-lab" }, "Pending"),
         e("strong", { className: "bl1-num" }, money(pending.reduce((a, r) => a + r.amount, 0), mainCur)),
@@ -240,25 +271,28 @@ function Page() {
     ) : null,
     e("div", { className: "bl1-charts" },
       e("div", { className: "bl1-chart" },
-        e("h3", null, "Confirmed payments · last 12 months"),
+        e("h3", null, "Confirmed payments · last 12 months", e("small", { className: "bl1-hint" }, "Click a month to filter")),
         e("div", { className: "bl1-plot" },
           e("div", { className: "bl1-y" }, yTicks.map((t, i) => e("span", { key: i }, money(t, "")))),
           e("div", { className: "bl1-bars" },
             e("div", { className: "bl1-grid" }, e("i"), e("i"), e("i")),
             months.map((m) => e("div", {
               key: m.key,
-              className: "bl1-col" + (m.now ? " now" : "") + (m.amt ? "" : " empty"),
+              className: "bl1-col" + (m.now ? " now" : "") + (m.amt ? "" : " empty") + (singleMonth === m.key || (period === "3m" && m.key >= ymOf(new Date(nowD.getFullYear(), nowD.getMonth() - 2, 1).getTime())) || (period === "year" && m.key.startsWith(String(nowD.getFullYear()))) ? " sel" : "") + (period !== "all" && !(singleMonth === m.key || (period === "3m" && m.key >= ymOf(new Date(nowD.getFullYear(), nowD.getMonth() - 2, 1).getTime())) || (period === "year" && m.key.startsWith(String(nowD.getFullYear())))) ? " dim" : ""),
+              role: "button", tabIndex: 0, "aria-label": m.lab + " " + money(m.amt, mainCur),
+              onClick: () => pickPeriod(singleMonth === m.key ? "all" : m.key),
+              onKeyDown: (ev) => { if (ev.key === "Enter") pickPeriod(m.key); },
               style: { height: m.amt ? Math.max(8, (m.amt / maxBar) * 100) + "%" : undefined },
               onMouseEnter: (ev) => setTip({ t: m.lab + ": " + money(m.amt, mainCur) + " · " + m.n, x: ev.clientX, y: ev.clientY }),
               onMouseLeave: () => setTip(null)
             })),
             tip ? e("div", { className: "bl1-tip", style: { left: 8, top: 8 } }, tip.t) : null
           ),
-          e("div", { className: "bl1-ml" }, months.map((m) => e("span", { key: m.key }, m.lab)))
+          e("div", { className: "bl1-ml" }, months.map((m) => e("span", { key: m.key, className: singleMonth === m.key ? "sel" : "" }, m.lab)))
         )
       ),
       e("div", { className: "bl1-chart" },
-        e("h3", null, "Revenue by course"),
+        e("h3", null, "Revenue by course", e("small", { className: "bl1-hint" }, periodLabel)),
         donut.length ? e("div", { className: "bl1-donutrow" },
           e("div", { className: "bl1-donutwrap" },
             e("svg", { width: 140, height: 140, viewBox: "0 0 120 120" },
@@ -304,14 +338,13 @@ function Page() {
     ),
     e("div", { className: "bl1-block" },
       e("div", { className: "bl1-block-h" },
-        e("h3", null, "Transactions"),
+        e("h3", null, "Transactions", e("small", { className: "bl1-hint" }, periodLabel)),
         e("button", { type: "button", className: "bl1-tog", onClick: () => setShowFreeT((v) => !v) }, showFreeT ? "Hide free enrollments" : "Show free enrollments")
       ),
       e("div", { className: "bl1-filters" },
         e("input", { placeholder: "Search student, ID, course, email", value: q, onChange: (ev) => setQ(ev.target.value) }),
         e("select", { className: "bl1-course", value: cid, onChange: (ev) => setCid(ev.target.value) }, e("option", { value: "" }, "All courses"), courses.map((c) => e("option", { key: c.id, value: c.id }, c.title))),
         e("select", { value: st, onChange: (ev) => setSt(ev.target.value) }, e("option", { value: "" }, "All statuses"), e("option", { value: "confirmed" }, "Confirmed"), e("option", { value: "pending" }, "Pending"), e("option", { value: "cancelled" }, "Cancelled / rejected")),
-        e("select", { value: month, onChange: (ev) => setMonth(ev.target.value) }, e("option", { value: "" }, "All months"), months.map((m) => e("option", { key: m.key, value: m.key }, m.lab + " " + m.key.slice(0, 4)))),
         e("select", { value: sort, onChange: (ev) => setSort(ev.target.value) }, e("option", { value: "date" }, "Sort by date"), e("option", { value: "amount" }, "Sort by amount"))
       ),
       e("div", { className: "bl1-table" },
