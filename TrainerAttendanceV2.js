@@ -5,7 +5,7 @@ import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { db } from "./firebase-config.js?v=auth10";
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
-import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r4";
+import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r5";
 import { isCourseLocked } from "./course-lock.js";
 import { attendancePct, fmt1 } from "./gradeCalc.js?v=r4";
 import { exportAttendanceSessionPdf, exportAttendanceMatrixPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";

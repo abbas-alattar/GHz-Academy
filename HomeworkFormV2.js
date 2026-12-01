@@ -198,13 +198,14 @@ export function HomeworkFormV2({ form, courses, uid, onClose, onSaved, CourseSel
   const saveDisabled = locked || busy || noActive || !f.courseId;
   const body = e("div", { className: "th2-dlg-scrim", onClick: (ev) => { if (ev.target === ev.currentTarget) close(); } },
     saved ? e("div", { className: "th2-savedbox" }, "✓ Saved") : null,
-    e("div", { className: "th2-dlg", role: "dialog", "aria-modal": "true" },
+    e("div", { className: "th2-dlg hfx", role: "dialog", "aria-modal": "true" },
       e("div", { className: "th2-dlg-h" },
         e("div", { className: "th2-dlg-ico" }, e("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2 }, e("rect", { x: 8, y: 2, width: 8, height: 4, rx: 1 }), e("path", { d: "M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" }), e("path", { d: "M12 11v6M9 14h6" }))),
         e("div", null, e("h3", null, f.id ? "Edit homework" : "Create homework"), e("p", null, course?.title || "Choose a course")),
         e("button", { type: "button", className: "th2-dlg-x", onClick: close, "aria-label": "Close" }, "×")
       ),
       e("div", { className: "th2-dlg-b" },
+        e("div", { className: "hfx-sec" }, e("span", null, "1"), e("div", null, e("b", null, "Details"), e("small", null, "What students need to do"))),
         e("div", { className: "th2-dlg-f" }, e("label", null, "Course"),
           CourseSelect ? e(CourseSelect, { courses, cid: f.courseId, hideAll: true, disableLocked: true, onPick: (id) => {
             const c = courses.find((x) => x.id === id);
@@ -223,6 +224,11 @@ export function HomeworkFormV2({ form, courses, uid, onClose, onSaved, CourseSel
           e("textarea", { rows: 7, maxLength: 2000, spellCheck: true, value: f.description, disabled: locked, onChange: (ev) => { dirty.current = true; setF({ ...f, description: ev.target.value }); } }),
           e("div", { className: "th2-count" + (String(f.description).length > 1900 ? " th2-count-warn" : "") }, String(f.description).length + " / 2000"),
           err.description ? e("span", { className: "th2-ferr" }, err.description) : null),
+        e(AttachZone, { locked, files: f.files || [], err: err.files, onAdd: addFiles, onRetry: (file, i) => writeFile(f.id, file, i), onRemove: async (i) => {
+          if (f.id) try { await deleteDoc(doc(db, "assignmentFiles", f.id + "_" + i)); } catch {}
+          dirty.current = true; setF({ ...f, files: f.files.filter((_, n) => n !== i) });
+        } }),
+        e("div", { className: "hfx-sec" }, e("span", null, "2"), e("div", null, e("b", null, "Deadline & points"), e("small", null, "When it's due and how it's marked"))),
         e("div", { className: "th2-3col" },
           e("div", { className: "th2-dlg-f" }, e("label", null, "Due date"),
             e("input", { type: "date", value: f.dueDate, disabled: locked, onChange: (ev) => { dirty.current = true; setF({ ...f, dueDate: ev.target.value }); } }),
@@ -234,14 +240,14 @@ export function HomeworkFormV2({ form, courses, uid, onClose, onSaved, CourseSel
             err.maxPoints ? e("span", { className: "th2-ferr" }, err.maxPoints) : null)
         ),
         e("p", { className: "th2-hint" }, friendlyDue(f.dueDate, f.dueTime)),
-        e("div", { className: "th2-dlg-f" }, e("label", null, "Status"),
-          e("div", { className: "th2-seg" },
-            e("button", { type: "button", className: f.status === "Published" ? "on" : "", disabled: locked, onClick: () => { dirty.current = true; setF({ ...f, status: "Published" }); } }, "Published"),
-            e("button", { type: "button", className: f.status === "Draft" ? "on" : "", disabled: locked, onClick: () => { dirty.current = true; setF({ ...f, status: "Draft" }); } }, "Draft")),
-          e("p", { className: "th2-hint" }, "Draft homework is hidden from students until you publish it")),
-        e("button", { type: "button", className: "th2-btn", onClick: () => setRubOpen(!rubOpen) }, rubOpen ? "Hide grading rubric" : "Add grading rubric"),
-        rubOpen ? e("div", { style: { display: "grid", gap: 8 } },
-          (f.rubric || []).map((r, i) => e("div", { key: i, style: { display: "flex", gap: 8 } },
+        e("div", { className: "hfx-sec" }, e("span", null, "3"), e("div", null, e("b", null, "Visibility"), e("small", null, "Who can see this homework"))),
+        e("div", { className: "hfx-vis" },
+          e("button", { type: "button", className: f.status === "Published" ? "on" : "", disabled: locked, onClick: () => { dirty.current = true; setF({ ...f, status: "Published" }); } }, e("i", null), e("b", null, "Publish now"), e("small", null, "Students see it and get notified")),
+          e("button", { type: "button", className: f.status === "Draft" ? "on" : "", disabled: locked, onClick: () => { dirty.current = true; setF({ ...f, status: "Draft" }); } }, e("i", null), e("b", null, "Save as draft"), e("small", null, "Hidden until you publish it"))),
+        e("div", { className: "hfx-sec" }, e("span", null, "4"), e("div", null, e("b", null, "Grading rubric"), e("small", null, "Optional · up to 5 criteria"))),
+        e("button", { type: "button", className: "th2-btn hfx-rubtg", onClick: () => setRubOpen(!rubOpen) }, rubOpen ? "Hide rubric" : "+ Add grading rubric"),
+        rubOpen ? e("div", { className: "hfx-rub" },
+          (f.rubric || []).map((r, i) => e("div", { key: i, className: "hfx-rrow" },
             e("input", { placeholder: "Criterion", value: r.name, disabled: locked, onChange: (ev) => { const n = f.rubric.slice(); n[i] = { ...n[i], name: ev.target.value }; dirty.current = true; setF({ ...f, rubric: n }); } }),
             e("input", { type: "number", placeholder: "Points", value: r.max || "", disabled: locked, onChange: (ev) => { const n = f.rubric.slice(); n[i] = { ...n[i], max: Number(ev.target.value) }; dirty.current = true; setF({ ...f, rubric: n }); } }),
             e("button", { type: "button", className: "th2-btn", disabled: locked, onClick: () => { dirty.current = true; setF({ ...f, rubric: f.rubric.filter((_, n) => n !== i) }); } }, "×")
@@ -250,15 +256,12 @@ export function HomeworkFormV2({ form, courses, uid, onClose, onSaved, CourseSel
           e("p", { className: "th2-eq " + (rubOk ? "ok" : "bad") }, rubOk ? "Total equals max points" : "Total must equal max points (" + rubTot + " / " + max + ")"),
           err.rubric ? e("span", { className: "th2-ferr" }, err.rubric) : null
         ) : null,
-        e(AttachZone, { locked, files: f.files || [], err: err.files, onAdd: addFiles, onRetry: (file, i) => writeFile(f.id, file, i), onRemove: async (i) => {
-          if (f.id) try { await deleteDoc(doc(db, "assignmentFiles", f.id + "_" + i)); } catch {}
-          dirty.current = true; setF({ ...f, files: f.files.filter((_, n) => n !== i) });
-        } }),
         err.form ? e("p", { className: "th2-ferr" }, err.form) : null
       ),
       e("div", { className: "th2-dlg-ft" },
+        e("span", { className: "hfx-fthint" }, f.status === "Published" ? "Students will be notified" : "Students won't see this yet"),
         e("button", { type: "button", className: "th2-btn", onClick: close }, "Cancel"),
-        e("button", { type: "button", className: "th2-btn pri", disabled: saveDisabled, onClick: save }, busy ? "Saving…" : "Save homework")
+        e("button", { type: "button", className: "th2-btn pri", disabled: saveDisabled, onClick: save }, busy ? "Saving…" : f.id ? "Save changes" : f.status === "Published" ? "Publish homework" : "Save draft")
       )
     )
   );

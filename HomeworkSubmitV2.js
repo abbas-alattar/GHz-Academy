@@ -4,7 +4,7 @@ import { db } from "./firebase-config.js?v=auth10";
 import { doc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { FileDropzone, typeOf, tileColor } from "./FileDropzone.js";
 import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js";
-import { AssignmentFilesCards } from "./HomeworkFormV2.js?v=r2";
+import { AssignmentFilesCards } from "./HomeworkFormV2.js?v=r3";
 
 const MAX = 650 * 1024;
 const MAXB64 = 900000;

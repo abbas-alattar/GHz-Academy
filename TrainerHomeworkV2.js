@@ -5,7 +5,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { db } from "./firebase-config.js?v=auth10";
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { HomeworkFormV2, AssignmentFilesCards } from "./HomeworkFormV2.js?v=r2";
+import { HomeworkFormV2, AssignmentFilesCards } from "./HomeworkFormV2.js?v=r3";
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
@@ -404,35 +404,45 @@ function ReviewPage({ pack, a, uid, go, courses }) {
   };
   const files = cur?.s?.files || cur?.s?.fileMeta || [];
   const pct = max ? Math.round((Number(grade || 0) / max) * 100) : 0;
-  return e("div", { className: "th2" },
+  const dk = dueKind(a);
+  const BL = ["0–49","50–59","60–69","70–79","80–89","90–100"];
+  return e("div", { className: "th2 thr" },
     saved ? e("div", { className: "th2-savedbox" }, "✓ Saved") : null,
-    e("div", { className: "th2-hero" },
-      e("button", { type: "button", className: "th2-back", "data-nav": course?.id ? ("homework?course=" + course.id) : "homework", "aria-label": "Back to Homework" }, "← Homework"),
-      e("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } },
-        e("h2", { style: { margin: 0 } }, a.title),
-        e("span", { className: "th2-max" }, "Max " + max)
+    e("button", { type: "button", className: "thr-back", "data-nav": course?.id ? ("homework?course=" + course.id) : "homework", "aria-label": "Back to Homework" }, "← Back to homework"),
+    e("div", { className: "thr-hero" },
+      e("div", { className: "thr-htop" },
+        e("div", { className: "thr-hl" },
+          e("small", { className: "thr-course" }, course?.title || a.courseId, " ", e(StatusBadge, { course })),
+          e("h2", null, a.title),
+          e("div", { className: "thr-meta" },
+            e("span", { className: dk.overdue ? "over" : "" }, "Due " + dk.label + (dk.count ? " · " + dk.count : "")),
+            e("span", null, max + " points"),
+            e("span", null, rows.length + " students"))
+        ),
+        e("div", { className: "thr-hacts" },
+          e("button", { className: "th2-btn", onClick: csv }, "Export CSV"),
+          e("button", { className: "th2-btn", onClick: pdf }, "View PDF"))
       ),
-      e("p", { style: { margin: 0 } }, e(StatusBadge, { course }), " · due ", dueKind(a).label),
-      a.description || a.instructions ? e("p", null, a.description || a.instructions) : null,
+      a.description || a.instructions ? e("details", { className: "thr-instr" }, e("summary", null, "Instructions"), e("p", null, a.description || a.instructions)) : null,
       e(AssignmentFilesCards, { assignmentId: a.id, files: a.files || [] }),
-      locked ? e("div", { className: "th2-lockban" }, "Course completed — grades are locked") : null,
-      e("div", { className: "th2-stats" },
-        [["Submitted", submitted], ["Graded", gradedN], ["Missing", missing], ["Average grade", avg]].map(([l, v]) =>
-          e("div", { className: "th2-tile", key: l }, e("b", null, String(v)), e("span", null, l)))
-      ),
-      e("div", { className: "th2-bars", title: "Grade distribution" }, buckets.map((n, i) => e("i", { key: i, style: { height: (n / maxB) * 56 + "px" }, title: ["0-49","50-59","60-69","70-79","80-89","90-100"][i] + ": " + n }))),
-      e("div", { className: "th2-acts" },
-        e("button", { className: "th2-btn", onClick: csv }, "Export grades CSV"),
-        e("button", { className: "th2-btn", onClick: pdf }, "View PDF")
-      )
+      locked ? e("div", { className: "th2-lockban" }, "Course completed — grades are locked") : null
+    ),
+    e("div", { className: "thr-stats" },
+      e("div", { className: "thr-stat" }, e("strong", null, String(submitted), e("span", null, " / " + rows.length)), e("b", null, "Submitted"), e("i", { className: "thr-meter" }, e("em", { style: { width: (rows.length ? 100 * submitted / rows.length : 0) + "%" } }))),
+      e("div", { className: "thr-stat" }, e("strong", { className: "g" }, String(gradedN), e("span", null, " / " + submitted)), e("b", null, "Graded"), e("i", { className: "thr-meter g" }, e("em", { style: { width: (submitted ? 100 * gradedN / submitted : 0) + "%" } }))),
+      e("div", { className: "thr-stat" }, e("strong", { className: missing ? "a" : "" }, String(missing)), e("b", null, "Missing"), e("small", null, missing ? "Not submitted yet" : "Everyone submitted")),
+      e("div", { className: "thr-stat thr-dist" },
+        e("div", null, e("strong", null, String(avg)), e("b", null, "Average grade")),
+        e("div", { className: "thr-bars", title: "Grade distribution" }, buckets.map((n, i) => e("div", { key: i, title: BL[i] + ": " + n },
+          e("i", { style: { height: Math.max(3, (n / maxB) * 44) + "px" }, className: n ? "" : "z" }), e("small", null, BL[i].split("–")[0])))))
     ),
     e("div", { className: "th2-split" },
       e("div", { className: "th2-list" },
-        e("p", { style: { margin: "10px 12px 0", fontWeight: 700 } }, gradedN + " of " + rows.length + " graded"),
-        e("input", { placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) }),
+        e("div", { className: "thr-lh" }, e("b", null, "Students"), e("span", null, gradedN + " of " + rows.length + " graded")),
+        e("input", { className: "thr-lsearch", placeholder: "Search students", value: q, onChange: (ev) => setQ(ev.target.value) }),
         e("div", { className: "th2-fchips" }, ["All", "To grade", "Graded", "Missing"].map((f) =>
           e("button", { key: f, type: "button", className: "th2-fchip" + (filter === f ? " on" : ""), onClick: () => setFilter(f) }, f))),
-        e("select", { style: { margin: "0 10px 8px", padding: 6, borderRadius: 8, border: "1px solid #E5EAF1" }, value: sort, onChange: (ev) => setSort(ev.target.value) },
+        e("select", { className: "thr-sort", value: sort, onChange: (ev) => setSort(ev.target.value) },
           e("option", { value: "name" }, "Sort: name"), e("option", { value: "status" }, "Sort: status"), e("option", { value: "grade" }, "Sort: grade"), e("option", { value: "time" }, "Sort: submitted time")),
         vis.map((r) => e("button", { type: "button", key: r.en.uid, className: "th2-stu" + (cur?.en.uid === r.en.uid ? " on" : ""), onClick: () => setSel(r.en.uid) },
           e("span", { className: "th2-av" }, initials(r.en.studentName)),
@@ -443,8 +453,11 @@ function ReviewPage({ pack, a, uid, go, courses }) {
         ))
       ),
       e("div", { className: "th2-panel" },
+        cur ? e("div", { className: "thr-ph" }, e("span", { className: "th2-av" }, initials(cur.en.studentName)),
+          e("div", null, e("b", null, cur.en.studentName || cur.en.email), e("small", null, cur.en.studentId || "")),
+          e("span", { className: "th2-pill " + (cur.kind === "returned" ? "soon" : cur.kind) }, cur.kind === "graded" ? "Graded" : cur.kind === "late" ? "Late" : cur.kind === "submitted" ? "To grade" : cur.kind === "returned" ? "Returned" : "Missing")) : null,
         !cur ? e("p", null, "No students.") :
-        cur.kind === "missing" ? e("div", { className: "th2-empty" }, e("p", null, "No submission")) :
+        cur.kind === "missing" ? e("div", { className: "thr-none" }, e("b", null, "No submission yet"), e("p", null, "This student hasn't submitted this homework.")) :
         e("div", { style: { display: "grid", gap: 12 } },
           e("p", null, "Submitted ", fmtWhen(cur.s.submittedAt), " ", isLate(cur.s, a) ? e("span", { className: "th2-pill late" }, lateDays(cur.s, a) + " days late") : null),
           e("div", { className: "th2-answer" }, cur.s.answer || cur.s.text || cur.s.body || "—",
