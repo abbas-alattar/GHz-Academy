@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="./AdminSettingsV2.css" />
   <link rel="stylesheet" href="./CourseContentV1.css?v=r2" />
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
-  <link rel="stylesheet" href="./AdminTools.css?v=1" />
+  <link rel="stylesheet" href="./AdminTools.css?v=3" />
 </head>
 <body class="admin-portal portal-admin">
   <div class="portal">
@@ -168,11 +168,11 @@
     import { confirmComplete, confirmReopen } from "./admin-complete-course.js?v=r2";
     import { deleteCourseIfEmpty } from "./admin-delete-course.js?v=r2";
     import { openGradeDistribution } from "./admin-grade-distribution.js?v=r2";
-    import { bootAdminDashboardV2 } from "./AdminDashboardV2.js?v=opt4";
+    import { bootAdminDashboardV2 } from "./AdminDashboardV2.js?v=opt6";
     import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
     import { showConfirmDialog } from "./ConfirmDialog.js";
     const LA = (p) => import(p);
-    const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt6")).renderAdminCoursesV2(host, opts);
+    const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt8")).renderAdminCoursesV2(host, opts);
     const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
     const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt5")).bootCourseFormV2(host, opts || {});
@@ -200,7 +200,7 @@
       import("./notify.js?v=r2").then((m) => m.publishAdminList()).catch(() => {});
       import("./announcementReads.js").then((m) => { try { m.loadAnnouncementReads(user?.uid); } catch (e) { console.error("announcementReads", e?.code || e?.message || e); } }).catch((e) => console.error("announcementReads", e?.code || e?.message || e));
       window.__ghzAdminUid = user?.uid || "admin";
-      import("./AdminTools.js?v=2").then((m) => m.boot()).catch((e) => console.error("AdminTools", e));
+      import("./AdminTools.js?v=4").then((m) => m.boot()).catch((e) => console.error("AdminTools", e));
       setTimeout(() => { try { syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e)); } catch (e) { console.error(e); } }, 400);
       const v2 = document.getElementById("adminDashV2Root");
       try { bootAdminDashboardV2(v2, { displayName: user?.displayName || user?.email || "" }); } catch (e) { console.error("AdminDashboardV2", e); }
@@ -278,7 +278,7 @@
         syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e));
       }
       if (name === "activity") {
-        import("./AdminTools.js?v=2").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
+        import("./AdminTools.js?v=4").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
       }
       if (name === "coursecontent") {
         const cid = parseHash().courseId;

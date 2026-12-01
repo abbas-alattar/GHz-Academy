@@ -211,7 +211,7 @@ function Dash({ displayName }) {
   const todayRef = useRef(null);
   useEffect(() => {
     if (!bundle || bundle.fatal || !todayRef.current) return;
-    import("./AdminTools.js?v=2").then((m) => m.renderToday(todayRef.current, bundle)).catch((err) => console.error("Today", err));
+    import("./AdminTools.js?v=4").then((m) => m.renderToday(todayRef.current, bundle)).catch((err) => console.error("Today", err));
   }, [bundle]);
 
   const load = async (quiet) => {

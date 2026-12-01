@@ -4,7 +4,7 @@ import { db } from "./firebase-config.js?v=auth10";
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { ask } from "./dialogs.js?v=r2";
 
-const COLS = ["users", "courses", "registrations", "enrollments", "certificates", "inquiries", "sessions", "gradeScores", "attendance"];
+const COLS = ["users", "courses", "registrations", "enrollments", "certificates", "inquiries", "sessions", "gradeScores", "attendance", "assignments", "quizzes", "submissions", "quizAttempts", "announcements", "courseMaterials"];
 let cache = null, cacheAt = 0, inflight = null;
 
 export function invalidate() { cache = null; cacheAt = 0; }
@@ -470,9 +470,30 @@ export async function renderActivity(host) {
   });
   d.certificates.forEach((c) => add(tsMs(c.issuedAt || c.createdAt), "cert", nameOf(c.issuedBy) || "Admin", "issued certificate " + (c.certificateId || c.id) + " to " + (c.studentName || "a student") + " for", c.courseTitle, () => goCerts(c.courseId, c.studentName || "")));
   d.users.filter((u) => u.role === "student").forEach((u) => add(tsMs(u.createdAt), "user", userName(u), "created an account", "", () => openStudentProfile(u.id)));
+  // Trainer activity
+  const roleOf = (uid) => (d.users.find((x) => x.id === uid || x.uid === uid) || {}).role || "";
+  const isTrainer = (uid) => !!uid && roleOf(uid) === "trainer";
+  const cTitle = (id, fb) => fb || (d.courses.find((c) => c.id === id) || {}).title || "a course";
+  const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const goContent = (cid) => () => { if (cid) location.hash = "#course/" + encodeURIComponent(cid); };
+  (d.assignments || []).filter((a) => isTrainer(a.createdBy)).forEach((a) => add(tsMs(a.createdAt), "tr", nameOf(a.createdBy), "posted homework “" + (a.title || "Homework") + "” in", cTitle(a.courseId, a.courseTitle), goContent(a.courseId)));
+  (d.quizzes || []).filter((q) => isTrainer(q.createdBy)).forEach((q) => add(tsMs(q.createdAt), "tr", nameOf(q.createdBy), "created the quiz “" + (q.title || "Quiz") + "” in", cTitle(q.courseId, q.courseTitle), goContent(q.courseId)));
+  const group = (rows, keyFn) => { const m = new Map(); rows.forEach((r) => { const k = keyFn(r); if (!k) return; const g = m.get(k) || { rows: [], ms: 0 }; g.rows.push(r); g.ms = Math.max(g.ms, r.__ms); m.set(k, g); }); return [...m.values()]; };
+  const graded = (d.submissions || []).filter((x) => isTrainer(x.gradedBy) && tsMs(x.gradedAt)).map((x) => ({ ...x, __ms: tsMs(x.gradedAt) }));
+  group(graded, (x) => x.gradedBy + "|" + (x.assignmentId || x.assignmentTitle) + "|" + dayKey(x.__ms)).forEach((g) => { const x = g.rows[0]; add(g.ms, "tr", nameOf(x.gradedBy), "graded " + (g.rows.length === 1 ? "homework of " + (x.studentName || "a student") : g.rows.length + " homework submissions") + (x.assignmentTitle ? " for “" + x.assignmentTitle + "”" : "") + " in", cTitle(x.courseId, x.courseTitle), goContent(x.courseId)); });
+  const qGraded = (d.quizAttempts || []).filter((x) => isTrainer(x.gradedBy) && tsMs(x.gradedAt)).map((x) => ({ ...x, __ms: tsMs(x.gradedAt) }));
+  group(qGraded, (x) => x.gradedBy + "|" + x.quizId + "|" + dayKey(x.__ms)).forEach((g) => { const x = g.rows[0]; add(g.ms, "tr", nameOf(x.gradedBy), "graded " + (g.rows.length === 1 ? "a quiz of " + (x.studentName || "a student") : g.rows.length + " quiz attempts") + " in", cTitle(x.courseId, x.courseTitle), goContent(x.courseId)); });
+  const marks = (d.attendance || []).filter((x) => isTrainer(x.markedBy) && tsMs(x.markedAt)).map((x) => ({ ...x, __ms: tsMs(x.markedAt) }));
+  group(marks, (x) => x.markedBy + "|" + (x.sessionId || x.date) + "|" + dayKey(x.__ms)).forEach((g) => { const x = g.rows[0]; const p = g.rows.filter((r) => /present|late/i.test(r.status || "")).length; add(g.ms, "tr", nameOf(x.markedBy), "marked attendance (" + p + " of " + g.rows.length + " present)" + (x.date ? " for " + fmtDay(tsMs(x.date) || Date.parse(x.date)) : "") + " in", cTitle(x.courseId), goContent(x.courseId)); });
+  const ses = (d.sessions || []).filter((x) => isTrainer(x.createdBy) && tsMs(x.createdAt)).map((x) => ({ ...x, __ms: tsMs(x.createdAt) }));
+  group(ses, (x) => x.createdBy + "|" + x.courseId + "|" + dayKey(x.__ms)).forEach((g) => { const x = g.rows[0]; add(g.ms, "tr", nameOf(x.createdBy), "scheduled " + (g.rows.length === 1 ? "a session" : g.rows.length + " sessions") + " in", cTitle(x.courseId), goContent(x.courseId)); });
+  const gs = (d.gradeScores || []).filter((x) => isTrainer(x.updatedBy) && tsMs(x.updatedAt)).map((x) => ({ ...x, __ms: tsMs(x.updatedAt) }));
+  group(gs, (x) => x.updatedBy + "|" + x.courseId + "|" + dayKey(x.__ms)).forEach((g) => { const x = g.rows[0]; add(g.ms, "tr", nameOf(x.updatedBy), "saved grades for " + (g.rows.length === 1 ? (x.studentName || "a student") : g.rows.length + " students") + " in", cTitle(x.courseId, x.courseTitle), () => go("grades")); });
+  (d.announcements || []).filter((a) => isTrainer(a.authorId || a.createdBy)).forEach((a) => add(tsMs(a.createdAt), "tr", a.authorName || nameOf(a.authorId || a.createdBy), "posted the announcement “" + String(a.title || "Announcement").slice(0, 60) + "” in", a.courseId === "all" ? "all courses" : cTitle(a.courseId, a.courseTitle), () => go("announcements")));
+  (d.courseMaterials || []).filter((m) => isTrainer(m.createdBy)).forEach((m) => add(tsMs(m.createdAt), "tr", m.createdByName || nameOf(m.createdBy), "added the material “" + String(m.title || m.fileName || "File").slice(0, 60) + "” to", cTitle(m.courseId), goContent(m.courseId)));
   d.inquiries.forEach((m) => add(tsMs(m.createdAt), "msg", m.name || m.email || "Visitor", "sent a message", String(m.subject || m.message || "").slice(0, 70), () => go("messages")));
   ev.sort((a, b) => b.ms - a.ms);
-  const KIND = { reg: ["Registrations", "blue", "user"], pay: ["Payments", "amber", "card"], ok: ["Approvals", "green", "check"], bad: ["Rejections & cancellations", "red", "x"], course: ["Courses", "purple", "book"], grade: ["Grades", "purple", "grade"], cert: ["Certificates", "green", "award"], user: ["New accounts", "blue", "user"], msg: ["Messages", "sky", "chat"] };
+  const KIND = { reg: ["Registrations", "blue", "user"], pay: ["Payments", "amber", "card"], ok: ["Approvals", "green", "check"], bad: ["Rejections & cancellations", "red", "x"], course: ["Courses", "purple", "book"], grade: ["Grades", "purple", "grade"], cert: ["Certificates", "green", "award"], user: ["New accounts", "blue", "user"], msg: ["Messages", "sky", "chat"], tr: ["Trainer activity", "teal", "book"] };
   let filter = "all", q = "", limit = 60;
   const paint = () => {
     const list = ev.filter((x) => (filter === "all" || x.kind === filter || (filter === "admin" && (x.kind === "ok" || x.kind === "bad" || x.kind === "cert" || x.kind === "course")))
@@ -490,7 +511,7 @@ export async function renderActivity(host) {
     host.querySelector(".at-evmore").hidden = list.length <= limit;
   };
   host.innerHTML = `<div class="at-page">
-    <div class="at-page-h"><div><h2>Activity log</h2><p>Who confirmed, rejected, edited or issued what, and when.</p></div>
+    <div class="at-page-h"><div><h2>Activity log</h2><p>What admins, trainers and students did, and when.</p></div>
       <button type="button" class="at-btn ghost" data-csv-act>${ico("dl", 16)} Export CSV</button></div>
     <div class="at-filters">
       <select data-f aria-label="Filter activity"><option value="all">All activity</option><option value="admin">Admin actions</option>${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select>
