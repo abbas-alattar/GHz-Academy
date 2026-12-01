@@ -5,7 +5,7 @@ import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
-import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
+import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r3";
 import { isCourseLocked } from "./course-lock.js";
 import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4";
 import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";

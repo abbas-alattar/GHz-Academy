@@ -9,7 +9,7 @@ import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTraine
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
 import { exportAdminPdf } from "./AdminPdfExport.js?v=r5-r7-r8";
-import { CourseSelect, pickCreateCourseId, StatusBadge } from "./TrainerHomeworkV2.js?v=r2";
+import { CourseSelect, pickCreateCourseId, StatusBadge } from "./TrainerHomeworkV2.js?v=r3";
 import { RowMenu } from "./TrainerRowMenu.js";
 
 const QZ_KEY = "ghz-trainer-qz-course";

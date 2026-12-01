@@ -490,6 +490,7 @@ function Page({ uid, go, assignmentId, courseId }) {
   useEffect(() => { if (courseId) { setCid(courseId); setTrainerCourseId("homework", courseId); try { sessionStorage.setItem(HW_KEY, courseId); } catch {} } }, [courseId]);
   const [form, setForm] = useState(null);
   const [visFilter, setVisFilter] = useState("All");
+  const [hq, setHq] = useState("");
   const [menu, setMenu] = useState("");
   useEffect(() => subscribeTrainerStore(setPack), []);
   useEffect(() => { if (uid) loadTrainerStore(uid); }, [uid]);
@@ -501,9 +502,11 @@ function Page({ uid, go, assignmentId, courseId }) {
   const course = (id) => courses.find((c) => c.id === id);
   const awaiting = (a) => subs.filter((s) => s.assignmentId === a.id && (s.status === "submitted")).length;
   let assigns = assignsAll.filter((a) => !cid || a.courseId === cid).slice().sort((a, b) => dueKind(a).t - dueKind(b).t);
-  if (visFilter === "Published") assigns = assigns.filter(isPublished);
-  if (visFilter === "Draft") assigns = assigns.filter((a) => !isPublished(a));
-  if (visFilter === "To grade") assigns = assigns.filter((a) => awaiting(a) > 0);
+  const inCourse = assigns;
+  const tabTest = { All: () => true, "To grade": (a) => awaiting(a) > 0, Open: (a) => isPublished(a) && !dueKind(a).overdue, Closed: (a) => isPublished(a) && dueKind(a).overdue, Draft: (a) => !isPublished(a) };
+  const tabCount = Object.fromEntries(Object.keys(tabTest).map((k) => [k, inCourse.filter(tabTest[k]).length]));
+  assigns = assigns.filter(tabTest[visFilter] || tabTest.All);
+  if (hq) assigns = assigns.filter((a) => (a.title + " " + (course(a.courseId)?.title || "")).toLowerCase().includes(hq.toLowerCase()));
   const createDisabled = !!cid && isCourseLocked(course(cid));
   const counts = useMemo(() => {
     const o = {};
@@ -563,21 +566,31 @@ function Page({ uid, go, assignmentId, courseId }) {
     refreshTrainerStore(uid);
   };
 
+  const newForm = () => setForm({ courseId: pickCreateCourseId(courses, cid), title: "", dueDate: "", maxPoints: 100, status: "Published", description: "", rubric: [] });
+  const rel = (a) => {
+    if (!a.dueDate) return "No due date";
+    const d = new Date(a.dueDate + "T23:59:59"); const n = Math.round((d - Date.now()) / 86400000);
+    if (d < Date.now()) { const k = Math.max(1, Math.floor((Date.now() - d) / 86400000)); return "Closed " + k + " day" + (k === 1 ? "" : "s") + " ago"; }
+    return n <= 0 ? "Due today" : "In " + n + " day" + (n === 1 ? "" : "s");
+  };
   const tableBody = () => {
     if (pack?.hwErr && pack?.extrasReady) {
       return e("div", { className: "th2-err" }, pack.hwErr, " ", e("button", { className: "th2-btn", onClick: () => refreshTrainerStore(uid) }, "Try again"));
     }
-    const hHead = e("div", { className: "th2-rh th2-hgrid" },
-      e("div", null, "Homework"), e("div", null, "Due"), e("div", null, "Attempts"), e("div", { className: "th2-hvis" }, "Visibility"), e("div", null, "Status"), e("div", { className: "th2-hact" }, "Actions"), e("div", { className: "th2-hmenu", "aria-hidden": true }, "\u00a0")
-    );
+    const hHead = e("div", { className: "thx-row thx-h" }, e("div", null, "Homework"), e("div", null, "Due"), e("div", null, "Submitted"), e("div", null, "Graded"), e("div", null, "Status"), e("div", null, "Actions"));
     if (!pack || !pack.extrasReady) {
-      return e("div", { className: "th2-hgrid" }, hHead, [1,2,3,4].map((i) => e("div", { key: i, className: "th2-rr th2-sk" }, e("b", { style: { gridColumn: "1 / -1" } }))));
+      return e("div", { className: "thx-table" }, hHead, [1,2,3].map((i) => e("div", { key: i, className: "thx-row thx-skrow" }, e("div", { className: "thx-sk" }))));
     }
     if (!assigns.length) {
-      return e("div", { className: "th2-empty" }, e("p", null, "No homework yet", e("span", { style: { display: "block", marginTop: 4, fontSize: 13, lineHeight: 1.45, color: "#64748b", fontWeight: 400 } }, "Create homework and your students are notified straight away.")),
-        e("button", { type: "button", className: "th2-create", disabled: createDisabled, title: createDisabled ? "Course is completed" : "", onClick: () => setForm({ courseId: pickCreateCourseId(courses, cid), title: "", dueDate: "", maxPoints: 100, status: "Published", description: "", rubric: [] }) }, e(Plus), " Create homework"));
+      const filtered = inCourse.length > 0;
+      return e("div", { className: "thx-empty" },
+        e("span", { className: "thx-eico" }, e(KpiIco, { kind: "list" })),
+        e("b", null, filtered ? "Nothing matches this filter" : "No homework yet"),
+        e("p", null, filtered ? "Try another tab or clear the search." : "Create homework and your students are notified straight away."),
+        filtered ? e("button", { type: "button", className: "th2-btn", onClick: () => { setVisFilter("All"); setHq(""); } }, "Show all homework")
+          : e("button", { type: "button", className: "th2-create", disabled: createDisabled, title: createDisabled ? "Course is completed" : "", onClick: newForm }, e(Plus), " Create homework"));
     }
-    return e("div", { className: "th2-hgrid" }, hHead,
+    return e("div", { className: "thx-table" }, hHead,
       assigns.map((a) => {
         const total = ens.filter((en) => en.courseId === a.courseId && String(en.status || "").toLowerCase() !== "cancelled").length;
         const subN = subs.filter((s) => s.assignmentId === a.id && s.status !== "not_submitted").length;
@@ -587,45 +600,62 @@ function Page({ uid, go, assignmentId, courseId }) {
         const st = dueKind(a);
         const c = course(a.courseId);
         const pub = isPublished(a);
-        return e("div", { key: a.id, className: "th2-rr" },
-          e("div", { className: "th2-cmain", title: a.title }, e("button", { type: "button", className: "th2-back th2-ell", title: a.title, onClick: () => go("homework/" + a.id) }, a.title), e("span", { className: "th2-sub" }, c?.title || a.courseId, " ", e(StatusBadge, { course: c })), need ? e("span", { className: "th2-tograde" }, need + " to grade") : null),
-          e("div", { className: st.overdue ? "th2-overdue" : "", title: st.label }, st.label),
-          e("div", { title: subN + " / " + total }, e("span", { className: "th2-bar" }, subN + " / " + total, e("i", null, e("b", { style: { width: pct + "%" } }))), e("span", { className: "th2-sub" }, grN + " graded")),
-          e("div", { className: "th2-cvis", title: pub ? "Visible to students" : "Hidden from students" }, e("span", { className: "th2-vis " + (pub ? "pub" : "draft") }, e(Eye, { off: !pub }))),
-          e("div", null, e("span", { className: "th2-pill " + st.k }, st.l)),
-          e("div", { className: "th2-cact" }, e("button", { type: "button", className: "th2-review", onClick: () => go("homework/" + a.id) }, "Review")),
-          e("div", { className: "th2-cmenu" }, e(RowMenu, { locked: isCourseLocked(c), items: [
-            { label: "Edit", icon: "edit", lockWhenDone: true, onClick: () => setForm({ ...a, rubric: a.rubric || [] }) },
-            { label: pub ? "Unpublish" : "Publish", icon: pub ? "unpublish" : "publish", lockWhenDone: true, onClick: () => togglePub(a) },
-            { label: "Duplicate", icon: "dup", lockWhenDone: true, onClick: () => dup(a) },
-            { label: "Delete", icon: "del", danger: true, lockWhenDone: true, onClick: () => del(a) }
-          ] }))
+        const stK = !pub ? "draft" : st.overdue ? "closed" : st.k === "soon" ? "soon" : "open";
+        const stL = !pub ? "Draft" : st.overdue ? "Closed" : st.k === "soon" ? "Due soon" : "Open";
+        return e("div", { key: a.id, className: "thx-row" + (need ? " need" : "") },
+          e("div", { className: "thx-hw" },
+            e("button", { type: "button", className: "thx-title", title: a.title, onClick: () => go("homework/" + a.id) }, a.title),
+            e("small", { title: c?.title || "" }, c?.title || a.courseId, " · ", (Number(a.maxPoints) || 100) + " pts", isCourseLocked(c) ? " · Read only" : "")),
+          e("div", { className: "thx-due" + (st.overdue && pub ? " over" : "") }, e("b", null, st.label), e("small", null, rel(a))),
+          e("div", { className: "thx-subm" }, e("b", null, subN, e("span", null, " / " + total)), e("i", null, e("em", { style: { width: pct + "%" } }))),
+          e("div", { className: "thx-gr" }, e("b", null, grN, e("span", null, " / " + subN)), need ? e("span", { className: "thx-need" }, need + " to grade") : e("small", null, subN && grN === subN ? "All graded" : "—")),
+          e("div", null, e("span", { className: "thx-pill " + stK }, stL)),
+          e("div", { className: "thx-acts" },
+            e("button", { type: "button", className: "thx-btn" + (need ? " pri" : ""), onClick: () => go("homework/" + a.id) }, need ? "Grade" : "Review"),
+            e(RowMenu, { locked: isCourseLocked(c), items: [
+              { label: "Edit", icon: "edit", lockWhenDone: true, onClick: () => setForm({ ...a, rubric: a.rubric || [] }) },
+              { label: pub ? "Unpublish" : "Publish", icon: pub ? "unpublish" : "publish", lockWhenDone: true, onClick: () => togglePub(a) },
+              { label: "Duplicate", icon: "dup", lockWhenDone: true, onClick: () => dup(a) },
+              { label: "Delete", icon: "del", danger: true, lockWhenDone: true, onClick: () => del(a) }
+            ] }))
         );
       })
     );
   };
+  const totalN = inCourse.length;
+  const gradedN = gradedSubs.length;
+  const subAll = subs.filter((s) => s.status !== "not_submitted" && inCourse.some((a) => a.id === s.assignmentId)).length;
+  const gPct = subAll ? Math.round(100 * gradedN / subAll) : 0;
+  const curC = cid ? course(cid) : null;
+  const studentsN = cid ? (counts[cid]?.students || 0) : null;
 
-  return e("div", { className: "th2" },
+  return e("div", { className: "th2 thx" },
     e("div", { className: "th2-head" },
-      e("div", null, e("h2", null, "Homework"), e("p", null, "Assignments for your courses"),
-        e("div", { style: { marginTop: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } },
-          e(CourseSelect, { courses, cid, counts, countNoun: "homework", onPick: pick }),
-          e("div", { className: "th2-fchips" }, ["All","Published","Draft","To grade"].map((x) => e("button", { type: "button", key: x, className: "th2-fchip" + (visFilter === x ? " on" : ""), onClick: () => setVisFilter(x) }, x === "To grade" && totalAwait ? x + " · " + totalAwait : x)))
-        )),
+      e("div", null, e("h2", null, "Homework"), e("p", null, "Create, track and grade assignments")),
       e("div", { className: "th2-head-acts" },
-        e("button", { type: "button", className: "th2-btn th2-avgbtn", onClick: () => {
-          if (cid) go("homework-averages/" + cid);
-          else go("homework-averages");
-        } }, e(KpiIco, { kind: "chart" }), " Homework averages"),
-        e("button", { type: "button", className: "th2-create", disabled: createDisabled, title: createDisabled ? "Course is completed" : "",
-          onClick: () => { if (!createDisabled) setForm({ courseId: pickCreateCourseId(courses, cid), title: "", dueDate: "", maxPoints: 100, status: "Published", description: "", rubric: [] }); } }, e(Plus), " Create homework")
+        e("button", { type: "button", className: "th2-btn th2-avgbtn", onClick: () => { if (cid) go("homework-averages/" + cid); else go("homework-averages"); } }, e(KpiIco, { kind: "chart" }), " Homework averages"),
+        e("button", { type: "button", className: "th2-create", disabled: createDisabled, title: createDisabled ? "Course is completed" : "", onClick: () => { if (!createDisabled) newForm(); } }, e(Plus), " Create homework")
       )
     ),
-    e("div", { className: "th2-kpis" },
-      [["Total homework", assignsAll.filter((a) => !cid || a.courseId === cid).length, "blue", "list"], ["Awaiting grading", totalAwait, "violet", "check"], ["Overdue missing", overdueMiss, "amber", "alarm"], ["Average grade", avgAll, "teal", "chart"]].map(([l, v, k, ic]) =>
-        e("div", { className: "th2-kpi " + k, key: l }, e("span", { className: "ico" }, e(KpiIco, { kind: ic })), e("div", null, e("span", null, l), e("strong", null, String(v)))))
+    e("div", { className: "thx-course" },
+      e("label", null, "Course"),
+      e(CourseSelect, { courses, cid, counts, countNoun: "homework", onPick: pick }),
+      curC ? e("span", { className: "thx-meta" }, studentsN + " student" + (studentsN === 1 ? "" : "s"), " · ", totalN + " homework") : e("span", { className: "thx-meta" }, courses.length + " courses · " + totalN + " homework")
     ),
-    e("div", { className: "th2-card" }, tableBody()),
+    e("div", { className: "thx-bar" },
+      e("div", { className: "thx-tabs", role: "tablist" }, Object.keys(tabTest).map((t) =>
+        e("button", { key: t, type: "button", role: "tab", "aria-selected": visFilter === t, className: (visFilter === t ? "on" : "") + (t === "To grade" && tabCount[t] ? " hot" : ""), onClick: () => setVisFilter(t) }, t, e("span", null, String(tabCount[t]))))),
+      e("div", { className: "thx-search" },
+        e("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2 }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "M21 21l-4.3-4.3" })),
+        e("input", { placeholder: "Search homework", value: hq, onChange: (ev) => setHq(ev.target.value) }))
+    ),
+    e("div", { className: "thx-stats" },
+      e("div", { className: "thx-stat" }, e("strong", null, String(totalN)), e("span", null, "Homework"), e("small", null, tabCount.Open + " open · " + tabCount.Draft + " draft")),
+      e("div", { className: "thx-stat" + (totalAwait ? " hot" : "") }, e("strong", { className: "v" }, String(totalAwait)), e("span", null, "To grade"), e("small", null, totalAwait ? "Submissions waiting for you" : "You're all caught up")),
+      e("div", { className: "thx-stat" }, e("strong", { className: "a" }, String(overdueMiss)), e("span", null, "Missing after due date"), e("small", null, "Homework with missing work")),
+      e("div", { className: "thx-stat" }, e("strong", { className: "g" }, String(avgAll)), e("span", null, "Average grade"), e("div", { className: "thx-meter" }, e("i", { style: { width: gPct + "%" } })), e("small", null, gPct + "% of submissions graded"))
+    ),
+    tableBody(),
     form ? e(HomeworkFormV2, { form, courses, uid, CourseSelect, onClose: () => setForm(null), onSaved: () => refreshTrainerStore(uid) }) : null
   );
 }
