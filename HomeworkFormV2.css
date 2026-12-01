@@ -161,3 +161,33 @@
 .qfx .th2-addtile:hover { border-color:#2563EB; background:#EFF6FF; }
 .qfx .th2-addtile::before { content:"+ "; }
 @media (max-width:620px) { .qfx .th2-addbar { grid-template-columns:1fr 1fr; } }
+/* quiz question builder v2 */
+.qfx .th2-qbuild { background:#fff !important; border:1px solid #E2E8F0 !important; border-left:4px solid #2563EB !important; border-radius:14px !important; padding:14px 16px !important; display:grid; gap:12px; box-shadow:0 1px 2px rgba(15,39,71,.04); }
+.qfx .th2-qbuild-h { display:grid !important; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"no kinds pts" "text text text"; gap:10px 12px; align-items:center; }
+.qfx .qfx-qno { grid-area:no; background:#EFF6FF; color:#1D4ED8; border-radius:8px; padding:4px 9px; font:700 13px "Space Grotesk", sans-serif; letter-spacing:0; }
+.qfx .th2-kindpills { grid-area:kinds; display:flex; flex-wrap:wrap; gap:6px; }
+.qfx .th2-kindpills button { height:30px; padding:0 12px; border-radius:999px; border:1px solid #E2E8F0; background:#F8FAFC; font:600 12.5px "IBM Plex Sans", sans-serif; color:#475569; cursor:pointer; }
+.qfx .th2-kindpills button.on { background:#0F2747; border-color:#0F2747; color:#fff; }
+.qfx .th2-pts { grid-area:pts; display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#64748B; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:3px 10px 3px 4px; }
+.qfx .th2-pts input { width:52px !important; height:32px !important; border:1px solid #D5DDE8 !important; border-radius:8px !important; text-align:center; font:700 14px "IBM Plex Sans", sans-serif !important; padding:0 !important; background:#fff; }
+.qfx .th2-qbuild-h textarea { grid-area:text; width:100%; min-height:64px; border:1px solid #D5DDE8; border-radius:12px; padding:12px 14px; font:500 15px/1.45 "IBM Plex Sans", sans-serif; color:#0F172A; resize:vertical; background:#fff; box-sizing:border-box; }
+.qfx .th2-qbuild-h textarea:focus, .qfx .th2-optrow input:focus { outline:3px solid #BFDBFE; border-color:#2563EB; }
+.qfx .th2-opts { display:grid; gap:8px; }
+.qfx .th2-optrow { display:grid !important; grid-template-columns:32px minmax(0,1fr) auto auto; gap:8px; align-items:center; }
+.qfx .th2-let { width:32px; height:32px; border-radius:8px; background:#F1F5F9; color:#334155; display:grid; place-items:center; font:700 13px "Space Grotesk", sans-serif; }
+.qfx .th2-optrow input { height:42px !important; border:1px solid #D5DDE8 !important; border-radius:10px !important; padding:0 12px !important; font:14px "IBM Plex Sans", sans-serif; background:#fff; min-width:0; }
+.qfx .th2-oktog { height:34px; min-width:0; width:auto !important; padding:0 12px; border-radius:999px; border:1px solid #D5DDE8; background:#fff; color:#64748B; font:600 12.5px "IBM Plex Sans", sans-serif; cursor:pointer; white-space:nowrap; }
+.qfx .th2-oktog:hover { border-color:#16A34A; color:#15803D; }
+.qfx .th2-oktog.on { background:#DCFCE7 !important; border-color:#86EFAC !important; color:#15803D !important; }
+.qfx .th2-optrow:has(.th2-oktog.on) .th2-let { background:#16A34A; color:#fff; }
+.qfx .th2-optrow:has(.th2-oktog.on) input { border-color:#86EFAC !important; background:#F0FDF4; }
+.qfx .th2-optrow .th2-btn { width:34px; height:34px; padding:0; border-radius:9px; border:1px solid #E2E8F0; background:#fff; color:#94A3B8; }
+.qfx .th2-optrow .th2-btn:hover { color:#DC2626; border-color:#FECACA; background:#FEF2F2; }
+.qfx .th2-opts > .th2-btn { justify-self:start; height:34px; padding:0 12px; border:1px dashed #94A3B8; border-radius:10px; background:#fff; color:#2563EB; font:600 13px "IBM Plex Sans", sans-serif; }
+.qfx .th2-tf2 { display:flex; gap:8px; }
+.qfx .th2-tf2 button { flex:1; height:42px; border-radius:10px; border:1px solid #D5DDE8; background:#fff; font:600 14px "IBM Plex Sans", sans-serif; cursor:pointer; }
+.qfx .th2-tf2 button.on { background:#DCFCE7; border-color:#86EFAC; color:#15803D; }
+.qfx .th2-qfoot { display:flex; gap:6px; justify-content:flex-end; border-top:1px solid #F1F5F9; padding-top:10px; }
+.qfx .th2-qfoot .th2-btn { height:32px; padding:0 11px; border-radius:9px; border:1px solid #E2E8F0; background:#fff; font:600 12.5px "IBM Plex Sans", sans-serif; color:#475569; }
+.qfx .th2-qfoot .th2-btn:last-child { color:#DC2626; border-color:#FECACA; }
+@media (max-width:620px) { .qfx .th2-qbuild-h { grid-template-columns:auto 1fr; grid-template-areas:"no pts" "kinds kinds" "text text"; } .qfx .th2-pts { justify-self:end; } }

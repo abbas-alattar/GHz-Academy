@@ -219,11 +219,11 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
         e("div", { className: "th2-sec" }, e("h4", null, e("b", null, "Questions"), e("small", null, (f.questions || []).length + " question" + ((f.questions || []).length === 1 ? "" : "s") + " · " + tot + " points total")),
         (f.questions || []).map((q, i) => e("div", { key: i, className: "th2-qbuild k-" + kindOf(q) },
           e("div", { className: "th2-qbuild-h" },
-            e("span", { className: "th2-drag", "aria-hidden": true }, "⋮⋮"),
+            e("span", { className: "th2-drag qfx-qno", "aria-hidden": true }, "Q" + (i + 1)),
             e("div", { className: "th2-kindpills" },
               [["mcq", "Multiple choice"], ["tf", "True / False"], ["short", "Short answer"], ["essay", "Essay"]].map(([k, l]) =>
                 e("button", { type: "button", key: k, className: kindOf(q) === k ? "on" : "", onClick: () => { const nq = blankQ(k); nq.text = q.text; nq.points = q.points; setQ(i, nq); } }, l))),
-            e("textarea", { placeholder: "Question", value: q.text, onChange: (ev) => setQ(i, { text: ev.target.value }) }),
+            e("textarea", { placeholder: "Type your question…", rows: 2, value: q.text, onChange: (ev) => setQ(i, { text: ev.target.value }) }),
             e("span", { className: "th2-pts" }, e("input", { type: "number", min: 1, value: q.points, onChange: (ev) => setQ(i, { points: Number(ev.target.value) }) }), " pts")
           ),
           err["q" + i] ? e("span", { className: "th2-ferr" }, err["q" + i]) : null,
@@ -232,8 +232,8 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
           kindOf(q) === "mcq" ? e("div", { className: "th2-opts" },
             (q.options || []).map((o, oi) => e("div", { key: oi, className: "th2-optrow" },
               e("span", { className: "th2-let" }, letters[oi] || oi),
-              e("input", { value: o, onChange: (ev) => { const op = (q.options || []).slice(); op[oi] = ev.target.value; setQ(i, { options: op }); } }),
-              e("button", { type: "button", className: "th2-oktog" + (Number(q.correct) === oi ? " on" : ""), onClick: () => setQ(i, { correct: oi }), "aria-label": "Correct" }, "✓"),
+              e("input", { value: o, placeholder: "Option " + (letters[oi] || oi + 1), onChange: (ev) => { const op = (q.options || []).slice(); op[oi] = ev.target.value; setQ(i, { options: op }); } }),
+              e("button", { type: "button", className: "th2-oktog" + (Number(q.correct) === oi ? " on" : ""), onClick: () => setQ(i, { correct: oi }), "aria-label": "Mark as correct answer", title: "Mark as correct answer" }, Number(q.correct) === oi ? "✓ Correct" : "Mark correct"),
               (q.options || []).length > 2 ? e("button", { type: "button", className: "th2-btn", onClick: () => { const op = (q.options || []).filter((_, n) => n !== oi); setQ(i, { options: op, correct: Math.min(Number(q.correct) || 0, op.length - 1) }); } }, "×") : null
             )),
             (q.options || []).length < 8 ? e("button", { type: "button", className: "th2-btn", onClick: () => setQ(i, { options: [...(q.options || []), ""] }) }, "+ Add option") : null
