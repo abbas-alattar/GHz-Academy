@@ -268,7 +268,8 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
         e("optgroup", { label: "Completed courses" }, done.map((c) => e("option", { key: c.id, value: c.id }, c.title)))
       ),
       course ? e("span", { className: "agv2-st " + stClass(course.status), title: courseStatusLabel(course) }, statusChipShort(course)) : null,
-      course ? e("span", { className: "agv2-tr" }, trainerLine) : null
+      course ? e("span", { className: "agv2-tr" }, trainerLine) : null,
+      course ? e("span", { className: "agx-pm", title: "Students need at least this final grade to pass" }, "Pass mark ", e("b", null, passMark + " / 100")) : null
     ),
     e("div", { className: "agx-bar" },
       e("div", { className: "agx-tabs", role: "tablist" }, ["All", "Passed", "Failed", "In progress"].map((k) => e("button", { type: "button", key: k, role: "tab", "aria-selected": stF === k, className: "agx-tab" + (stF === k ? " on" : ""), onClick: () => setStF(k) }, k))),
