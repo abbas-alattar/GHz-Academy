@@ -252,26 +252,29 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
       e("p", { className: "agv2-err" }, String(error), " ", e("button", { type: "button", className: "agv2-csv", onClick: onRetry }, "Try again"))
     );
   }
-  return e("div", { className: "admin-grades agv2" },
+  return e("div", { className: "admin-grades agv2 agx" },
     e("div", { className: "agv2-head" },
       e("div", null, e("h2", null, "Grades"), e("p", { className: "sub" }, "Scores, averages and results per course")),
-      e("div", { className: "agv2-act" },
+      e("div", { className: "agv2-act agx-hacts" },
         e("button", { type: "button", className: "agv2-csv", onClick: exportCsv }, "Export CSV"),
         e("button", { type: "button", className: "agv2-csv", disabled: recalc.phase === "scan" || recalc.phase === "write", onClick: () => runRecalc(false) }, recalc.phase === "scan" ? "Scanning…" : "Recalculate all grades"),
         e(AdminPdfButton, { getData: pdfData, page: "Grades" })
       )
     ),
-    e("div", { className: "agv2-act" },
-      e("select", { className: "agv2-sel", value: cid, "aria-label": "Course", onChange: (ev) => setCourseId(ev.target.value) },
+    e("div", { className: "agx-course" },
+      e("label", { className: "agx-clab" }, "Course"),
+      e("select", { className: "agv2-sel agx-csel", value: cid, "aria-label": "Course", onChange: (ev) => setCourseId(ev.target.value) },
         e("optgroup", { label: "Active courses" }, active.map((c) => e("option", { key: c.id, value: c.id }, c.title))),
         e("optgroup", { label: "Completed courses" }, done.map((c) => e("option", { key: c.id, value: c.id }, c.title)))
       ),
       course ? e("span", { className: "agv2-st " + stClass(course.status), title: courseStatusLabel(course) }, statusChipShort(course)) : null,
-      course ? e("span", { className: "agv2-tr" }, trainerLine) : null,
-      e("input", { className: "agv2-in", placeholder: "Search name or Student ID", value: q, onChange: (ev) => setQ(ev.target.value) }),
-      e("select", { className: "agv2-sel", value: stF, "aria-label": "Status", onChange: (ev) => setStF(ev.target.value) },
-        e("option", null, "All"), e("option", null, "Passed"), e("option", null, "Failed"), e("option", null, "In progress")
-      )
+      course ? e("span", { className: "agv2-tr" }, trainerLine) : null
+    ),
+    e("div", { className: "agx-bar" },
+      e("div", { className: "agx-tabs", role: "tablist" }, ["All", "Passed", "Failed", "In progress"].map((k) => e("button", { type: "button", key: k, role: "tab", "aria-selected": stF === k, className: "agx-tab" + (stF === k ? " on" : ""), onClick: () => setStF(k) }, k))),
+      e("label", { className: "agx-search" },
+        e("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, e("circle", { cx: 11, cy: 11, r: 7 }), e("path", { d: "m20 20-3.5-3.5" })),
+        e("input", { placeholder: "Search name or Student ID", value: q, onChange: (ev) => setQ(ev.target.value), "aria-label": "Search students" }))
     ),
     error ? e("p", { className: "agv2-err" }, String(error), " ", e("button", { type: "button", className: "agv2-csv", onClick: onRetry }, "Try again")) : null,
     recalc.phase === "preview" ? e("div", { className: "agv2-card", style: { margin: "12px 0", padding: 16 } },
@@ -289,7 +292,8 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
         e("div", { className: "agv2-stat", key: lab },
           e("strong", { className: cls }, loading ? e("span", { className: "agv2-sk" }) : String(n ?? "—")),
           e("span", null, lab),
-          lab === "Class average" ? e("div", { className: "agv2-note" }, "Pass mark " + passMark) : ((lab === "Passed" || lab === "Failed") ? e("div", { className: "agv2-note" }, "IP: " + ipCount + " students") : null)
+          lab === "Class average" ? e("div", { className: "agv2-note" }, "Pass mark " + passMark) : ((lab === "Passed" || lab === "Failed") ? e("div", { className: "agv2-note" }, ipCount ? ipCount + " still in progress" : "Pass mark " + passMark) : null),
+          lab === "Class average" && Number.isFinite(Number(classAvg)) ? e("div", { className: "agx-meter" }, e("i", { style: { width: Math.min(100, Number(classAvg)) + "%", background: Number(classAvg) >= passMark ? "#16A34A" : "#DC2626" } }), e("b", { style: { left: passMark + "%" } })) : null
         ))
     ),
     e(Boundary, { onRetry },
@@ -312,7 +316,7 @@ function App({ courses, courseId, setCourseId, pack, loading, error, onRetry, tr
               const low = v != null && v < passMark;
               return e("div", { key: c.id, className: v == null ? "agv2-z" : (low ? "agv2-low" : "") }, v == null ? "—" : fmt1(v));
             }),
-            e("div", { className: "agv2-avg", title: r.unpublished || r.missing || !Number.isFinite(r.avg) ? "The trainer has not saved this part yet" : "" }, r.unpublished || r.missing || !Number.isFinite(r.avg) ? "Not saved yet" : fmt1(r.avg)),
+            e("div", { className: "agv2-avg", title: r.unpublished || r.missing || !Number.isFinite(r.avg) ? "The trainer has not saved this part yet" : "" }, r.unpublished || r.missing || !Number.isFinite(r.avg) ? e("span", { className: "agx-na" }, "—") : e("span", { className: "agx-avg " + (r.avg >= passMark ? "p" : "f") }, e("b", null, fmt1(r.avg)), e("i", null, e("u", { style: { width: Math.min(100, r.avg) + "%" } })))),
             e("div", { className: "agv2-pills" },
               r.unpublished || r.missing || !Number.isFinite(r.avg) ? e("span", { className: "agv2-pill i", title: "The trainer has not saved this part yet" }, "Not saved yet") :
               e("span", { className: "agv2-pill " + (r.info?.result === "Passed" ? "p" : r.info?.result === "Failed" ? "f" : "i") }, r.info?.result || "In progress")
