@@ -142,3 +142,27 @@
 .agx-colh button small { color:#2563EB; font-weight:700; }
 .agx-colh .agx-final button { align-items:flex-end; }
 .agx-legend { display:none !important; }
+/* Bordered table look */
+.agx .agx-srow { grid-template-columns:minmax(200px, 240px) minmax(0, 1fr) 150px !important; gap:0 !important; padding:0 !important; border-top:1px solid #E2E8F0 !important; align-items:stretch !important; }
+.agx .agx-srow::before { display:none !important; }
+.agx .agx-srow > * { padding:12px 14px; display:flex; align-items:center; }
+.agx .agx-srow > .agx-who, .agx .agx-srow > div:first-child { border-right:1px solid #E2E8F0; }
+.agx .agx-parts { padding:0 !important; gap:0 !important; align-items:stretch; }
+.agx .agx-part { border:0 !important; border-right:1px solid #E2E8F0 !important; border-radius:0 !important; min-height:56px; background:transparent !important; }
+.agx .agx-part.ok .agx-pv { color:#15803D; } .agx .agx-part.low .agx-pv { color:#B45309; }
+.agx .agx-part.low { background:#FFFBEB !important; }
+.agx .agx-final { flex-direction:row !important; justify-content:flex-end !important; align-items:center !important; gap:10px !important; }
+.agx .agx-fv { font-size:18px !important; }
+.agx .agx-colh > * { padding:10px 14px; }
+.agx .agx-colh .agx-parts button { border-right:1px solid #E2E8F0; padding:10px 6px; height:100%; justify-content:center; }
+.agx .agx-colh { background:#F1F5F9 !important; }
+.agx .agx-sum { background:#F8FAFC !important; font-weight:700; }
+.agx .agx-srow:not(.agx-colh):hover { background:#F7FAFF; }
+.agx .agx-list { border:1px solid #E2E8F0; }
+@media (max-width: 900px) { .agx .agx-srow { grid-template-columns:minmax(0,1fr) auto !important; } .agx .agx-parts { border-top:1px solid #E2E8F0; } }
+/* Bordered table: keep score cells aligned under headings */
+.agx .agx-srow { grid-template-columns:minmax(200px, 240px) minmax(0, 1fr) 180px !important; }
+.agx .agx-srow > .agx-parts { display:grid !important; grid-template-columns:repeat(var(--n,3), minmax(0,1fr)) !important; }
+.agx .agx-parts > * { width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
+.agx .agx-fv { white-space:nowrap; }
+.agx .agx-sum .agx-res, .agx .agx-final > span { white-space:nowrap; }
