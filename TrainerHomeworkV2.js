@@ -501,7 +501,12 @@ function Page({ uid, go, assignmentId, courseId }) {
   const ens = pack?.enrollments || [];
   const course = (id) => courses.find((c) => c.id === id);
   const awaiting = (a) => subs.filter((s) => s.assignmentId === a.id && (s.status === "submitted")).length;
-  let assigns = assignsAll.filter((a) => !cid || a.courseId === cid).slice().sort((a, b) => dueKind(a).t - dueKind(b).t);
+  const rankA = (a) => { const lk = isCourseLocked(course(a.courseId)) ? 2 : 0; const d = dueKind(a); return lk + (isPublished(a) && d.overdue ? 1 : 0); };
+  let assigns = assignsAll.filter((a) => !cid || a.courseId === cid).slice().sort((a, b) => {
+    const r = rankA(a) - rankA(b); if (r) return r;
+    const da = dueKind(a).t, db = dueKind(b).t;
+    return rankA(a) % 2 ? db - da : da - db;
+  });
   const inCourse = assigns;
   const tabTest = { All: () => true, "To grade": (a) => awaiting(a) > 0, Open: (a) => isPublished(a) && !dueKind(a).overdue, Closed: (a) => isPublished(a) && dueKind(a).overdue, Draft: (a) => !isPublished(a) };
   const tabCount = Object.fromEntries(Object.keys(tabTest).map((k) => [k, inCourse.filter(tabTest[k]).length]));

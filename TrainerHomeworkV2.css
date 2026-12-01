@@ -579,3 +579,7 @@
   .thx-row > .thx-acts { grid-column:2 / -1 !important; justify-content:flex-end !important; }
   .thx-due small { white-space:normal; }
 }
+.thx-row { grid-template-columns:minmax(220px,2fr) 140px 140px 130px 110px 200px; }
+.thx-acts { flex-wrap:nowrap !important; }
+.thx-acts > *:last-child { flex:0 0 auto; margin-left:auto; }
+@media (max-width: 1180px) and (min-width: 901px) { .thx-row { grid-template-columns:minmax(180px,2fr) 124px 116px 110px 100px 190px; } }
