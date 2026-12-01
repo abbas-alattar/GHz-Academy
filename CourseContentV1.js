@@ -652,6 +652,7 @@ function App({ opts }) {
       const snap = await withTimeout(getDoc(doc(db, "courses", courseId)));
       if (!snap.exists()) throw Object.assign(new Error("not-found"), { code: "not-found" });
       const c = { id: snap.id, ...snap.data() };
+      if (role !== "admin" && String(c.status || "") === "Archived") { setDenied(true); return; }
       if (role === "student") {
         const en = await withTimeout(getDocs(query(collection(db, "enrollments"), where("uid", "==", uid), where("courseId", "==", courseId))));
         if (!en.docs.length) { setDenied(true); return; }

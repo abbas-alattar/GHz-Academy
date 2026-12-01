@@ -181,7 +181,7 @@ function Host() {
     let cs = [];
     try {
       const snap = await withTimeout(getDocs(query(collection(db, "courses"), where("trainerIds", "array-contains", uid))), 10000);
-      cs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      cs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
       setCourses(cs);
     } catch { setCourses([]); }
     try {

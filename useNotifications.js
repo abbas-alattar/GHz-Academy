@@ -217,7 +217,7 @@ export async function loadNotifications({ role, uid, force }) {
     ]);
     buildStudentItemsFromStore(uid, getStudentStore()).forEach(keep);
   } else if (role === "trainer") {
-    const cs = rows(await settled("courses", () => getDocs(query(collection(db, "courses"), where("trainerIds", "array-contains", uid)))));
+    const cs = rows(await settled("courses", () => getDocs(query(collection(db, "courses"), where("trainerIds", "array-contains", uid))))).filter((c) => String(c.status || "") !== "Archived");
     cs.forEach((c) => {
       const t = c.title || c.id;
       const when = msOf(c.trainerAssigned?.[uid]);

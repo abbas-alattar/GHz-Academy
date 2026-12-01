@@ -27,22 +27,46 @@ function nextId(rows) {
   return "c" + n;
 }
 
+const SRC_INFO = {
+  manual: { label: "Manual", hint: "Trainer enters the mark" },
+  attendance: { label: "Attendance", hint: "From attendance records" },
+  homework: { label: "Homework", hint: "Average of homework grades" },
+  quiz: { label: "Quizzes", hint: "Average of quiz scores" }
+};
+const PALETTE = ["#2563EB", "#2EC8FF", "#16A34A", "#7C3AED", "#F59E0B", "#EC4899", "#0E7490", "#DC2626"];
+function ensureGdCss() {
+  if (document.getElementById("gd2-css")) return;
+  const l = document.createElement("link"); l.id = "gd2-css"; l.rel = "stylesheet"; l.href = "./GradeDistribution.css?v=1"; document.head.appendChild(l);
+}
+
 export function openGradeDistribution(course, toast) {
-  const modal = document.getElementById("modal");
   if (!course?.id) return;
-  modal.classList.remove("hidden");
-  modal.innerHTML = `<div class="sheet" style="width:min(1100px,100%)"><h2>Grade Distribution</h2><div id="gdBody"><p>Loading the scheme…</p></div></div>`;
-  const body = modal.querySelector("#gdBody");
+  ensureGdCss();
+  document.querySelectorAll(".gd2-dim").forEach((x) => x.remove());
+  const wrap = document.createElement("div");
+  wrap.className = "gd2-dim";
+  wrap.innerHTML = `<div class="gd2" role="dialog" aria-modal="true" aria-label="Grade distribution"><div class="gd2-load"><span></span><span></span><span></span></div></div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.querySelector(".gd2");
+  let dirty = false;
+  const close = async () => {
+    if (dirty) { try { const m = await import("./dialogs.js?v=r2"); if (!await m.ask("Discard your changes to the grade distribution?")) return; } catch (_) {} }
+    document.removeEventListener("keydown", onKey, true); wrap.remove();
+  };
+  const onKey = (ev) => { if (ev.key === "Escape" && !ev.target.closest?.("select")) { ev.preventDefault(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  wrap.addEventListener("mousedown", (ev) => { if (ev.target === wrap) close(); });
   const fail = (step, e) => {
     const code = (e && (e.code || e.message)) || e;
-    body.innerHTML = `<p class="banner">This section could not load<br>${step}: ${code}</p><button class="btn btn-ghost" type="button" id="gdClose">Close</button>`;
-    body.querySelector("#gdClose").onclick = () => modal.classList.add("hidden");
+    box.innerHTML = `<div class="gd2-fail"><h3>This section could not load</h3><p>${esc(step)}: ${esc(code)}</p><button type="button" class="gd2-btn" data-x>Close</button></div>`;
+    box.querySelector("[data-x]").onclick = close;
   };
   (async () => {
     let passMark = 60;
     let components = defaults();
     let origById = {};
     let hasSavedScores = false;
+    let isNew = true;
     try {
       const snap = await getDoc(doc(db, "gradeSchemes", course.id));
       if (snap.exists()) {
@@ -50,167 +74,123 @@ export function openGradeDistribution(course, toast) {
         passMark = Number(d.passMark);
         if (!Number.isFinite(passMark)) passMark = 60;
         if (Array.isArray(d.components) && d.components.length) {
-          components = d.components.map((c, i) => ({
-            id: c.id || ("c" + (i + 1)),
-            title: c.title || "",
-            weight: Number(c.weight) || 0,
-            source: kindFrom(c)
-          }));
+          isNew = false;
+          components = d.components.map((c, i) => ({ id: c.id || ("c" + (i + 1)), title: c.title || "", weight: Number(c.weight) || 0, source: kindFrom(c) }));
           origById = Object.fromEntries(components.map((c) => [c.id, c.source]));
         }
       }
-      try {
-        const qs = await getDocs(query(collection(db, "gradeScores"), where("courseId", "==", course.id)));
-        hasSavedScores = !qs.empty;
-      } catch (_) { hasSavedScores = false; }
+      try { const qs = await getDocs(query(collection(db, "gradeScores"), where("courseId", "==", course.id))); hasSavedScores = !qs.empty; } catch (_) { hasSavedScores = false; }
     } catch (e) { fail("gradeSchemes", e); return; }
 
+    const total = () => components.reduce((n, c) => n + (Number(c.weight) || 0), 0);
+    const autoDup = () => ["attendance", "homework", "quiz"].find((src) => components.filter((c) => c.source === src).length > 1);
+    const color = (i) => PALETTE[i % PALETTE.length];
+    const donut = () => {
+      const R = 54, C = 2 * Math.PI * R; let off = 0;
+      const t = Math.max(100, total());
+      const arcs = components.map((c, i) => { const len = (Math.max(0, Number(c.weight) || 0) / t) * C; const a = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${color(i)}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" />`; off += len; return a; }).join("");
+      const tt = total();
+      return `<svg viewBox="0 0 140 140" class="gd2-donut" aria-hidden="true"><circle r="${R}" cx="70" cy="70" fill="none" stroke="#EEF2F7" stroke-width="18"/><g transform="rotate(-90 70 70)">${arcs}</g><text x="70" y="66" text-anchor="middle" class="gd2-dt ${tt === 100 ? "ok" : "bad"}">${tt}%</text><text x="70" y="86" text-anchor="middle" class="gd2-ds">of 100</text></svg>`;
+    };
+    const status = () => {
+      const t = total(), dup = autoDup(), noTitle = components.some((c) => !String(c.title || "").trim());
+      if (!components.length) return { ok: false, msg: "Add at least one section" };
+      if (dup) return { ok: false, msg: "Only one section can use " + SRC_INFO[dup].label };
+      if (noTitle) return { ok: false, msg: "Every section needs a name" };
+      if (t !== 100) return { ok: false, msg: t < 100 ? (100 - t) + "% left to assign" : (t - 100) + "% over 100, reduce some weights" };
+      return { ok: true, msg: "Weights add up to 100%" };
+    };
+    const flippedList = () => components.filter((c) => { const was = origById[c.id]; return was && ((was === "manual") !== (c.source === "manual")); });
+
+    const paintSummary = () => {
+      const st = status();
+      box.querySelector(".gd2-sum-chart").innerHTML = donut();
+      box.querySelector(".gd2-legend").innerHTML = components.map((c, i) => `<li><i style="background:${color(i)}"></i><span>${esc(c.title || "Untitled")}</span><b>${Number(c.weight) || 0}%</b></li>`).join("");
+      const s = box.querySelector(".gd2-state"); s.className = "gd2-state " + (st.ok ? "ok" : "bad"); s.textContent = (st.ok ? "✓ " : "") + st.msg;
+      box.querySelector("[data-save]").disabled = !st.ok;
+      const fl = flippedList();
+      const w = box.querySelector(".gd2-warn");
+      if (hasSavedScores && fl.length) { w.hidden = false; w.textContent = "Trainers already saved marks for this course. Changing manual/auto for " + fl.map((c) => c.title || c.id).join(", ") + " means those marks will be recalculated or ignored. Old stored scores are kept."; }
+      else w.hidden = true;
+      box.querySelectorAll(".gd2-row").forEach((row) => {
+        const i = +row.dataset.i; const wv = Number(components[i].weight) || 0;
+        row.querySelector(".gd2-bar i").style.width = Math.min(100, wv) + "%";
+      });
+      const pm = box.querySelector("#gdPass"); const pv = box.querySelector(".gd2-passv"); if (pv) pv.textContent = (Number(pm.value) || 0) + " / 100";
+    };
     const paint = () => {
-      const total = components.reduce((n, c) => n + Number(c.weight || 0), 0);
-      const titlesOk = components.every((c) => String(c.title || "").trim());
-      const ok = total === 100 && titlesOk && components.length > 0;
-      const remain = 100 - total;
-      body.innerHTML = `
-        <p style="color:var(--muted);margin:-4px 0 16px">${esc(course.title || "")}</p>
-        <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:14px">
-          <div><label>Pass mark (out of 100)</label><input id="gdPass" type="number" min="0" max="100" value="${passMark}" /></div>
-          <div id="gdTotal" style="text-align:right;font-weight:700;font-size:1.2rem;color:${total===100?"#166534":"#b91c1c"}">Total ${total} / 100</div>
-        </div>
-        <div id="gdStack" style="display:flex;height:16px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-bottom:10px">
-          ${components.map((c,i)=>`<div title="${esc(c.title)} ${c.weight}%" style="flex:0 0 ${Math.max(0,Number(c.weight)||0)}%;background:${hues[i%hues.length]}"></div>`).join("")}
-        </div>
-        <div id="gdLegend" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:16px;font-size:.82rem">
-          ${components.map((c,i)=>`<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${hues[i%hues.length]};display:inline-block"></i>${esc(c.title||"Untitled")} · ${c.weight}%</span>`).join("")}
-        </div>
-        <div class="table-wrap"><table class="data"><thead><tr>
-          <th style="width:48px">#</th>
-          <th>Section</th>
-          <th style="width:210px">Source</th>
-          <th style="width:100px">Weight %</th>
-          <th style="width:140px">Share</th>
-          <th style="width:220px">Order</th>
-        </tr></thead><tbody>
-        ${components.map((c,i)=>`<tr class="gd-row" data-i="${i}">
-          <td style="color:var(--muted);font-weight:600;vertical-align:middle">${i+1}</td>
-          <td style="vertical-align:middle"><input data-title placeholder="Section title" value="${esc(c.title)}" />${c.source!=="manual"?` <span class="badge badge-open">Auto</span>`:""}</td>
-          <td style="vertical-align:middle"><select data-src>${SOURCES.map((s)=>`<option value="${s.id}" ${normSource(c.source)===s.id?"selected":""}>${s.label}</option>`).join("")}</select></td>
-          <td style="vertical-align:middle"><input data-w type="number" min="0" max="100" value="${c.weight}" /></td>
-          <td style="vertical-align:middle">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0">
-              <div style="flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div data-bar style="height:100%;width:${Math.min(100,Number(c.weight)||0)}%;background:${hues[i%hues.length]}"></div></div>
-              <span data-pct style="flex:0 0 42px;font-size:.8rem;color:var(--muted)">${c.weight}%</span>
+      box.innerHTML = `
+        <header class="gd2-h">
+          <div><small>Grade distribution${isNew ? " · new" : ""}</small><h2>${esc(course.title || "Course")}</h2></div>
+          <div class="gd2-hacts"><button type="button" class="gd2-btn" data-x>Cancel</button><button type="button" class="gd2-btn pri" data-save>Save</button><button type="button" class="gd2-x" data-x aria-label="Close">×</button></div>
+        </header>
+        <div class="gd2-body">
+          <div class="gd2-main">
+            <div class="gd2-sec-h"><div><h3>Sections</h3><p>Each section's weight counts toward the final grade. Auto sections are calculated from the portal.</p></div>
+              <div class="gd2-presets"><button type="button" class="gd2-btn sm" data-preset="default">Use template</button><button type="button" class="gd2-btn sm" data-preset="even">Split evenly</button></div></div>
+            <div class="gd2-list">
+              ${components.map((c, i) => `<div class="gd2-row" data-i="${i}">
+                <span class="gd2-dot" style="background:${color(i)}"></span>
+                <div class="gd2-name"><input data-title value="${esc(c.title)}" placeholder="Section name" aria-label="Section name" />
+                  <div class="gd2-src" role="radiogroup" aria-label="Source">${Object.entries(SRC_INFO).map(([k, v]) => `<button type="button" data-src="${k}" class="${c.source === k ? "on" : ""}" title="${esc(v.hint)}" aria-pressed="${c.source === k}">${v.label}</button>`).join("")}</div></div>
+                <div class="gd2-w"><button type="button" data-step="-5" aria-label="Decrease">−</button><input data-w type="number" min="0" max="100" value="${Number(c.weight) || 0}" aria-label="Weight" /><span>%</span><button type="button" data-step="5" aria-label="Increase">+</button></div>
+                <div class="gd2-bar"><i style="background:${color(i)}"></i></div>
+                <div class="gd2-ord"><button type="button" data-up ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button type="button" data-dn ${i === components.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button><button type="button" data-rm class="rm" aria-label="Remove section">✕</button></div>
+              </div>`).join("")}
             </div>
-          </td>
-          <td style="vertical-align:middle;white-space:nowrap">
-            <button class="btn btn-sm btn-ghost" type="button" data-up>Up</button>
-            <button class="btn btn-sm btn-ghost" type="button" data-dn>Down</button>
-            <button class="btn btn-sm btn-warn" type="button" data-rm>Remove</button>
-          </td>
-        </tr>`).join("")}
-        <tr><td></td><td style="color:var(--muted)">Remaining</td><td></td><td colspan="3" id="gdRemain" style="font-weight:700;color:${remain===0?"#166534":"#b91c1c"}">${remain}%</td></tr>
-        </tbody></table></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
-          <button class="btn btn-sm btn-ghost" type="button" id="gdAdd" style="width:auto;margin:0">Add section</button>
-          <button class="btn" type="button" id="gdSave" style="width:auto;margin:0" ${ok?"":"disabled"}>Save</button>
-          <button class="btn btn-ghost" type="button" id="gdClose" style="width:auto;margin:0">Close</button>
+            <button type="button" class="gd2-add" data-add>+ Add section</button>
+            <p class="gd2-warn" hidden></p>
+          </div>
+          <aside class="gd2-side">
+            <div class="gd2-card"><h4>Overview</h4><div class="gd2-sum-chart"></div><p class="gd2-state"></p><ul class="gd2-legend"></ul></div>
+            <div class="gd2-card"><h4>Pass mark</h4><p class="gd2-hint">Students at or above this final grade pass and can receive a certificate.</p>
+              <div class="gd2-pass"><input id="gdPass" type="range" min="0" max="100" step="1" value="${passMark}" aria-label="Pass mark" /><b class="gd2-passv">${passMark} / 100</b></div></div>
+            <div class="gd2-card gd2-help"><h4>How sources work</h4><ul>${Object.values(SRC_INFO).map((v) => `<li><b>${v.label}</b> · ${esc(v.hint)}</li>`).join("")}</ul><p class="gd2-hint">Each auto source can be used once.</p></div>
+          </aside>
         </div>
-        <p id="gdWarn" style="display:none;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:.9rem"></p>
-        <p id="gdErr" class="err"></p>`;
-      const sync = () => {
-        body.querySelectorAll("tr.gd-row").forEach((el) => {
-          const i = +el.dataset.i;
-          components[i].title = el.querySelector("[data-title]").value;
-          components[i].weight = Number(el.querySelector("[data-w]").value) || 0;
-          components[i].source = normSource(el.querySelector("[data-src]")?.value);
-          const w = components[i].weight;
-          const bar = el.querySelector("[data-bar]");
-          const pct = el.querySelector("[data-pct]");
-          if (bar) bar.style.width = Math.min(100, w) + "%";
-          if (pct) pct.textContent = w + "%";
+        <p class="gd2-err" hidden></p>`;
+      bind(); paintSummary();
+    };
+    const bind = () => {
+      box.querySelectorAll("[data-x]").forEach((b) => b.onclick = close);
+      box.querySelector("#gdPass").oninput = (ev) => { passMark = Number(ev.target.value); dirty = true; paintSummary(); };
+      box.querySelectorAll(".gd2-row").forEach((row) => {
+        const i = +row.dataset.i;
+        row.querySelector("[data-title]").oninput = (ev) => { components[i].title = ev.target.value; dirty = true; paintSummary(); };
+        const w = row.querySelector("[data-w]");
+        w.oninput = () => { components[i].weight = Math.max(0, Math.min(100, Number(w.value) || 0)); dirty = true; paintSummary(); };
+        row.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => { components[i].weight = Math.max(0, Math.min(100, (Number(components[i].weight) || 0) + Number(b.dataset.step))); w.value = components[i].weight; dirty = true; paintSummary(); });
+        row.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => {
+          const nxt = normSource(b.dataset.src);
+          if (nxt !== "manual" && components.some((c, j) => j !== i && c.source === nxt)) { const er = box.querySelector(".gd2-err"); er.hidden = false; er.textContent = "Only one section can use " + SRC_INFO[nxt].label + "."; setTimeout(() => { er.hidden = true; }, 3500); return; }
+          components[i].source = nxt; dirty = true; paint();
         });
-        passMark = Number(body.querySelector("#gdPass").value);
-        const totalNow = components.reduce((n, c) => n + Number(c.weight || 0), 0);
-        const titlesOkNow = components.every((c) => String(c.title || "").trim());
-        const tot = body.querySelector("#gdTotal");
-        tot.textContent = "Total " + totalNow + " / 100";
-        tot.style.color = totalNow === 100 ? "#166534" : "#b91c1c";
-        const rem = body.querySelector("#gdRemain");
-        if (rem) { rem.textContent = (100 - totalNow) + "%"; rem.style.color = totalNow === 100 ? "#166534" : "#b91c1c"; }
-        const autoDup = ["attendance","homework","quiz"].some((src) => components.filter((c) => c.source === src).length > 1);
-        body.querySelector("#gdSave").disabled = !(totalNow === 100 && titlesOkNow && components.length > 0 && !autoDup);
-        const err = body.querySelector("#gdErr");
-        if (err) {
-          if (autoDup) { err.style.display = "block"; err.textContent = "Only one section can use each auto source."; }
-          else if (!err.textContent.startsWith("save:")) { err.style.display = "none"; err.textContent = ""; }
-        }
-        const warn = body.querySelector("#gdWarn");
-        if (warn) {
-          const flipped = components.filter((c) => {
-            const was = origById[c.id];
-            if (!was) return false;
-            const now = kindFrom(c);
-            return (was === "manual") !== (now === "manual");
-          });
-          if (hasSavedScores && flipped.length) {
-            warn.style.display = "block";
-            warn.textContent = "Existing saved values for this part will be replaced/ignored: " + flipped.map((c) => c.title || c.id).join(", ") + ". Old stored scores are kept.";
-          } else {
-            warn.style.display = "none";
-            warn.textContent = "";
-          }
-        }
-        const stack = body.querySelector("#gdStack");
-        if (stack) stack.innerHTML = components.map((c,i)=>`<div title="${esc(c.title)} ${c.weight}%" style="flex:0 0 ${Math.max(0,Number(c.weight)||0)}%;background:${hues[i%hues.length]}"></div>`).join("");
-        const legend = body.querySelector("#gdLegend");
-        if (legend) legend.innerHTML = components.map((c,i)=>`<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${hues[i%hues.length]};display:inline-block"></i>${esc(c.title||"Untitled")} · ${c.weight}%</span>`).join("");
-      };
-      body.querySelector("#gdPass").oninput = sync;
-      body.querySelectorAll("[data-title]").forEach((inp) => inp.oninput = sync);
-      body.querySelectorAll("[data-w]").forEach((inp) => inp.oninput = sync);
-      body.querySelectorAll("[data-src]").forEach((sel) => sel.onchange = () => {
-        const i = +sel.closest("tr.gd-row").dataset.i;
-        const next = normSource(sel.value);
-        if (next !== "manual" && components.some((c, j) => j !== i && c.source === next)) {
-          sel.value = components[i].source || "manual";
-          const err = body.querySelector("#gdErr");
-          err.style.display = "block";
-          err.textContent = "Only one section can use each auto source.";
-          return;
-        }
-        components[i].source = next;
-        paint();
+        row.querySelector("[data-up]").onclick = () => { if (i) { [components[i - 1], components[i]] = [components[i], components[i - 1]]; dirty = true; paint(); } };
+        row.querySelector("[data-dn]").onclick = () => { if (i < components.length - 1) { [components[i + 1], components[i]] = [components[i], components[i + 1]]; dirty = true; paint(); } };
+        row.querySelector("[data-rm]").onclick = () => { components.splice(i, 1); dirty = true; paint(); };
       });
-      body.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { components.splice(+b.closest("tr.gd-row").dataset.i, 1); paint(); });
-      body.querySelectorAll("[data-up]").forEach((b) => b.onclick = () => {
-        const i = +b.closest("tr.gd-row").dataset.i;
-        if (i) { [components[i-1], components[i]] = [components[i], components[i-1]]; paint(); }
+      box.querySelector("[data-add]").onclick = () => { components.push({ id: nextId(components), title: "", weight: Math.max(0, 100 - total()), source: "manual" }); dirty = true; paint(); setTimeout(() => { const ins = box.querySelectorAll("[data-title]"); ins[ins.length - 1]?.focus(); }, 30); };
+      box.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+        if (b.dataset.preset === "default") components = defaults();
+        else if (components.length) { const n = components.length, base = Math.floor(100 / n); components.forEach((c, j) => { c.weight = base + (j < 100 - base * n ? 1 : 0); }); }
+        dirty = true; paint();
       });
-      body.querySelectorAll("[data-dn]").forEach((b) => b.onclick = () => {
-        const i = +b.closest("tr.gd-row").dataset.i;
-        if (i < components.length - 1) { [components[i+1], components[i]] = [components[i], components[i+1]]; paint(); }
-      });
-      body.querySelector("#gdAdd").onclick = () => { components.push({ id: nextId(components), title: "", weight: 0, source: "manual" }); paint(); };
-      body.querySelector("#gdClose").onclick = () => modal.classList.add("hidden");
-      body.querySelector("#gdSave").onclick = async () => {
-        const totalNow = components.reduce((n, c) => n + Number(c.weight || 0), 0);
-        if (totalNow !== 100 || components.some((c) => !String(c.title||"").trim())) return;
-        const btn = body.querySelector("#gdSave");
-        btn.disabled = true;
+      box.querySelector("[data-save]").onclick = async () => {
+        if (!status().ok) return;
+        const btn = box.querySelector("[data-save]"); btn.disabled = true; btn.textContent = "Saving…";
         try {
           await setDoc(doc(db, "gradeSchemes", course.id), {
             courseId: course.id,
-            passMark: Number(body.querySelector("#gdPass").value) || 60,
+            passMark: Number(passMark) || 60,
             components: components.map((c) => ({ id: c.id, title: String(c.title).trim(), weight: Number(c.weight) || 0, source: kindFrom({ source: c.source || "manual" }) })),
             updatedAt: serverTimestamp(),
             updatedBy: auth.currentUser?.uid || ""
           });
           if (toast) toast("Grade distribution saved.");
-          modal.classList.add("hidden");
+          dirty = false; document.removeEventListener("keydown", onKey, true); wrap.remove();
         } catch (e) {
-          const err = body.querySelector("#gdErr");
-          err.style.display = "block";
-          err.textContent = "save: " + ((e && (e.code || e.message)) || e);
-          btn.disabled = false;
+          const er = box.querySelector(".gd2-err"); er.hidden = false; er.textContent = "Could not save: " + ((e && (e.code || e.message)) || e);
+          btn.disabled = false; btn.textContent = "Save";
         }
       };
     };

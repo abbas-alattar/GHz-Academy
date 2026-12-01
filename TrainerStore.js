@@ -67,14 +67,14 @@ function startLiveCourses(uid) {
   liveUid = uid;
   const q1 = query(collection(db, "courses"), where("trainerIds", "array-contains", uid));
   unsubCourses = onSnapshot(q1, (snap) => {
-    const courses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const courses = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
     applyLiveCourses(uid, courses);
     if (!cache?.extrasReady) loadExtras(uid, token).catch(() => {});
   }, () => {
     const q2 = query(collection(db, "courses"), where("trainerId", "==", uid));
     try { if (unsubCourses) unsubCourses(); } catch {}
     unsubCourses = onSnapshot(q2, (snap) => {
-      const courses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const courses = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
       applyLiveCourses(uid, courses);
     }, () => {});
   });
@@ -108,11 +108,11 @@ export async function loadTrainerStore(uid, { force } = {}) {
     try {
       bootPending("courses query");
       const cs = await withTimeout(getDocs(query(collection(db, "courses"), where("trainerIds", "array-contains", uid))), 8000, "Courses");
-      let courses = cs.docs.map((d) => ({ id: d.id, ...d.data() }));
+      let courses = cs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
       if (!courses.length) {
         try {
           const cs2 = await withTimeout(getDocs(query(collection(db, "courses"), where("trainerId", "==", uid))), 5000, "Courses");
-          courses = cs2.docs.map((d) => ({ id: d.id, ...d.data() }));
+          courses = cs2.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
         } catch (e2) { bootFail("courses query trainerId", e2); }
       }
       bootOk("courses query", "count " + courses.length);

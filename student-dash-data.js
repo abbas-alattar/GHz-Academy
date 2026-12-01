@@ -59,6 +59,7 @@ function closedCourseIds(st) {
     const stt = String(r.status || "").toLowerCase();
     if (stt === "cancelled" || stt === "rejected") closed.add(String(r.courseId || ""));
   });
+  asArray(st?.archivedIds).forEach((id) => closed.add(String(id)));
   return closed;
 }
 function enrollmentRowsFromStore(st) {
@@ -118,6 +119,21 @@ function normalizeStore(data) {
   const d = data && typeof data === "object" ? { ...data } : {};
   LIST_KEYS.forEach((k) => { d[k] = asArray(d[k]); });
   OBJ_KEYS.forEach((k) => { d[k] = asObject(d[k]); });
+  // Archived courses are admin-only: drop them and everything tied to them from the student side.
+  const arch = new Set(asArray(d.archivedIds).map(String));
+  Object.keys(d.courses).forEach((id) => { if (String(d.courses[id]?.status || "") === "Archived") arch.add(String(id)); });
+  if (arch.size) {
+    arch.forEach((id) => { delete d.courses[id]; });
+    LIST_KEYS.forEach((k) => {
+      d[k] = d[k].filter((x) => {
+        if (x == null) return false;
+        if (typeof x === "string") return k !== "courseIds" || !arch.has(x);
+        return !arch.has(String(x.courseId || (k === "catalog" ? x.id : "") || ""));
+      });
+    });
+    ["gradeSchemes", "gradeScores", "gradeScoreExists"].forEach((k) => { Object.keys(d[k]).forEach((key) => { if (arch.has(String(key)) || [...arch].some((id) => String(key).endsWith("_" + id))) delete d[k][key]; }); });
+  }
+  d.archivedIds = [...arch];
   d.status = d.status || "ready";
   d.toMs = d.toMs || toMs;
   return d;
@@ -410,7 +426,8 @@ async function refreshEnrolledCourseMeta(ids) {
       if (snap.exists()) next[id] = { ...(next[id] || {}), ...courseMetaFrom(snap) };
     } catch (_) {}
   }));
-  mergePatch({ courses: next });
+  const back = list.filter((id) => next[id] && String(next[id].status || "") !== "Archived").map(String);
+  mergePatch({ courses: next, archivedIds: asArray(cache?.archivedIds).filter((x) => !back.includes(String(x))) });
 }
 let courseWatchOff = [];
 function watchEnrolledCourses(ids) {
@@ -422,7 +439,8 @@ function watchEnrolledCourses(ids) {
         if (!snap.exists()) return;
         const row = courseMetaFrom(snap);
         const prev = cache?.courses?.[id] || {};
-        mergePatch({ courses: { ...(cache?.courses || {}), [id]: { ...prev, ...row } } });
+        const arch = asArray(cache?.archivedIds).filter((x) => String(row.status || "") === "Archived" || String(x) !== String(id));
+        mergePatch({ courses: { ...(cache?.courses || {}), [id]: { ...prev, ...row } }, archivedIds: arch });
         try { window.dispatchEvent(new CustomEvent("ghz-course-meta", { detail: row })); } catch (_) {}
       });
       courseWatchOff.push(off);

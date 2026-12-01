@@ -21,7 +21,7 @@ try {
   let courses = [];
   try {
     const cs = await getDocs(query(collection(db, "courses"), where("trainerIds", "array-contains", user.uid)));
-    courses = cs.docs.map((d) => ({ id: d.id, ...d.data() }));
+    courses = cs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => String(c.status || "") !== "Archived");
   } catch (e) {
     fail("courses", e);
     throw e;
