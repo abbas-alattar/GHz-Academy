@@ -267,6 +267,10 @@ export async function loadNotifications({ role, uid, force }) {
     await Promise.allSettled(jobs);
   } else if (role === "admin") {
     const jobs = [];
+    // Admins are not notified about things an admin did in the admin portal (confirming, rejecting, completing, editing).
+    const admins = new Set([uid]);
+    try { const as = await getDocs(query(collection(db, "users"), where("role", "==", "admin"))); as.docs.forEach((d) => admins.add(d.id)); } catch (_) {}
+    const byAdmin = (who) => !!who && admins.has(who);
     jobs.push(settled("regs", async () => {
       const snap = await getDocs(collection(db, "registrations"));
       rows(snap).forEach((r) => {
@@ -279,10 +283,10 @@ export async function loadNotifications({ role, uid, force }) {
         if (st === "payment_submitted") {
           keep(item("payReview", r.id, msOf(r.paymentDate || r.updatedAt || r.createdAt), "Payment submitted", who + " submitted payment for " + t, t, "./admin.html#registrations", { courseId: r.courseId }));
         }
-        if (st === "confirmed" || st === "enrolled") {
+        if ((st === "confirmed" || st === "enrolled") && !byAdmin(r.confirmedBy)) {
           keep(item("enrolled", r.id, msOf(r.confirmedAt || r.enrolledAt || r.updatedAt), "Payment confirmed", who + " is confirmed for " + t, t, "./admin.html#registrations", { courseId: r.courseId }));
         }
-        if (st === "rejected") {
+        if (st === "rejected" && !byAdmin(r.cancelledBy || r.rejectedBy)) {
           keep(item("regRejected", r.id, msOf(r.rejectedAt || r.updatedAt), "Registration rejected", who + " was rejected for " + t, t, "./admin.html#registrations", { courseId: r.courseId, tone: "red" }));
         }
       });
@@ -307,7 +311,7 @@ export async function loadNotifications({ role, uid, force }) {
       const snap = await getDocs(collection(db, "gradeSchemes"));
       rows(snap).forEach((g) => {
         const when = msOf(g.updatedAt || g.createdAt);
-        if (!when) return;
+        if (!when || !g.updatedBy || byAdmin(g.updatedBy)) return;
         const t = g.courseTitle || g.courseId || g.id;
         keep(item("gradeDist", g.id, when, "Grade distribution", "Grade distribution updated for " + t, t, "./admin.html#grades?course=" + encodeURIComponent(g.courseId || g.id), { courseId: g.courseId || g.id }));
       });
@@ -341,6 +345,7 @@ export async function loadNotifications({ role, uid, force }) {
       rows(snap).forEach((c) => {
         const t = c.title || c.id;
         const st = String(c.status || "");
+        if (byAdmin(c.completedBy) || !c.completedBy) return; // only admins complete or reopen courses
         if (st === "Completed") {
           keep(item("courseDone", c.id, msOf(c.completedAt || c.updatedAt), "Course completed", t + " was marked completed", t, "./admin.html#courses", { courseId: c.id }));
         } else if (c.completedAt && st !== "Completed") {
