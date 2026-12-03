@@ -104,7 +104,8 @@ const typing = (e) => !!(e.target && e.target.closest && e.target.closest("input
 /* =========================================================
    1. Payment review panel
    ========================================================= */
-const REASONS = ["Payment not received yet", "Amount does not match", "Reference not found", "Sender details do not match"];
+import { REJECT_REASONS } from "./reg-reasons.js";
+const REASONS = REJECT_REASONS.filter((x) => x.message);
 export async function openReview(startId) {
   const { panel, wrap, close } = drawer("at-review");
   panel.innerHTML = `<div class="at-load"><span></span><span></span><span></span></div>`;
@@ -182,8 +183,9 @@ export async function openReview(startId) {
         ${ch.length ? `<div class="at-checks">${ch.map(([k, t]) => `<div class="at-check ${k}">${ico(k === "warn" ? "warn" : "flag", 16)}<span>${esc(t)}</span></div>`).join("")}</div>` : `<div class="at-checks"><div class="at-check good">${ico("check", 16)}<span>Amount matches the course price and a reference was given</span></div></div>`}
         ${rejecting ? `<div class="at-reject">
           <label for="atRj">Reason sent to the student</label>
-          <div class="at-chips">${REASONS.map((t) => `<button type="button" class="at-chip" data-reason="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-          <textarea id="atRj" rows="3" placeholder="Write a short note…"></textarea>
+          <div class="at-chips">${REASONS.map((t) => `<button type="button" class="at-chip" data-reason="${esc(t.message)}" title="${esc(t.message)}">${esc(t.label)}</button>`).join("")}</div>
+          <textarea id="atRj" rows="4" placeholder="Pick a reason above or write your own message. The student sees exactly this text."></textarea>
+          <p class="at-rj-hint">The student sees this message on their registration and in their notification. You can edit it before sending.</p>
           <div class="at-rj-acts"><button type="button" class="at-btn ghost" data-act="rj-cancel">Back</button><button type="button" class="at-btn bad" data-act="rj-send">Reject and notify</button></div>
         </div>` : ""}
       </div>

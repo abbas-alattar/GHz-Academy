@@ -263,7 +263,7 @@ export function protect(requiredRole) {
           applyDisplayName(next);
           paintPhoto(next.photoDataUrl || "", user.uid);
           try {
-            import("./student-dash-data.js?v=stu11-r2q").then((m) => m.applyLiveProfile?.(next)).catch(() => {});
+            import("./student-dash-data.js?v=stu11-r3").then((m) => m.applyLiveProfile?.(next)).catch(() => {});
           } catch (_) {}
         });
       } catch (_) {}

@@ -250,9 +250,16 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
     if (!auto && missing.length) { setConfirm(true); return; }
     setBusy(true); setSubErr(""); setConfirm(false);
     try {
-      const id = attemptNo > 1 ? quiz.id + "_" + uid + "_" + attemptNo : quiz.id + "_" + uid;
+      // Count the attempts really saved (the page's list can be out of date) and use the next free number.
+      let nextNo = attemptNo;
+      try {
+        const mine = await getDocs(query(collection(db, "quizAttempts"), where("uid", "==", uid), where("quizId", "==", quiz.id)));
+        nextNo = mine.size + 1;
+      } catch (_) {}
+      if (nextNo > Math.max(1, maxAttempts)) { setBusy(false); setSubErr(maxAttempts > 1 ? "You have used all " + maxAttempts + " attempts for this quiz." : "You have already submitted this quiz."); return; }
+      const id = nextNo > 1 ? quiz.id + "_" + uid + "_" + nextNo : quiz.id + "_" + uid;
       await setDoc(doc(db, "quizAttempts", id), {
-        ...(attemptNo > 1 ? { attemptNo } : {}),
+        ...(nextNo > 1 ? { attemptNo: nextNo } : {}),
         quizId: quiz.id,
         courseId: quiz.courseId,
         uid,
@@ -261,6 +268,7 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
         status: "submitted",
         submittedAt: serverTimestamp()
       });
+      import("./student-dash-data.js?v=stu11-r3").then((m) => m.addQuizAttemptLocal?.({ id, quizId: quiz.id, courseId: quiz.courseId, uid, status: "submitted", attemptNo: nextNo, submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000) } })).catch(() => {});
       import("./notify.js?v=r2").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: quiz.courseId, quizTitle: quiz.title, studentName: studentName || "" })).catch(() => {});
       if (tick.current) clearInterval(tick.current);
       clearLs();

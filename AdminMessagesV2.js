@@ -2,7 +2,7 @@ import { createElement as e, useMemo, useState, useEffect, Component } from "htt
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db, auth } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, getDocs, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r9";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 
 function showSecErr(host, err, retry) {

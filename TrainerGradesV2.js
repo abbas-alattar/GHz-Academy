@@ -8,7 +8,7 @@ import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTraine
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
 import { parseScore, homeworkFinal, quizFinal, attendancePct, formatScore as fmt1, formatScore as formatGrade, cleanGradeTyping, hasAnyScore, roundGradeInput, bestNTip, publishedHomework, homeworkBestN, publishedQuizzes, quizBestN, gradeCalc, averageTip, computeAverage, gradeCoverage, numericScores, kindFrom, isLockedAuto } from "./gradeCalc.js?v=r4qg";
-import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { exportAdminPdf, nameWithId } from "./AdminPdfExport.js?v=r9";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { formatCourseDate } from "./courseDates.js";
 import { bestAttempt } from "./quiz-best.js";

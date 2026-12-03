@@ -121,15 +121,25 @@ function paintModernHeader(doc, logo, title, who, when) {
   doc.text("GHz Academy  ·  Confidential", 14, h - 6);
 }
 
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function beirutNow() {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Beirut", day: "2-digit", month: "2-digit", year: "numeric",
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Beirut", day: "numeric", month: "short", year: "numeric",
       hour: "2-digit", minute: "2-digit", hour12: false
-    }).format(new Date());
+    }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    return parts.day + " " + parts.month + " " + parts.year + ", " + parts.hour + ":" + parts.minute;
   } catch {
     return new Date().toLocaleString();
   }
+}
+// Make dates in PDF cells unambiguous ("3 Dec 2026") and replace characters the PDF font cannot draw.
+function pdfText(v) {
+  let t = String(v);
+  t = t.replace(/\u2192|\u21D2|\u279C/g, "to").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, "...");
+  t = t.replace(/\b(\d{4})-(\d{2})-(\d{2})\b(?!:)/g, (m, y, mo, d) => (Number(mo) >= 1 && Number(mo) <= 12) ? Number(d) + " " + MON[Number(mo) - 1] + " " + y : m);
+  t = t.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (m, d, mo, y) => (Number(mo) >= 1 && Number(mo) <= 12 && Number(d) <= 31) ? Number(d) + " " + MON[Number(mo) - 1] + " " + y : m);
+  return t;
 }
 
 function statusColor(v) {
@@ -247,13 +257,13 @@ export async function exportAdminPdf({
   const head = [cols.map((c) => c.label)];
   const body = rows.map((r) => cols.map((c) => {
     const v = r[c.key];
-    return v == null || v === "" ? "—" : String(v);
+    return v == null || v === "" ? "—" : pdfText(v);
   }));
 
   // Names stay left-aligned (the "Student" column, or the first column if there is none); everything else is centred.
   const nameIdx = (() => { const i = cols.findIndex((c) => /^student( name)?$/i.test(String(c.label || "").trim())); return i >= 0 ? i : 0; })();
   const colAlign = centered ? Object.fromEntries(cols.map((c, i) => [i, { halign: i === nameIdx ? "left" : "center" }])) : {};
-  const footRow = Array.isArray(foot) && foot.length ? [cols.map((c, i) => (foot[i] == null || foot[i] === "" ? "" : String(foot[i])))] : null;
+  const footRow = Array.isArray(foot) && foot.length ? [cols.map((c, i) => (foot[i] == null || foot[i] === "" ? "" : pdfText(foot[i])))] : null;
   doc.autoTable({
     head,
     body,
@@ -262,7 +272,7 @@ export async function exportAdminPdf({
     startY: 48,
     margin: { top: 36, left: 14, right: 14, bottom: 18 },
     styles: { fontSize: 9, cellPadding: 3, overflow: "linebreak", valign: "middle", textColor: [15, 39, 71], ...(grid ? { lineColor: [203, 213, 225], lineWidth: 0.2 } : {}) },
-    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { ...(colAlign[i] || {}), ...(/student/i.test(c.label) ? { cellWidth: 48, overflow: "linebreak", fontStyle: "normal" } : {}) }])),
+    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { ...(colAlign[i] || {}), ...(/student/i.test(c.label) ? { cellWidth: 48, overflow: "linebreak", fontStyle: "normal" } : {}), ...(/^(date|start date|issue date|joined|enrolled|paid|submitted)$/i.test(String(c.label || "").trim()) ? { cellWidth: 30 } : {}) }])),
     headStyles: { fillColor: [15, 39, 71], textColor: [255, 255, 255], fontStyle: "bold", valign: "middle", ...(grid ? { lineColor: [100, 116, 139], lineWidth: 0.2 } : {}) },
     alternateRowStyles: { fillColor: [248, 250, 252] },
     rowPageBreak: "avoid",
@@ -271,9 +281,9 @@ export async function exportAdminPdf({
       if (data.pageNumber === 1) {
         doc.setFontSize(9);
         doc.setTextColor(71, 85, 105);
-        const line = info ? String(info) : (filters ? filters + " · " : "") + rows.length + " row" + (rows.length === 1 ? "" : "s");
+        const line = info ? pdfText(info) : (filters ? pdfText(filters) + " · " : "") + rows.length + " row" + (rows.length === 1 ? "" : "s");
         doc.text(line, 14, 38);
-        if (summary) doc.text(String(summary), 14, 43);
+        if (summary) doc.text(pdfText(summary), 14, 43);
       }
     },
     didParseCell: (data) => {
@@ -790,8 +800,6 @@ export function fmtPdfDate(v) {
   try {
     const d = v?.toDate ? v.toDate() : (v ? new Date(v) : null);
     if (!d || isNaN(d)) return "—";
-    const dd = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    return dd + "/" + mm + "/" + d.getFullYear();
+    return d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear();
   } catch { return "—"; }
 }

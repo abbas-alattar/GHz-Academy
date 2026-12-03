@@ -1,7 +1,8 @@
 import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r9";
 import { ConfirmDialog } from "./ConfirmDialog.js";
+import { REJECT_REASONS } from "./reg-reasons.js";
 
 function showSecErr(host, err, retry) {
   if (!host) return;
@@ -246,7 +247,7 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
     if (stOf(r) === "payment_submitted") {
       return e("div", { className: "arv2-acts", onClick: stop },
         e("button", { type: "button", className: "arv2-ok", title: "Open the payment review", onClick: () => { if (window.__ghzAdminTools?.openReview) window.__ghzAdminTools.openReview(r.id); else onConfirm(r); } }, "Review"),
-        e("button", { type: "button", className: "arv2-no", onClick: () => onReject(r) }, "Reject")
+        e("button", { type: "button", className: "arv2-no", onClick: () => { setOpen(r); setRejectWhy(REJECT_REASONS[0].label); } }, "Reject")
       );
     }
     if (isOk(r)) {
@@ -389,21 +390,25 @@ function Page({ regs, courses, error, loading, onRetry, onConfirm, onReject, onC
           row("Student", (open.studentName || "Student") + (open.studentEmail ? " · " + open.studentEmail : "")),
           row("Registered at", fmtStamp(open.createdAt)),
           rejectWhy !== "" || stOf(open) === "payment_submitted" ? (rejectWhy !== "" ? e("div", { className: "arv2-rejbox" },
-            e("p", { className: "arv2-g" }, "Reject reason"),
-            ["Wrong amount", "Unclear receipt", "Could not find payment", "Duplicate", "Other"].map((lab) =>
-              e("label", { key: lab, className: "arv2-rlab" },
-                e("input", { type: "radio", name: "arv2rej", checked: rejectWhy === lab, onChange: () => setRejectWhy(lab) }),
-                lab
+            e("p", { className: "arv2-g" }, "Why are you rejecting this payment?"),
+            REJECT_REASONS.map((rr) =>
+              e("label", { key: rr.label, className: "arv2-rlab" + (rejectWhy === rr.label ? " on" : "") },
+                e("input", { type: "radio", name: "arv2rej", checked: rejectWhy === rr.label, onChange: () => setRejectWhy(rr.label) }),
+                e("span", null, e("b", null, rr.label), rr.message ? e("small", null, rr.message) : e("small", null, "Write your own message below"))
               )
             ),
-            rejectWhy === "Other" ? e("textarea", { className: "arv2-tarea", value: rejectOther, onChange: (ev) => setRejectOther(ev.target.value), placeholder: "Add a short note" }) : null
+            e("textarea", { className: "arv2-tarea", value: rejectOther, onChange: (ev) => setRejectOther(ev.target.value), placeholder: rejectWhy === "Other" ? "Write the message the student will see" : "Optional: add details for the student (e.g. the amount you received)" }),
+            e("p", { className: "arv2-rhint" }, "The student sees the reason and your note on their registration and in their notification.")
           ) : null) : null
         ),
         e("footer", { className: "arv2-dfoot" },
           stOf(open) === "payment_submitted" ? e("button", { type: "button", className: "arv2-ok arv2-confirm", onClick: () => onConfirm(open) }, "Confirm payment") : null,
           stOf(open) === "payment_submitted" ? e("button", { type: "button", className: "arv2-no", onClick: async () => {
-            if (!rejectWhy) { setRejectWhy("Wrong amount"); return; }
-            const note = rejectWhy === "Other" ? (rejectOther.trim() || "Other") : rejectWhy;
+            if (!rejectWhy) { setRejectWhy(REJECT_REASONS[0].label); return; }
+            const rr = REJECT_REASONS.find((x) => x.label === rejectWhy) || { message: "" };
+            const extra = rejectOther.trim();
+            if (!rr.message && !extra) { setRejectOther(""); document.querySelector(".arv2-tarea")?.focus(); return; }
+            const note = [rr.message, extra].filter(Boolean).join(" ");
             await onReject(open, note);
             setRejectWhy(""); setRejectOther(""); setOpen(null);
           } }, rejectWhy ? "Save rejection" : "Reject") : null,

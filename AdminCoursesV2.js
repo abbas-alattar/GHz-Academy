@@ -1,7 +1,7 @@
 import { createElement as e, useEffect, useLayoutEffect, useMemo, useRef, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { createPortal } from "https://esm.sh/react-dom@18.3.1";
-import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { AdminPdfButton, fmtPdfDate } from "./AdminPdfExport.js?v=r9";
 import { ConfirmDialog } from "./ConfirmDialog.js";
 import { statusLabel, statusChipKind, statusChipShort, adminCourseTabLabel, matchesAdminCourseTab, registrationOpenLabel, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
@@ -321,7 +321,7 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
   const pickTab = (t) => { setTab(t); try { sessionStorage.setItem("ghz-courses-tab", t); } catch (_) {} };
   useEffect(() => {
     let live = true;
-    const pull = () => import("./AdminTools.js?v=4").then((m) => m.getData()).then((d) => { if (live) setEx(d || {}); }).catch(() => {});
+    const pull = () => import("./AdminTools.js?v=4rj").then((m) => m.getData()).then((d) => { if (live) setEx(d || {}); }).catch(() => {});
     pull();
     window.addEventListener("ghz-admin-changed", pull);
     return () => { live = false; window.removeEventListener("ghz-admin-changed", pull); };

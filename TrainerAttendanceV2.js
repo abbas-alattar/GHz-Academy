@@ -8,7 +8,7 @@ import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTraine
 import { CourseSelect, StatusBadge } from "./TrainerHomeworkV2.js?v=r6";
 import { isCourseLocked } from "./course-lock.js";
 import { attendancePct, fmt1 } from "./gradeCalc.js?v=r4qg";
-import { exportAttendanceSessionPdf, exportAttendanceMatrixPdf, nameWithId } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { exportAttendanceSessionPdf, exportAttendanceMatrixPdf, nameWithId } from "./AdminPdfExport.js?v=r9";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { RowMenu } from "./TrainerRowMenu.js";
 import { sessionStatus } from "./sessionStatus.js";

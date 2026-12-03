@@ -1,8 +1,8 @@
 import { createElement as e, useEffect, useMemo, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { parseScore, computeAverage, fmt1, formatScore as fmt, gradeCalc, averageTip, scoresFromDoc, resultFromStored } from "./gradeCalc.js?v=r4qg";
-import { getCourseResult } from "./student-dash-data.js?v=stu11-r2q";
-import { exportStudentGradesPdf } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { getCourseResult } from "./student-dash-data.js?v=stu11-r3";
+import { exportStudentGradesPdf } from "./AdminPdfExport.js?v=r9";
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const roots = new WeakMap();

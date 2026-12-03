@@ -707,3 +707,10 @@ export function applyLiveProfile(profile) {
 }
 
 window.addEventListener("ghz-logout", () => { cache = null; lastUid = ""; studentCacheClear(); });
+
+// Add a just-submitted quiz attempt to the cached store so lists update without a reload.
+export function addQuizAttemptLocal(att) {
+  if (!att || !att.id) return;
+  const cur = asArray(cache?.quizAttempts).filter((x) => x && x.id !== att.id);
+  mergePatch({ quizAttempts: cur.concat([att]) });
+}

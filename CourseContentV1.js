@@ -11,7 +11,7 @@ import { formatCourseDate } from "./courseDates.js";
 import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
 import { sessionStatus } from "./sessionStatus.js";
 import { formatGrade } from "./gradeCalc.js?v=r4qg";
-import { getCourseResult } from "./student-dash-data.js?v=stu11-r2q";
+import { getCourseResult } from "./student-dash-data.js?v=stu11-r3";
 import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
 import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
 

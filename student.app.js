@@ -17,10 +17,10 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js?v=stu11";
     import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
     import { sessionStatus } from "./sessionStatus.js?v=stu11";
-    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r2q";
+    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r3";
     import { healOwnNameOnce, liveStudentName } from "./nameSync.js?v=stu11";
     import { computeAverage, computeStatus, mergedSectionValues, autoValuesForStudent, parseScore, gradeCalc } from "./gradeCalc.js?v=stu11-r4qg";
-    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r2q";
+    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r3";
     import "./ghz-perf.js";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
@@ -48,10 +48,10 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderHomeworkSubmitV2 = async (a) => (await L("./HomeworkSubmitV2.js?v=stu11-r2")).renderHomeworkSubmitV2(a);
     const renderQuizResultV2 = async (a) => (await L("./QuizResultV2.js?v=stu11")).renderQuizResultV2(a);
     const closeQuizResultV2 = async () => { try { (await L("./QuizResultV2.js?v=stu11")).closeQuizResultV2(); } catch (_) {} };
-    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3q")).renderStudentQuizTake(h, a);
-    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3q")).unmountStudentQuizTake(); } catch (_) {} };
+    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3qx")).renderStudentQuizTake(h, a);
+    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3qx")).unmountStudentQuizTake(); } catch (_) {} };
     const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3")).renderStudentScheduleV2(a);
-    const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r4")).renderAttendanceV2(a);
+    const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r4q")).renderAttendanceV2(a);
     const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r6")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3q")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r4","QuizzesV2.js?v=stu11-r3q","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r4q","QuizzesV2.js?v=stu11-r3q","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -1038,7 +1038,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
             sessions: (store.sessions || []).filter((s) => s.courseId === c.id),
             recs: (store.attendance || []).filter((a) => a.courseId === c.id)
           }));
-          return renderAttendanceV2({ host, uid: store.user?.uid || user.uid, student: { name: window.__ghzLiveName || "" }, courses });
+          return renderAttendanceV2({ host, uid: store.user?.uid || user.uid, student: { name: window.__ghzLiveName || "", email: user?.email || store.user?.email || "" }, courses });
         };
         try {
           const cached = getStudentStore();

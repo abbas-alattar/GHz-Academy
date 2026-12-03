@@ -128,7 +128,12 @@ function prTrainers(c) {
   const t = Array.isArray(c?.trainerNames) && c.trainerNames.length ? c.trainerNames : [c?.trainerName || c?.instructor].filter(Boolean);
   return t.join(", ");
 }
-function prDay(x) { try { return new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" }); } catch { return ""; } }
+function prDay(x) { try { return new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" }); } catch { return ""; } }
+function prDays(list) {
+  const order = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const set = new Set((list || []).map(prDay).filter(Boolean));
+  return order.filter((d) => set.has(d)).join(" & ");
+}
 function prDate(x) { try { return new Date(x.date + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); } catch { return ""; } }
 function prStat(mark) {
   const m = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" }[mark];
@@ -141,27 +146,39 @@ function printCourse(course, uid) {
   const c = counts(recs);
   const st = prStatus(pct);
   const tr = prTrainers(course);
-  const wk = weeklyLine(course);
+  const actualDays = prDays(chrono);
+  const t0 = chrono[0] ? time12(chrono[0]) : "";
+  const dayN = actualDays ? actualDays.split(" & ").length : 0;
+  const wk = chrono.length ? [dayN && dayN <= 3 ? actualDays : "", t0].filter(Boolean).join(", ") : weeklyLine(course);
+  const markedN = held.filter((x) => markOf(recFor(x, recs))).length;
   const period = chrono.length ? prDate(chrono[0]) + " – " + prDate(chrono[chrono.length - 1]) : "";
   const meta = [tr && "Trainer" + (tr.includes(",") ? "s" : "") + ": " + tr, period && "Period: " + period, wk && "Schedule: " + wk].filter(Boolean).map(esc).join('<span class="sep">|</span>');
   const rows = held.map((x, i) => {
     const rec = recFor(x, recs);
     const note = String(rec?.note ?? "").trim();
     const title = classTitle(x);
-    return `<tr><td class="c">${i + 1}</td><td>${esc(prDate(x))}</td><td>${esc(prDay(x))}</td><td>${esc(time12(x))}</td><td>${title === "Class session" ? '<span class="mut">—</span>' : esc(title)}</td><td>${prStat(markOf(rec))}</td><td>${note ? esc(note) : '<span class="mut">—</span>'}</td></tr>`;
+    return `<tr><td class="c">${i + 1}</td><td class="nw"><b class="dd">${esc(prDay(x))}</b> ${esc(prDate(x))}</td><td class="nw">${esc(time12(x))}</td><td>${title === "Class session" ? '<span class="mut">—</span>' : esc(title)}</td><td>${prStat(markOf(rec))}</td><td>${note ? esc(note) : '<span class="mut">—</span>'}</td></tr>`;
   }).join("");
   return `<section class="crs">
     <div class="cbar"><h3>${esc(course.title || "Course")}</h3><div class="cres"><b>${prPct(pct)}</b><span class="tag ${st[1]}">${st[0]}</span></div></div>
     ${meta ? `<p class="meta">${meta}</p>` : ""}
     <table class="tbl">
-      <colgroup><col style="width:7%"><col style="width:15%"><col style="width:13%"><col style="width:19%"><col style="width:16%"><col style="width:13%"><col style="width:17%"></colgroup>
-      <thead><tr><th class="c">#</th><th>Date</th><th>Day</th><th>Time (Beirut)</th><th>Topic</th><th>Status</th><th>Note</th></tr></thead>
-      <tbody>${rows || `<tr><td colspan="7" class="none">No sessions held yet${chrono.length ? " · first class on " + esc(prDate(chrono[0])) : ""}.</td></tr>`}</tbody>
-      <tfoot><tr><td colspan="7"><span>Sessions held <b>${held.length}</b> of ${chrono.length}${upcoming > 0 ? ` <em>(${upcoming} upcoming)</em>` : ""}</span><span>Present <b>${c.present}</b></span><span>Late <b>${c.late}</b></span><span>Absent <b>${c.absent}</b></span><span>Excused <b>${c.excused}</b></span><span class="r">Attendance <b>${prPct(pct)}</b></span></td></tr></tfoot>
+      <colgroup><col style="width:6%"><col style="width:22%"><col style="width:22%"><col style="width:18%"><col style="width:15%"><col style="width:17%"></colgroup>
+      <thead><tr><th class="c">#</th><th>Date</th><th>Time (Beirut)</th><th>Topic</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="6" class="none">No sessions held yet${chrono.length ? " · first class on " + esc(prDate(chrono[0])) : ""}.</td></tr>`}</tbody>
+      <tfoot><tr><td colspan="6"><span>Sessions held <b>${held.length}</b> of ${chrono.length}${upcoming > 0 ? ` <em>(${upcoming} upcoming)</em>` : ""}</span><span>Marked <b>${markedN}</b> of ${held.length}</span><span>Present <b>${c.present}</b></span><span>Late <b>${c.late}</b></span><span>Absent <b>${c.absent}</b></span><span>Excused <b>${c.excused}</b></span><span class="r">Attendance <b>${prPct(pct)}</b></span></td></tr></tfoot>
     </table>
   </section>`;
 }
+let LOGO_DATA = "";
+try {
+  fetch(new URL("./report-logo.png", window.location.href).href).then((r) => r.ok ? r.blob() : null).then((b) => {
+    if (!b) return;
+    const fr = new FileReader(); fr.onload = () => { LOGO_DATA = String(fr.result || ""); }; fr.readAsDataURL(b);
+  }).catch(() => {});
+} catch (_) {}
 function reportLogo() {
+  if (LOGO_DATA) return LOGO_DATA;
   try { return new URL("./report-logo.png", window.location.href).href; } catch { return "./report-logo.png"; }
 }
 function printDoc(opts, scope) {
@@ -215,7 +232,9 @@ function printDoc(opts, scope) {
   .meta { margin: 5px 0 6px; color: #475569; font-size: 8.5pt; } .meta .sep { color: #CBD5E1; margin: 0 8px; }
   .tbl { table-layout: fixed; border: 1px solid #D5DDE8; }
   .tbl th { background: #0F2747; color: #fff; font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 6px 8px; }
-  .tbl td { padding: 6px 8px; border-top: 1px solid #E5EAF1; vertical-align: middle; overflow-wrap: anywhere; }
+  .tbl td { padding: 6px 8px; border-top: 1px solid #E5EAF1; vertical-align: middle; overflow-wrap: break-word; }
+  .tbl td.nw { white-space: nowrap; }
+  .tbl .dd { display: inline-block; min-width: 30px; color: #0F2747; }
   .tbl tbody tr:nth-child(even) td { background: #F8FAFC; }
   .tbl .c { text-align: center; } .tbl td.c { color: #64748B; }
   .tbl td.none { text-align: center; color: #64748B; font-style: italic; padding: 12px; }

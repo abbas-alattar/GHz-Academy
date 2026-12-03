@@ -10,7 +10,7 @@ import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTraine
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
 import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js";
-import { exportAdminPdf } from "./AdminPdfExport.js?v=r5-r7-r8";
+import { exportAdminPdf } from "./AdminPdfExport.js?v=r9";
 import { RowMenu } from "./TrainerRowMenu.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
 

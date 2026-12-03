@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./AdminDashboardV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminCoursesV2.css?v=r5" />
   <link rel="stylesheet" href="./CourseFormV2.css?v=r5" />
-  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r3" />
+  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r4" />
   <link rel="stylesheet" href="./AdminStudentsV2.css?v=3-r2" />
   <link rel="stylesheet" href="./AdminTrainersV2.css?v=r3" />
   <link rel="stylesheet" href="./AdminPdfExport.css" />
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="./AdminSettingsV2.css" />
   <link rel="stylesheet" href="./CourseContentV1.css?v=r2" />
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
-  <link rel="stylesheet" href="./AdminTools.css?v=3" />
+  <link rel="stylesheet" href="./AdminTools.css?v=3rj" />
 </head>
 <body class="admin-portal portal-admin">
   <div class="portal">
@@ -179,12 +179,12 @@
     const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt5")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (host, opts) => (await LA("./TrainerFormV2.js?v=opt3")).bootTrainerFormV2(host, opts || {});
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt3")).unmountTrainerFormV2(); } catch (_) {} };
-    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt9")).renderAdminRegistrationsV2(host, opts);
+    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt9rj")).renderAdminRegistrationsV2(host, opts);
     const renderAdminStudentsV2 = async (host, opts) => (await LA("./AdminStudentsV2.js?v=opt2-r3")).renderAdminStudentsV2(host, opts);
     const renderAdminTrainersV2 = async (host, opts) => (await LA("./AdminTrainersV2.js?v=act2")).renderAdminTrainersV2(host, opts);
     const loadTrainerExtras = async (trs, cs) => (await LA("./AdminTrainersV2.js?v=act2")).loadTrainerExtras(trs, cs);
-    const mountPdfButton = async (a) => (await LA("./AdminPdfExport.js?v=r5-r7-r8")).mountPdfButton(a);
-    const fmtPdfDate = async (a) => (await LA("./AdminPdfExport.js?v=r5-r7-r8")).fmtPdfDate(a);
+    const mountPdfButton = async (a) => (await LA("./AdminPdfExport.js?v=r9")).mountPdfButton(a);
+    const fmtPdfDate = async (a) => (await LA("./AdminPdfExport.js?v=r9")).fmtPdfDate(a);
     const renderAdminReportsV2 = async (a) => (await LA("./AdminReportsV2.js?v=opt2")).renderAdminReportsV2(a);
     const renderAdminBalanceV1 = async (a) => (await LA("./AdminBalanceV1.js?v=opt4")).renderAdminBalanceV1(a);
     const renderAdminGradesV2 = async (a) => (await LA("./AdminGradesV2.js?v=opt6")).renderAdminGradesV2(a);
@@ -200,7 +200,7 @@
       import("./notify.js?v=r2").then((m) => m.publishAdminList()).catch(() => {});
       import("./announcementReads.js").then((m) => { try { m.loadAnnouncementReads(user?.uid); } catch (e) { console.error("announcementReads", e?.code || e?.message || e); } }).catch((e) => console.error("announcementReads", e?.code || e?.message || e));
       window.__ghzAdminUid = user?.uid || "admin";
-      import("./AdminTools.js?v=4").then((m) => m.boot()).catch((e) => console.error("AdminTools", e));
+      import("./AdminTools.js?v=4rj").then((m) => m.boot()).catch((e) => console.error("AdminTools", e));
       setTimeout(() => { try { syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e)); } catch (e) { console.error(e); } }, 400);
       const v2 = document.getElementById("adminDashV2Root");
       try { bootAdminDashboardV2(v2, { displayName: user?.displayName || user?.email || "" }); } catch (e) { console.error("AdminDashboardV2", e); }
@@ -278,7 +278,7 @@
         syncTrainerNamesOnce(toast).catch((e) => console.error(e?.code || e?.message || e));
       }
       if (name === "activity") {
-        import("./AdminTools.js?v=4").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
+        import("./AdminTools.js?v=4rj").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
       }
       if (name === "coursecontent") {
         const cid = parseHash().courseId;
@@ -1074,7 +1074,7 @@
         regs, courses, error: null, loading: false, onRetry: load,
         onRefresh: load,
         onConfirm: (r) => confirmEnrollment(r),
-        onReject: (r) => rejectRegistration(r),
+        onReject: (r, note) => rejectRegistration(r, note),
         onCancel: (r) => cancelRegistration(r),
         onAudit: auditEnrollments,
         onFix: fixEnrollmentIssues
