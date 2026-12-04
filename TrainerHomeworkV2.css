@@ -883,3 +883,11 @@
 .tax-row .thx-btn { white-space:nowrap; }
 @media (max-width: 900px) { .tax-row { grid-template-columns:repeat(3, minmax(0,1fr)) !important; } }
 body.trainer-portal .ghz-legal, body.trainer-portal .ghz-legal a { font-size:.85rem !important; } @media (min-width: 901px) { body.trainer-portal .ghz-legal { padding:16px 24px !important; margin:0 !important; text-align:left !important; } }
+.qzx-viewbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:14px 0 12px; }
+.qzx-viewbar small { font-size:13px; color:#475569; font-weight:600; background:#EDE9FE; color:#5B21B6; border-radius:999px; padding:5px 12px; }
+.qzx-arow { grid-template-columns:minmax(180px,1.6fr) 120px minmax(150px,1.1fr) 120px 130px 120px !important; cursor:pointer; }
+.qzx-arow.thx-h { cursor:default; }
+.qzx-arow > div > b { font-size:14px; color:#0F2747; } .qzx-arow > div > small { font-size:12px; color:#64748B; display:block; }
+.qzx-arow.best { background:#F0FDF4; } .qzx-arow.best:hover { background:#E7FBEF !important; }
+.qzx-counts { background:#16A34A; color:#fff; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
+@media (max-width: 900px) { .qzx-arow { grid-template-columns:repeat(3, minmax(0,1fr)) !important; } }

@@ -96,7 +96,8 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
     timeLimitMinutes: form.timeLimitMinutes ?? "",
     startDate: start0.date, startTime: start0.time || "00:00",
     endDate: end0.date || form.dueDate || "", endTime: end0.time || "23:59",
-    status: form.status || "Published", questions: form.questions || [blankQ("mcq")]
+    status: form.status || "Published", questions: form.questions || [blankQ("mcq")],
+    maxAttempts: Math.max(1, Math.min(10, Number(form.maxAttempts) || 1))
   });
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
@@ -150,8 +151,11 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
         qid = ref.id;
       }
       if (payload.status === "Published") notifyQuizPosted({ id: qid, courseId: payload.courseId, title: payload.title });
+      // Keep existing question ids so students' saved answers still match after an edit.
       const old = await getDocs(query(collection(db, "quizQuestions"), where("courseId", "==", f.courseId), where("quizId", "==", qid)));
-      for (const d of old.docs) await deleteDoc(d.ref);
+      const keep = new Set(f.questions.map((q) => q.id).filter(Boolean));
+      for (const d of old.docs) if (!keep.has(d.id)) await deleteDoc(d.ref);
+      const oldIds = new Set(old.docs.map((d) => d.id));
       const answers = {};
       for (let i = 0; i < f.questions.length; i++) {
         const q = f.questions[i];
@@ -159,8 +163,10 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
         if (q.type === "mcq") body.options = (q.options || []).slice(0, 8);
         if (q.type === "text" && q.accepted) body.accepted = String(q.accepted);
         if (q.type === "text" && q.model) body.model = String(q.model);
-        const ref = await addDoc(collection(db, "quizQuestions"), body);
-        if (q.type === "mcq") answers[ref.id] = Number(q.correct || 0);
+        let qidNew;
+        if (q.id && oldIds.has(q.id)) { await setDoc(doc(db, "quizQuestions", q.id), body); qidNew = q.id; }
+        else { const ref = await addDoc(collection(db, "quizQuestions"), body); qidNew = ref.id; }
+        if (q.type === "mcq") answers[qidNew] = Number(q.correct || 0);
       }
       await setDoc(doc(db, "quizKeys", qid), { courseId: f.courseId, answers });
       setSaved(true);
@@ -243,7 +249,7 @@ function QuizForm({ form, courses, uid, onClose, onSaved }) {
           e("div", { className: "th2-qfoot" },
             e("button", { type: "button", className: "th2-btn", onClick: () => { const n = f.questions.slice(); if (i) { const t = n[i - 1]; n[i - 1] = n[i]; n[i] = t; setF({ ...f, questions: n }); } } }, "↑"),
             e("button", { type: "button", className: "th2-btn", onClick: () => { const n = f.questions.slice(); if (i < n.length - 1) { const t = n[i + 1]; n[i + 1] = n[i]; n[i] = t; setF({ ...f, questions: n }); } } }, "↓"),
-            e("button", { type: "button", className: "th2-btn", onClick: () => { const n = f.questions.slice(); n.splice(i, 0, { ...q, options: (q.options || []).slice() }); setF({ ...f, questions: n }); } }, "Duplicate"),
+            e("button", { type: "button", className: "th2-btn", onClick: () => { const n = f.questions.slice(); n.splice(i, 0, { ...q, id: undefined, options: (q.options || []).slice() }); setF({ ...f, questions: n }); } }, "Duplicate"),
             e("button", { type: "button", className: "th2-btn", onClick: async () => {
               if (String(q.text || "").trim()) {
                 const ok = await showConfirmDialog({ title: "Delete question?", message: q.text, tone: "danger", confirmLabel: "Delete" });
@@ -313,6 +319,7 @@ function Review({ pack, quiz, uid, go }) {
   }, [quiz.id]);
   const rowKind = (at) => !at ? "missing" : at.status === "graded" ? "graded" : at.status === "partial" ? "partial" : "submitted";
   const [attSel, setAttSel] = useState("");
+  const [view, setView] = useState("students");
   const rows = ens.map((en) => {
     const list = attemptsFor(atts, en.uid, quiz.id);
     const pend = list.find((a) => a.status !== "graded");
@@ -451,6 +458,28 @@ function Review({ pack, quiz, uid, go }) {
         }))
       )
     ),
+    e("div", { className: "qzx-viewbar" },
+      e("div", { className: "tax-view" },
+        e("button", { type: "button", className: view === "students" ? "on" : "", onClick: () => setView("students") }, "Grade by student"),
+        e("button", { type: "button", className: view === "attempts" ? "on" : "", onClick: () => setView("attempts") }, "All attempts (" + atts.length + ")")),
+      e("small", null, Math.max(1, Number(quiz.maxAttempts) || 1) > 1 ? (Math.max(1, Number(quiz.maxAttempts) || 1) + " attempts allowed · the highest graded attempt counts") : "1 attempt allowed")),
+    view === "attempts" ? e("div", { className: "thx-table qzx-atable" },
+      e("div", { className: "thx-row thx-h qzx-arow" }, e("div", null, "Student"), e("div", null, "Attempt"), e("div", null, "Submitted"), e("div", null, "Score"), e("div", null, "Status"), e("div", null, "")),
+      !atts.length ? e("div", { className: "thx-empty" }, e("b", null, "No attempts yet")) :
+      rows.flatMap((r) => (r.list || []).map((a) => {
+        const counts = r.best && r.best.id === a.id && a.status === "graded";
+        const mx = Number(a.maxScore) || maxAll;
+        const pc = a.status !== "submitted" && mx ? Math.round(Number(a.score || 0) / mx * 100) : null;
+        return e("div", { key: a.id, className: "thx-row qzx-arow" + (counts ? " best" : ""), onClick: () => { setSel(r.en.uid); setAttSel(a.id); setView("students"); } },
+          e("div", { className: "thx-hw" }, e("b", { className: "thx-title" }, r.en.studentName || "Student"), e("small", null, id7(r.en))),
+          e("div", null, e("b", null, "Attempt " + attemptNo(a)), e("small", null, "of " + Math.max(1, Number(quiz.maxAttempts) || 1))),
+          e("div", { className: "thx-due" }, e("b", null, fmtWhen(a.submittedAt) || "—"), timeTaken(a) ? e("small", null, "Took " + timeTaken(a)) : null),
+          e("div", { className: "thx-subm" }, e("b", null, a.status === "submitted" ? "—" : (a.score ?? 0), a.status === "submitted" ? null : e("span", null, " / " + mx)), pc != null ? e("small", null, pc + "%") : null),
+          e("div", null, e("span", { className: "thx-pill " + (a.status === "graded" ? "open" : a.status === "partial" ? "soon" : "closed") }, a.status === "graded" ? "Graded" : a.status === "partial" ? "Partly graded" : "To grade")),
+          e("div", null, counts ? e("span", { className: "qzx-counts" }, "✓ Counts") : (r.list.length > 1 && a.status === "graded" ? e("small", { className: "qzx-sm" }, "Not counted") : null))
+        );
+      }))
+    ) :
     e("div", { className: "th2-split" },
       e("div", { className: "th2-list th2-qrev-list" },
         e("div", { className: "th2-qrev-prog" }, graded.length + " of " + ens.length + " graded"),
@@ -558,6 +587,42 @@ function Page({ uid, go, quizId, courseId }) {
   const ens = pack?.enrollments || [];
   const course = (id) => courses.find((c) => c.id === id);
   const createDisabled = !!cid && isCourseLocked(course(cid));
+  // Auto-grade attempts on quizzes made only of multiple-choice / true-false questions,
+  // so every attempt has a score and the highest one counts without manual grading.
+  const autoDone = useRef(new Set());
+  useEffect(() => {
+    if (!pack?.extrasReady || !uid) return;
+    const todo = atts.filter((a) => a.status === "submitted" && !autoDone.current.has(a.id));
+    if (!todo.length) return;
+    let live = true;
+    (async () => {
+      let changed = false;
+      const byQuiz = {};
+      todo.forEach((a) => { (byQuiz[a.quizId] = byQuiz[a.quizId] || []).push(a); });
+      for (const qid of Object.keys(byQuiz)) {
+        const qz = quizzes.find((x) => x.id === qid);
+        const qs = qqs.filter((x) => x.quizId === qid);
+        byQuiz[qid].forEach((a) => autoDone.current.add(a.id));
+        if (!qz || !qs.length || isCourseLocked(course(qz.courseId)) || !qs.every((x) => x.type === "mcq")) continue;
+        let key = {};
+        try { const kd = await getDoc(doc(db, "quizKeys", qid)); key = kd.exists() ? (kd.data().answers || {}) : {}; } catch (_) { continue; }
+        if (!qs.every((x) => key[x.id] != null)) continue;
+        const maxScore = qs.reduce((n, x) => n + Number(x.points || 0), 0);
+        for (const a of byQuiz[qid]) {
+          const questionScores = {};
+          qs.forEach((x) => { questionScores[x.id] = Number((a.answers || {})[x.id]) === Number(key[x.id]) ? Number(x.points || 0) : 0; });
+          const score = Object.values(questionScores).reduce((n, v) => n + v, 0);
+          try {
+            await updateDoc(doc(db, "quizAttempts", a.id), { questionScores, score, maxScore, status: "graded", gradedBy: uid, gradedAt: serverTimestamp() });
+            notifyQuizGraded({ attemptId: a.id, studentUid: a.uid, quizId: qid, quizTitle: qz.title, courseId: qz.courseId, score, maxPoints: maxScore });
+            changed = true;
+          } catch (_) {}
+        }
+      }
+      if (live && changed) refreshTrainerStore(uid);
+    })();
+    return () => { live = false; };
+  }, [pack?.extrasReady, atts.length, atts.filter((a) => a.status === "submitted").length]);
   const counts = useMemo(() => {
     const o = {};
     courses.forEach((c) => {
@@ -609,7 +674,7 @@ function Page({ uid, go, quizId, courseId }) {
   };
   const dup = async (q) => {
     if (isCourseLocked(course(q.courseId))) return;
-    await addDoc(collection(db, "quizzes"), { courseId: q.courseId, title: (q.title || "Quiz") + " (copy)", instructions: q.instructions || "", timeLimitMinutes: q.timeLimitMinutes ?? null, dueDate: q.dueDate || "", status: "Draft", createdBy: uid, createdAt: serverTimestamp() });
+    await addDoc(collection(db, "quizzes"), { courseId: q.courseId, title: (q.title || "Quiz") + " (copy)", instructions: q.instructions || "", timeLimitMinutes: q.timeLimitMinutes ?? null, dueDate: q.dueDate || "", maxAttempts: Math.max(1, Number(q.maxAttempts) || 1), status: "Draft", createdBy: uid, createdAt: serverTimestamp() });
     refreshTrainerStore(uid);
   };
   const del = async (q) => {

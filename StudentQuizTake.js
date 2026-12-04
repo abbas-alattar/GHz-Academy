@@ -426,11 +426,15 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
   );
 }
 
-let root;
+let root, rootHost;
 export function renderStudentQuizTake(host, opts = {}) {
   if (!host) return false;
   try {
-    if (!root) root = createRoot(host);
+    // The page writes a loading skeleton into the host before each quiz, which breaks a React root
+    // that is still attached. Start a fresh root every time a quiz (or a retake) opens.
+    if (root) { try { root.unmount(); } catch (_) {} root = null; }
+    host.innerHTML = "";
+    root = createRoot(host); rootHost = host;
     root.render(e(TakeApp, { ...(opts || {}), key: (opts?.quiz?.id || "") + "#" + (opts?.attemptNo || 1) }));
     return true;
   } catch (er) {
@@ -440,5 +444,6 @@ export function renderStudentQuizTake(host, opts = {}) {
   }
 }
 export function unmountStudentQuizTake() {
-  try { root?.unmount?.(); root = null; } catch {}
+  try { root?.unmount?.(); } catch {}
+  root = null;
 }
