@@ -6,10 +6,10 @@ import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { db } from "./firebase-config.js?v=auth10";
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { HomeworkFormV2, AssignmentFilesCards } from "./HomeworkFormV2.js?v=r3";
-import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js";
+import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId, resolveTrainerCourseId } from "./TrainerStore.js?v=ag1z";
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
-import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js";
+import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js?v=q22z";
 import { exportAdminPdf } from "./AdminPdfExport.js?v=r9";
 import { RowMenu } from "./TrainerRowMenu.js";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
@@ -460,7 +460,8 @@ function ReviewPage({ pack, a, uid, go, courses }) {
         cur.kind === "missing" ? e("div", { className: "thr-none" }, e("b", null, "No submission yet"), e("p", null, "This student hasn't submitted this homework.")) :
         e("div", { style: { display: "grid", gap: 12 } },
           e("p", null, "Submitted ", fmtWhen(cur.s.submittedAt), " ", isLate(cur.s, a) ? e("span", { className: "th2-pill late" }, lateDays(cur.s, a) + " days late") : null),
-          e("div", { className: "th2-answer" }, cur.s.answer || cur.s.text || cur.s.body || "—",
+          (cur.s.answer || cur.s.text || cur.s.body) ? null : e("p", { className: "thr-noans" }, "No written answer. See the files below."),
+          !(cur.s.answer || cur.s.text || cur.s.body) ? null : e("div", { className: "th2-answer" }, cur.s.answer || cur.s.text || cur.s.body,
             e("button", { type: "button", className: "th2-copy", onClick: () => navigator.clipboard?.writeText(cur.s.answer || cur.s.text || "") }, "Copy text")),
           e(HomeworkFilesViewer, { assignmentId: a.id, uid: cur.en.uid, files, readonly: true }),
           e("div", { className: "th2-gradebox" },

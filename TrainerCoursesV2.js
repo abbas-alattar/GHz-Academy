@@ -1,9 +1,9 @@
 import { createElement as e, useEffect, useRef, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
-import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore } from "./TrainerStore.js";
+import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore } from "./TrainerStore.js?v=ag1z";
 import { formatCourseDate } from "./courseDates.js";
 import { getBootSteps, isDebugBoot } from "./bootTrace.js";
-import { getBoxDebugSnap } from "./TrainerResultBox.js?v=r2";
+import { getBoxDebugSnap } from "./TrainerResultBox.js?v=r2sz";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
 
 class Boundary extends Component {

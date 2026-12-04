@@ -152,12 +152,12 @@
   <div id="trainerFormV2Host"></div>
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r5";
+    import { protect } from "./auth-guard.js?v=auth10-r5z";
     import { bootPortalSpa } from "./portal-spa.js?v=r9";
     bootPortalSpa();
-    import { bootNotify } from "./portal-notify.js?v=r4";
+    import { bootNotify } from "./portal-notify.js?v=r4z";
     import { bootPageMotion } from "./PageTransition.js";
-    import { bootPageShell } from "./PageShell.js";
+    import { bootPageShell } from "./PageShell.js?v=z1";
     import { bootPortalShell } from "./PortalShell.js?v=r3";
     import { swapLoadingText } from "./WaveLoader.js";
     import { auth, db, firebaseConfig } from "./firebase-config.js?v=auth10";
@@ -173,7 +173,7 @@
     import { showConfirmDialog } from "./ConfirmDialog.js";
     const LA = (p) => import(p);
     const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt8")).renderAdminCoursesV2(host, opts);
-    const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5")).renderCourseContentV1(a);
+    const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5z")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
     const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt5")).bootCourseFormV2(host, opts || {});
     const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt5")).unmountCourseFormV2(); } catch (_) {} };

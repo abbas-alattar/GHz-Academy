@@ -455,7 +455,7 @@ export async function renderProfileV2(opts) {
           let nameNote = "Profile saved";
           if (shown && shown !== String(state.snap.name || "").trim()) {
             try {
-              const { syncOwnNameCopies, paintLiveName } = await import("./nameSync.js");
+              const { syncOwnNameCopies, paintLiveName } = await import("./nameSync.js?v=z1");
               paintLiveName(shown);
               const res = await syncOwnNameCopies(uid, shown);
               if (res.failed.length) {
@@ -469,7 +469,7 @@ export async function renderProfileV2(opts) {
             }
           } else if (shown) {
             try {
-              const { paintLiveName } = await import("./nameSync.js");
+              const { paintLiveName } = await import("./nameSync.js?v=z1");
               paintLiveName(shown);
             } catch (_) {}
           }

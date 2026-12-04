@@ -1,7 +1,7 @@
 import { friendlyError } from "./friendlyError.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r5";
+import { protect } from "./auth-guard.js?v=auth10-r5z";
 import { renderTrainerAnnouncementsV2 } from "./TrainerAnnouncementsV2.js?v=r2";
-import { bootNotify } from "./portal-notify.js?v=r4";
+import { bootNotify } from "./portal-notify.js?v=r4z";
 import { loadAnnouncementReads } from "./announcementReads.js";
 
 const root = document.getElementById("annRoot");

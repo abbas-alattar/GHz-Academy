@@ -5,11 +5,11 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { createPortal } from "https://esm.sh/react-dom@18.3.1";
 import { db } from "./firebase-config.js?v=auth10";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId } from "./TrainerStore.js";
+import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore, setTrainerCourseId } from "./TrainerStore.js?v=ag1z";
 import { isCourseLocked } from "./course-lock.js";
 import { showConfirmDialog } from "./ConfirmDialog.js";
 import { exportAdminPdf } from "./AdminPdfExport.js?v=r9";
-import { CourseSelect, pickCreateCourseId, StatusBadge } from "./TrainerHomeworkV2.js?v=r6";
+import { CourseSelect, pickCreateCourseId, StatusBadge } from "./TrainerHomeworkV2.js?v=r6sz";
 import { RowMenu } from "./TrainerRowMenu.js";
 import { attemptsFor, pickBest, attemptNo, collapseBest } from "./quiz-best.js";
 
@@ -587,42 +587,6 @@ function Page({ uid, go, quizId, courseId }) {
   const ens = pack?.enrollments || [];
   const course = (id) => courses.find((c) => c.id === id);
   const createDisabled = !!cid && isCourseLocked(course(cid));
-  // Auto-grade attempts on quizzes made only of multiple-choice / true-false questions,
-  // so every attempt has a score and the highest one counts without manual grading.
-  const autoDone = useRef(new Set());
-  useEffect(() => {
-    if (!pack?.extrasReady || !uid) return;
-    const todo = atts.filter((a) => a.status === "submitted" && !autoDone.current.has(a.id));
-    if (!todo.length) return;
-    let live = true;
-    (async () => {
-      let changed = false;
-      const byQuiz = {};
-      todo.forEach((a) => { (byQuiz[a.quizId] = byQuiz[a.quizId] || []).push(a); });
-      for (const qid of Object.keys(byQuiz)) {
-        const qz = quizzes.find((x) => x.id === qid);
-        const qs = qqs.filter((x) => x.quizId === qid);
-        byQuiz[qid].forEach((a) => autoDone.current.add(a.id));
-        if (!qz || !qs.length || isCourseLocked(course(qz.courseId)) || !qs.every((x) => x.type === "mcq")) continue;
-        let key = {};
-        try { const kd = await getDoc(doc(db, "quizKeys", qid)); key = kd.exists() ? (kd.data().answers || {}) : {}; } catch (_) { continue; }
-        if (!qs.every((x) => key[x.id] != null)) continue;
-        const maxScore = qs.reduce((n, x) => n + Number(x.points || 0), 0);
-        for (const a of byQuiz[qid]) {
-          const questionScores = {};
-          qs.forEach((x) => { questionScores[x.id] = Number((a.answers || {})[x.id]) === Number(key[x.id]) ? Number(x.points || 0) : 0; });
-          const score = Object.values(questionScores).reduce((n, v) => n + v, 0);
-          try {
-            await updateDoc(doc(db, "quizAttempts", a.id), { questionScores, score, maxScore, status: "graded", gradedBy: uid, gradedAt: serverTimestamp() });
-            notifyQuizGraded({ attemptId: a.id, studentUid: a.uid, quizId: qid, quizTitle: qz.title, courseId: qz.courseId, score, maxPoints: maxScore });
-            changed = true;
-          } catch (_) {}
-        }
-      }
-      if (live && changed) refreshTrainerStore(uid);
-    })();
-    return () => { live = false; };
-  }, [pack?.extrasReady, atts.length, atts.filter((a) => a.status === "submitted").length]);
   const counts = useMemo(() => {
     const o = {};
     courses.forEach((c) => {

@@ -49,12 +49,12 @@ export function HomeworkFilesViewer({ assignmentId, uid, files, readonly }) {
 
   if (!(files || []).length) return e("p", { className: "hs2-hint" }, "No files.");
   return e("div", { className: "hs2-files" },
-    e("h3", null, "Student files"),
+    e("h3", null, (typeof location !== "undefined" && /student/.test(location.pathname)) ? "Your files" : "Student files"),
     rows.map((r) => {
       const t = typeOf(r.fileName, r.mimeType);
       return e("div", { className: "hs2-row", key: r.index },
         e("b", { className: "hs2-tile", style: { background: tileColor(t) } }, t),
-        e("div", null, e("strong", null, r.fileName), e("span", null, Math.round((r.size || 0) / 1024) + " KB")),
+        e("div", null, e("strong", null, r.fileName), e("span", null, " · " + Math.max(1, Math.round((r.size || 0) / 1024)) + " KB")),
         r.loading ? e("span", { className: "hs2-wave", "aria-label": "Loading" }) : null,
         r.err ? e("span", { className: "hs2-err" }, r.err) : null,
         !r.loading && r.data ? e("button", { type: "button", className: "hs2-mini", onClick: () => open(r, true) }, "Download") : null,

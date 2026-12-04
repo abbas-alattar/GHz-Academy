@@ -714,3 +714,10 @@ export function addQuizAttemptLocal(att) {
   const cur = asArray(cache?.quizAttempts).filter((x) => x && x.id !== att.id);
   mergePatch({ quizAttempts: cur.concat([att]) });
 }
+
+// Add or replace a just-saved homework submission in the cached store so lists update without a reload.
+export function addSubmissionLocal(sub) {
+  if (!sub || !sub.assignmentId) return;
+  const cur = asArray(cache?.submissions).filter((x) => x && x.assignmentId !== sub.assignmentId);
+  mergePatch({ submissions: cur.concat([sub]) });
+}

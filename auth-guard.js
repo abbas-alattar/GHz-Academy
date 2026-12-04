@@ -263,7 +263,7 @@ export function protect(requiredRole) {
           applyDisplayName(next);
           paintPhoto(next.photoDataUrl || "", user.uid);
           try {
-            import("./student-dash-data.js?v=stu11-r3").then((m) => m.applyLiveProfile?.(next)).catch(() => {});
+            import("./student-dash-data.js?v=stu11-r3z").then((m) => m.applyLiveProfile?.(next)).catch(() => {});
           } catch (_) {}
         });
       } catch (_) {}
@@ -285,7 +285,7 @@ export function protect(requiredRole) {
       }, { merge: true }).catch((err) => console.error("lastLoginAt", err?.code || err?.message || err));
       try {
         const role = profile.role || requiredRole;
-        import("./portal-notify.js?v=r4").then((m) => m.bootNotify({ role, uid: user.uid })).catch(() => {});
+        import("./portal-notify.js?v=r4z").then((m) => m.bootNotify({ role, uid: user.uid })).catch(() => {});
       } catch (_) {}
       })();
     });

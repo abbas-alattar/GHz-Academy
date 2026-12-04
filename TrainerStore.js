@@ -219,6 +219,7 @@ async function loadExtras(uid, my) {
   };
   bootOk("optional loads", [enr.err, asg.err, quiz.err, sess.err, atd.err].filter(Boolean).join(" · ") || "ok");
   emit();
+  import("./quiz-autograde.js?v=1").then((m) => m.autoGradeQuizAttempts(cache, uid)).then((changed) => { if (changed && my === token) refreshTrainerStore(uid); }).catch(() => {});
   const an = await loadAnnouncements(uid, ids);
   if (my !== token) return;
   cache = { ...cache, announcements: an.announcements, announcementReads: an.announcementReads, annErr: an.annErr, annsReady: true, at: Date.now() };

@@ -158,11 +158,11 @@ setTimeout(function () {
   <aside class="drawer hidden" id="gradeDrawer"></aside>
   <script type="module">
     import { ask } from "./dialogs.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r5";
+    import { protect } from "./auth-guard.js?v=auth10-r5z";
     import { bootPending, bootOk, bootFail as traceFail } from "./bootTrace.js";
-    import { bootNotify } from "./portal-notify.js?v=r4";
+    import { bootNotify } from "./portal-notify.js?v=r4z";
     import { bootPageMotion } from "./PageTransition.js";
-    import { bootPageShell } from "./PageShell.js";
+    import { bootPageShell } from "./PageShell.js?v=z1";
     import { bootPortalShell } from "./PortalShell.js?v=r3";
     import { swapLoadingText } from "./WaveLoader.js";
     import { auth, db } from "./firebase-config.js?v=auth10";
@@ -172,9 +172,9 @@ setTimeout(function () {
     import { portalStatus, statusBadgeHtml } from "./portal-status.js?v=r2";
     import { courseStatusLabel } from "./courseStatusLabel.js?v=r2";
     import { deliveryDaysHtml } from "./DeliveryDays.js";
-    const renderCourseContentV1 = async (a) => (await import("./CourseContentV1.js?v=docx2-r5")).renderCourseContentV1(a);
+    const renderCourseContentV1 = async (a) => (await import("./CourseContentV1.js?v=docx2-r5z")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await import("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2-r3";
+    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2-r3sz";
     window.__trainerBooted = true;
     const bootFail = (step, e) => {
       console.error(step, e);
@@ -613,7 +613,7 @@ setTimeout(function () {
           </div>`;
         const tf = document.getElementById("trFiles");
         if (tf && s && (s.files||[]).length) {
-          import("./HomeworkFilesViewer.js").then((m) => {
+          import("./HomeworkFilesViewer.js?v=q22z").then((m) => {
             import("https://esm.sh/react@18.3.1").then((R) => {
               import("https://esm.sh/react-dom@18.3.1/client").then((D) => {
                 D.createRoot(tf).render(R.createElement(m.HomeworkFilesViewer, { assignmentId: a.id, uid: s.uid, files: s.files }));

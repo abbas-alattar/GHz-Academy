@@ -62,6 +62,7 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
   const [left, setLeft] = useState(null);
   const [busy, setBusy] = useState(false);
   const [subErr, setSubErr] = useState("");
+  const [doneNo, setDoneNo] = useState(0);
   const [timesUp, setTimesUp] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [score, setScore] = useState(null);
@@ -268,11 +269,12 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
         status: "submitted",
         submittedAt: serverTimestamp()
       });
-      import("./student-dash-data.js?v=stu11-r3").then((m) => m.addQuizAttemptLocal?.({ id, quizId: quiz.id, courseId: quiz.courseId, uid, status: "submitted", attemptNo: nextNo, submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000) } })).catch(() => {});
+      import("./student-dash-data.js?v=stu11-r3z").then((m) => m.addQuizAttemptLocal?.({ id, quizId: quiz.id, courseId: quiz.courseId, uid, status: "submitted", attemptNo: nextNo, submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000) } })).catch(() => {});
       import("./notify.js?v=r2").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: quiz.courseId, quizTitle: quiz.title, studentName: studentName || "" })).catch(() => {});
       if (tick.current) clearInterval(tick.current);
       clearLs();
       setScore(gradeAuto(list, ans));
+      setDoneNo(nextNo);
       setPhase("done");
       onSubmitted?.();
     } catch (er) {
@@ -334,11 +336,17 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
       e("div", { className: "sq2-done" },
         e("div", { className: "sq2-ok" }, "✓"),
         e("h2", null, "Quiz submitted"),
+        e("p", { className: "sq2-done-sub" }, "Well done, " + (String(studentName || "").split(" ")[0] || "your answers are saved") + (studentName ? ". Your answers are saved." : ".")),
         score
-          ? e("p", null, score.e + " / " + score.m + " (" + score.pct + "%)")
-          : e("p", null, "Your trainer will review your answers"),
-        e("p", { style: { marginTop: 18 } },
-          e("button", { className: "sq2-btn pri", type: "button", onClick: onBack }, "Back to quizzes"))
+          ? e("div", { className: "sq2-done-score" }, e("b", null, score.e + " / " + score.m), e("span", null, score.pct + "%"))
+          : e("p", { className: "sq2-done-note" }, "Your score will appear in Quizzes and Grades as soon as it is marked."),
+        e("div", { className: "sq2-done-chips" },
+          e("span", null, "Attempt " + (doneNo || attemptNo) + " of " + Math.max(1, maxAttempts)),
+          maxAttempts > 1 ? e("span", null, Math.max(0, maxAttempts - (doneNo || attemptNo)) + " attempt" + (Math.max(0, maxAttempts - (doneNo || attemptNo)) === 1 ? "" : "s") + " left") : null,
+          maxAttempts > 1 ? e("span", { className: "hl" }, "Your highest score counts") : null),
+        e("div", { className: "sq2-done-acts" },
+          e("button", { className: "sq2-btn", type: "button", onClick: onBack }, "Back to quizzes"),
+          maxAttempts > (doneNo || attemptNo) ? e("button", { className: "sq2-btn pri", type: "button", onClick: () => { try { const h = "#quiz/" + quiz.id + "/take"; if (location.hash === h) window.__openStudentQuizTake?.(quiz.id); else location.hash = h; } catch (_) {} } }, "Try again") : null)
       )
     );
   }

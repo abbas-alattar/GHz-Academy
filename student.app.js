@@ -1,9 +1,9 @@
 import { ask, tell } from "./dialogs.js?v=r2";
 import { friendlyError } from "./friendlyError.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r5";
-    import { bootNotify } from "./portal-notify.js?v=stu11-r4";
+    import { protect } from "./auth-guard.js?v=auth10-r5z";
+    import { bootNotify } from "./portal-notify.js?v=stu11-r4z";
     import { bootPageMotion } from "./PageTransition.js?v=stu11";
-    import { bootPageShell } from "./PageShell.js?v=stu11";
+    import { bootPageShell } from "./PageShell.js?v=stu11z";
     import { swapLoadingText } from "./WaveLoader.js?v=stu11";
     import { bootStudentNav, highlightStudentNav } from "./student-nav.js?v=stu11-r4";
     import { bootPortalShell } from "./PortalShell.js?v=stu11-r4";
@@ -12,15 +12,15 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     import { collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
     import { portalStatus, statusBadgeHtml, completedOn } from "./portal-status.js?v=stu11-r2";
     import { courseStatusLabel, canRegisterForCourse } from "./courseStatusLabel.js?v=stu11-r2";
-    import { bootStudentDash } from "./student-dash-boot.js?v=stu11-r5";
+    import { bootStudentDash } from "./student-dash-boot.js?v=stu11-r5z";
     import { deliveryDaysHtml } from "./DeliveryDays.js?v=stu11";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js?v=stu11";
-    import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3";
+    import { maybeShowCourseResult } from "./CourseResultBox.js?v=stu11-r3z";
     import { sessionStatus } from "./sessionStatus.js?v=stu11";
-    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r3";
-    import { healOwnNameOnce, liveStudentName } from "./nameSync.js?v=stu11";
+    import { loadStudentDash as loadStore, loadListPage, whenStudentStore, getStudentStore, asArray, ensureSectionData, ensureSessions, ensureAssignments, ensureQuizzes, ensureAttendance, ensureSubmissions, ensureQuizAttempts, ensureCatalog, ensureEnrollments, ensureRegistrations, ensureCertificates, ensureAnnouncements, ensureGrades, getCourseResult, getEnrolledCourses, getActiveCourses, getCompletedCourses, getActiveEnrollments, enrollmentsReady, prefetchStudentCore } from "./student-dash-data.js?v=stu11-r3z";
+    import { healOwnNameOnce, liveStudentName } from "./nameSync.js?v=stu11z";
     import { computeAverage, computeStatus, mergedSectionValues, autoValuesForStudent, parseScore, gradeCalc } from "./gradeCalc.js?v=stu11-r4qg";
-    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r3";
+    import { loadStudentDash, startDashRefresh, onDashData } from "./student-dash-data.js?v=stu11-r3z";
     import "./ghz-perf.js";
     import { startLastActiveHeartbeat } from "./lastActive.js?v=stu11";
     const L = (p) => import(p);
@@ -45,19 +45,19 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
-    const renderHomeworkSubmitV2 = async (a) => (await L("./HomeworkSubmitV2.js?v=stu11-r2")).renderHomeworkSubmitV2(a);
-    const renderQuizResultV2 = async (a) => (await L("./QuizResultV2.js?v=stu11")).renderQuizResultV2(a);
-    const closeQuizResultV2 = async () => { try { (await L("./QuizResultV2.js?v=stu11")).closeQuizResultV2(); } catch (_) {} };
-    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3qxr")).renderStudentQuizTake(h, a);
-    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3qxr")).unmountStudentQuizTake(); } catch (_) {} };
-    const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3")).renderStudentScheduleV2(a);
+    const renderHomeworkSubmitV2 = async (a) => (await L("./HomeworkSubmitV2.js?v=stu11-r2q2z")).renderHomeworkSubmitV2(a);
+    const renderQuizResultV2 = async (a) => (await L("./QuizResultV2.js?v=a2")).renderQuizResultV2(a);
+    const closeQuizResultV2 = async () => { try { (await L("./QuizResultV2.js?v=a2")).closeQuizResultV2(); } catch (_) {} };
+    const renderStudentQuizTake = async (h, a) => (await L("./StudentQuizTake.js?v=stu11-r3qxrzd")).renderStudentQuizTake(h, a);
+    const unmountStudentQuizTake = async () => { try { (await L("./StudentQuizTake.js?v=stu11-r3qxrzd")).unmountStudentQuizTake(); } catch (_) {} };
+    const renderStudentScheduleV2 = async (a) => (await L("./StudentScheduleV2.js?v=stu11-r3z")).renderStudentScheduleV2(a);
     const renderAttendanceV2 = async (a) => (await L("./AttendanceV2.js?v=stu11-r4q")).renderAttendanceV2(a);
-    const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r6")).renderProfileV2(a);
+    const renderProfileV2 = async (a) => (await L("./ProfileV2.js?v=stu11-r6z")).renderProfileV2(a);
     const renderQuizzesV2 = async (a) => (await L("./QuizzesV2.js?v=stu11-r3q")).renderQuizzesV2(a);
     const renderStudentGradesV3 = async (a) => (await L("./StudentGradesV3.js?v=stu11")).renderStudentGradesV3(a);
-    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r6")).renderStudentGradesV4(a);
+    const renderStudentGradesV4 = async (a) => (await L("./StudentGradesV4.js?v=stu11-r6z")).renderStudentGradesV4(a);
     const renderAnnouncementsV2 = async (a) => (await L("./AnnouncementsV2.js?v=stu11")).renderAnnouncementsV2(a);
-    const renderStudentAnnouncementsV2 = async (h, a) => (await L("./StudentAnnouncementsV2.js?v=stu11-r3")).renderStudentAnnouncementsV2(h, a);
+    const renderStudentAnnouncementsV2 = async (h, a) => (await L("./StudentAnnouncementsV2.js?v=stu11-r3z")).renderStudentAnnouncementsV2(h, a);
     const renderCertificatesV2 = async (a) => (await L("./CertificatesV2.js?v=stu11-r4")).renderCertificatesV2(a);
     window.__ghzBootOk = false;
     const fmtErr = (err, extra) => {
@@ -151,7 +151,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           startDashRefresh();
           if (hNow === "schedule" || hNow === "schedulev2") bootSched();
           requestIdleCallback?.(() => {
-            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3","AttendanceV2.js?v=stu11-r4q","QuizzesV2.js?v=stu11-r3q","StudentGradesV4.js?v=stu11-r6"].forEach((f) => import("./" + f).catch(() => {}));
+            ["HomeworkV2.js?v=stu11-r5","StudentScheduleV2.js?v=stu11-r3z","AttendanceV2.js?v=stu11-r4q","QuizzesV2.js?v=stu11-r3q","StudentGradesV4.js?v=stu11-r6z"].forEach((f) => import("./" + f).catch(() => {}));
           }) || setTimeout(() => {}, 0);
         }).catch(() => {});
       };
@@ -164,7 +164,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     }).catch(() => {});
     document.addEventListener("pointerenter", (ev) => {
       const a = ev.target && ev.target.closest && ev.target.closest('a[data-view="schedule"], a[href*="schedule"]');
-      if (a) import("./StudentScheduleV2.js?v=stu11-r3").catch(() => {});
+      if (a) import("./StudentScheduleV2.js?v=stu11-r3z").catch(() => {});
     }, true);
     const startHash = (location.hash || "").replace("#", "") || "dash";
     bootStudentNav(startHash.replace(/v2$/, "") || "dash");
@@ -180,7 +180,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       document.querySelectorAll(".side a").forEach((a) => a.classList.toggle("on", (a.dataset.view||"").replace(/v2$/,"") === raw0));
     } catch (_) {}
     import("./StudentTheme.js?v=stu11-r4").then((m) => { try { m.bootStudentTheme(); } catch (err) { window.__ghzBootErr = fmtErr(err); } }).catch((err) => { window.__ghzBootErr = fmtErr(err); });
-    const bootDash = () => import("./DashboardV3.js?v=stu11-r4").then((m) => {
+    const bootDash = () => import("./DashboardV3.js?v=stu11-r4z").then((m) => {
       const host = document.getElementById("studentDashRoot");
       try {
         if (m.bootDashboardV3(host, () => { try { bootStudentDash(); } catch (e) { showSecErr(host, e); } })) window.__ghzBootOk = true;
@@ -754,11 +754,13 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         let store = await ensureSectionData(["enrollments", "catalog", "quizzes", "quizAttempts"]);
         const q = (store.quizzes || []).find((x) => x.id === qid);
         if (!q) throw Object.assign(new Error("not-found"), { code: "not-found" });
-        const att = (await import("./quiz-best.js")).bestAttempt(store.quizAttempts, null, qid);
+        const qb = await import("./quiz-best.js");
+        const att = qb.bestAttempt(store.quizAttempts, null, qid);
+        const allAtts = qb.attemptsFor(store.quizAttempts, null, qid);
         const course = store.courses?.[q.courseId] || { title: q.courseTitle || "" };
         if (att) {
           if (host) host.innerHTML = `<div class="qr2-skel" style="min-height:120px"></div>`;
-          await renderQuizResultV2({ host, quiz: q, attempt: att, course, onClose: () => { closeQuizResultV2(); if ((location.hash||"").indexOf("quiz/") === 1) location.hash = "quizzes"; } });
+          await renderQuizResultV2({ host, quiz: q, attempt: att, attempts: allAtts, course, onClose: () => { closeQuizResultV2(); if ((location.hash||"").indexOf("quiz/") === 1) location.hash = "quizzes"; } });
         } else {
           location.hash = "quiz/" + qid + "/take";
         }
@@ -995,7 +997,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         const cidRaw = window.__ccCourseId || ((location.hash||"").match(/^#course\/([^/?#]+)/)||[])[1];
         const cid = cidRaw ? decodeURIComponent(cidRaw) : "";
         try {
-          const m = await import("./CourseContentV1.js?v=docx2-r5");
+          const m = await import("./CourseContentV1.js?v=docx2-r5z");
           try { m.renderCourseContentV1({ host, loading: true }); } catch (_) {}
           if (!cid) return;
           m.renderCourseContentV1({ host, courseId: cid, role: "student", uid: user.uid, name: window.__ghzLiveName || "" });

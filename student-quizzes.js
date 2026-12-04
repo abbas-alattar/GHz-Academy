@@ -1,12 +1,12 @@
 import { ask } from "./dialogs.js?v=r2";
 import { friendlyError } from "./friendlyError.js?v=r2";
 import { bootStudentNav } from "./student-nav.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r5";
+import { protect } from "./auth-guard.js?v=auth10-r5z";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { loadStudentDash, whenStudentStore } from "./student-dash-data.js?v=stu11-r3";
+import { loadStudentDash, whenStudentStore } from "./student-dash-data.js?v=stu11-r3z";
 import { renderQuizzesV2 } from "./QuizzesV2.js?v=r2q";
-import { renderQuizResultV2, closeQuizResultV2 } from "./QuizResultV2.js";
+import { renderQuizResultV2, closeQuizResultV2 } from "./QuizResultV2.js?v=a2";
 import { renderQuizStartV2, renderQuizTakeV2, renderQuizDoneV2, updateQuizTakeClock } from "./QuizTakeV2.js";
 
 const root = document.getElementById("quizRoot");
@@ -37,7 +37,7 @@ try {
   const { user, profile } = await protect("student");
   const studentName = (profile?.name || user.displayName || "").trim() || (user.email || "").split("@")[0];
   window.__ghzLiveName = studentName;
-  try { const { healOwnNameOnce } = await import("./nameSync.js"); healOwnNameOnce(user.uid, studentName); } catch (_) {}
+  try { const { healOwnNameOnce } = await import("./nameSync.js?v=z1"); healOwnNameOnce(user.uid, studentName); } catch (_) {}
   const t0 = performance.now();
   loadStudentDash(true);
   const store = await whenStudentStore();

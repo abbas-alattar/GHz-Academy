@@ -1,4 +1,4 @@
-import { subscribeTrainerStore, getTrainerStore } from "./TrainerStore.js";
+import { subscribeTrainerStore, getTrainerStore } from "./TrainerStore.js?v=ag1z";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, doc, getDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { gradeCalc, fmt1 } from "./gradeCalc.js?v=r4qg";

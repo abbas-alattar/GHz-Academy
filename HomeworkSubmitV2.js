@@ -3,7 +3,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
 import { doc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { FileDropzone, typeOf, tileColor } from "./FileDropzone.js";
-import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js";
+import { HomeworkFilesViewer } from "./HomeworkFilesViewer.js?v=q22z";
 import { AssignmentFilesCards } from "./HomeworkFormV2.js?v=r3";
 
 const MAX = 650 * 1024;
@@ -179,6 +179,7 @@ function Drawer({ opts }) {
         await import("./notify.js?v=r2").then((m) => m.settle(m.notifyHomeworkSubmitted({ submissionId: subId, courseId: a.courseId, assignmentTitle: a.title, studentName: payload.studentName }))).catch(() => {});
       }
       try { window.__ghzPingActivity?.(); } catch (_) {}
+      import("./student-dash-data.js?v=stu11-r3z").then((m) => m.addSubmissionLocal?.({ ...(existing || {}), id: subId, uid, assignmentId: a.id, courseId: a.courseId, text, link, note, files: meta, fileCount: meta.length, status: existing?.status === "graded" ? existing.status : "submitted", submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000), toDate: () => new Date() } })).catch(() => {});
       setDone(true);
       opts.onSaved?.();
     } catch (err) {
@@ -198,7 +199,14 @@ function Drawer({ opts }) {
           e("h2", null, a.title || "Homework"),
           e("p", null, course.title || a.courseTitle || ""),
           e("div", { className: "hs2-meta" },
-            e("span", null, a.dueDate || "No due date"),
+            e("span", null, (() => {
+              if (!a.dueDate) return "No due date";
+              try {
+                const d = new Date(String(a.dueDate).slice(0, 10) + "T" + (a.dueTime || "23:59") + ":00");
+                if (isNaN(d)) return a.dueDate;
+                return "Due " + d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              } catch { return a.dueDate; }
+            })()),
             dueChip ? e("em", null, dueChip) : null,
             e("span", null, (a.maxPoints || 0) + " pts")
           )
@@ -235,7 +243,8 @@ function Drawer({ opts }) {
         ) : null,
         (graded || (liveSub && liveSub.status !== "not_submitted")) ? e("section", { className: "hs2-card" },
           e("h3", null, "Your submission"),
-          e("div", { className: "hs2-ans" }, liveSub.text || liveSub.answer || "—"),
+          (liveSub.text || liveSub.answer) ? e("div", { className: "hs2-ans" }, liveSub.text || liveSub.answer) : null,
+          liveSub.link ? e("p", { className: "hs2-link" }, "Link: ", e("a", { href: liveSub.link, target: "_blank", rel: "noopener" }, liveSub.link)) : null,
           e(HomeworkFilesViewer, { assignmentId: a.id, uid, files: liveSub.files || [], readonly: true })
         ) : null,
         done && !locked ? e("div", { className: "hs2-ok" },
@@ -275,6 +284,8 @@ export function renderHomeworkSubmitV2(opts) {
   const host = opts?.host;
   if (!host) return false;
   try {
+    // Keep the drawer outside page sections so it always covers the whole screen.
+    if (host.parentElement !== document.body) document.body.appendChild(host);
     createRoot(host).render(e(Boundary, { fallback: null }, e(Drawer, { opts })));
     return true;
   } catch (e) {

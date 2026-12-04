@@ -891,3 +891,4 @@ body.trainer-portal .ghz-legal, body.trainer-portal .ghz-legal a { font-size:.85
 .qzx-arow.best { background:#F0FDF4; } .qzx-arow.best:hover { background:#E7FBEF !important; }
 .qzx-counts { background:#16A34A; color:#fff; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
 @media (max-width: 900px) { .qzx-arow { grid-template-columns:repeat(3, minmax(0,1fr)) !important; } }
+.thr-noans { margin:0; font-size:13.5px; color:#64748B; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:10px; padding:10px 12px; }
