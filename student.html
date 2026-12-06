@@ -46,10 +46,11 @@
   <link rel="modulepreload" href="./student-dash-data.js?v=stu11-r3z" />
   <link rel="modulepreload" href="./ghz-perf.js" />
 </head>
-<body class="portal-student">
+<body class="portal-student stu-v3">
+  <script>try{var w=window.innerWidth;if(w>=1024&&(localStorage.getItem("ghz-stu-side")==="1"||w<1200))document.body.classList.add("stu-collapsed");}catch(e){}</script>
   <div class="portal">
     <aside class="side">
-      <a class="brand" href="./index.html" aria-label="GHz Academy"><svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg><span class="ghz">GHz</span> <span class="acad">Academy</span></a>
+      <div class="side-brand-row"><a class="brand ghz-logo" href="./index.html" aria-label="GHz Academy"><svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg><span class="ghz">GHz</span> <span class="acad">Academy</span></a><button type="button" class="stu-collapse" title="Collapse menu" aria-label="Collapse menu" aria-expanded="true">‹</button></div>
       <nav data-student-nav>
         <a href="./student.html#dash" data-view="dash">Dashboard</a>
         <a href="./student.html#browse" data-view="browse" id="navBrowse">Browse courses</a>
