@@ -74,7 +74,7 @@ function PhoneField({ iso, local, onIso, onLocal, err }) {
     e("div", { className: "ap2-phone" },
       e("button", { type: "button", className: "ap2-cc", "aria-expanded": open, onClick: () => setOpen((v) => !v) },
         e("img", { src: flagUrl(cur.iso), width: 22, height: 16, alt: cur.name + " flag" }),
-        e("span", null, cur.dial),
+        e("span", { style: { whiteSpace: "nowrap" } }, cur.dial),
         e("span", null, "▾")
       ),
       e("input", { type: "tel", value: local, inputMode: "tel", autoComplete: "tel-national", placeholder: "71 123 456", onChange: (ev) => onLocal(ev.target.value) })
@@ -100,7 +100,7 @@ function strength(pw) {
   return n;
 }
 
-function Field({ label, type, value, onChange, icon, auto, extra, inputMode, autoCapitalize }) {
+function Field({ label, type, value, onChange, icon, auto, extra, inputMode, autoCapitalize, placeholder }) {
   return e("div", { className: "ap2-field" },
     e("label", null, label),
     e("div", { className: "ap2-in" },
@@ -111,6 +111,7 @@ function Field({ label, type, value, onChange, icon, auto, extra, inputMode, aut
         autoComplete: auto,
         inputMode: inputMode || undefined,
         autoCapitalize: autoCapitalize || undefined,
+        placeholder: placeholder || undefined,
         onChange: (ev) => onChange(ev.target.value)
       }),
       extra
@@ -133,7 +134,8 @@ function Page({ api }) {
   const [lemail, setLemail] = useState("");
   const [lpw, setLpw] = useState("");
   const [showL, setShowL] = useState(false);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [iso, setIso] = useState("LB");
   const [local, setLocal] = useState("");
@@ -154,7 +156,7 @@ function Page({ api }) {
   const phoneErr = local && !validLocal(local) ? "Enter 6 to 15 digits." : (!local && tab === "signup" ? "Mobile number is required." : "");
   const st = strength(pw);
   const match = pw2 && pw === pw2;
-  const valid = name.trim() && email.includes("@") && validLocal(local) && pw.length >= 8 && /\d/.test(pw) && /[A-Za-z]/.test(pw) && match && agree;
+  const valid = firstName.trim() && lastName.trim() && email.includes("@") && validLocal(local) && pw.length >= 8 && /\d/.test(pw) && /[A-Za-z]/.test(pw) && match && agree;
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait(wait - 1), 1000);
@@ -174,7 +176,8 @@ function Page({ api }) {
     ev.preventDefault();
     if (!valid) return;
     setErr(""); setCode(""); setBusy(true);
-    const r = await api.signup({ name: name.trim(), email: email.trim(), password: pw, ...phonePack() });
+    const fn = firstName.trim().replace(/\s+/g, " "), ln = lastName.trim().replace(/\s+/g, " ");
+    const r = await api.signup({ name: fn + " " + ln, firstName: fn, lastName: ln, email: email.trim(), password: pw, ...phonePack() });
     setBusy(false);
     if (!r.ok) { setErr(r.message); setCode(r.code || ""); requestAnimationFrame(() => document.getElementById("ap2-alert")?.scrollIntoView({ block: "center", behavior: "smooth" })); return; }
     setVerify(true);
@@ -226,7 +229,7 @@ function Page({ api }) {
       e("div", { className: "ap2-kicker" }, "Telecom engineering training academy"),
       e("h1", { className: "ap2-h" }, "Learn wireless, from ", e("span", null, "LTE to 6G")),
       e("ul", { className: "ap2-ben" },
-        ["Expert trainers", "Live sessions and recordings", "Certificates"].map((t) => e("li", { key: t }, e("span", { className: "ap2-ck" }, "✓"), t))
+        ["Live online sessions", "Hands-on labs and real scenarios", "Verifiable certificate"].map((t) => e("li", { key: t }, e("span", { className: "ap2-ck" }, "✓"), t))
       )
     )
   );
@@ -294,14 +297,17 @@ function Page({ api }) {
           err ? alertBox(err) : null,
           e("button", { className: "ap2-btn", type: "submit", disabled: busy }, busy ? e("span", { className: "ap2-spin" }, "Logging in…") : "Log in")
         ) : e("form", { onSubmit: onSignup },
-          e(Field, { label: "Full name", type: "text", value: name, onChange: setName, auto: "name", icon: ico("M12 12a4 4 0 100-8 4 4 0 000 8z M4 20a8 8 0 0116 0") }),
-          e(Field, { label: "Email", type: "email", value: email, onChange: setEmail, auto: "email", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
+          e("div", { className: "ap2-row2" },
+            e(Field, { label: "First name", type: "text", value: firstName, onChange: setFirstName, auto: "given-name", placeholder: "e.g. Rami", icon: ico("M12 12a4 4 0 100-8 4 4 0 000 8z M4 20a8 8 0 0116 0") }),
+            e(Field, { label: "Last name", type: "text", value: lastName, onChange: setLastName, auto: "family-name", placeholder: "e.g. Khoury", icon: ico("M12 12a4 4 0 100-8 4 4 0 000 8z M4 20a8 8 0 0116 0") })
+          ),
+          e(Field, { label: "Email", type: "email", value: email, onChange: setEmail, auto: "email", inputMode: "email", autoCapitalize: "none", placeholder: "you@example.com", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
           e(PhoneField, { iso, local, onIso: setIso, onLocal: setLocal, err: local || busy ? phoneErr : "" }),
           e("div", { className: "ap2-field" },
             e("label", null, "Password"),
             e("div", { className: "ap2-in" },
               ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"),
-              e("input", { type: showS ? "text" : "password", value: pw, autoComplete: "new-password", onChange: (ev) => setPw(ev.target.value) }),
+              e("input", { type: showS ? "text" : "password", value: pw, autoComplete: "new-password", placeholder: "At least 8 characters", onChange: (ev) => setPw(ev.target.value) }),
               e("button", { type: "button", className: "ap2-eye", onClick: () => setShowS((v) => !v) }, showS ? "Hide" : "Show")
             ),
             e("div", { className: "ap2-meter" }, [1, 2, 3, 4].map((i) => e("i", { key: i, className: st >= i ? "on" + i : "" }))),
@@ -315,7 +321,7 @@ function Page({ api }) {
             e("label", null, "Confirm password"),
             e("div", { className: "ap2-in" },
               ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"),
-              e("input", { type: showS2 ? "text" : "password", value: pw2, autoComplete: "new-password", onChange: (ev) => setPw2(ev.target.value) }),
+              e("input", { type: showS2 ? "text" : "password", value: pw2, autoComplete: "new-password", placeholder: "Re-enter your password", onChange: (ev) => setPw2(ev.target.value) }),
               e("button", { type: "button", className: "ap2-eye", onClick: () => setShowS2((v) => !v) }, showS2 ? "Hide" : "Show")
             ),
             pw2 ? e("div", { className: "ap2-match " + (match ? "ok" : "bad") }, match ? "✓ Passwords match" : "Passwords do not match") : null
@@ -325,7 +331,9 @@ function Page({ api }) {
             e("span", null, "I agree to the ", e("a", { href: "./terms/", target: "_blank", rel: "noopener noreferrer" }, "Terms & Conditions"), " and ", e("a", { href: "./privacy/", target: "_blank", rel: "noopener noreferrer" }, "Privacy Policy"))
           ),
           err ? alertBox(err) : null,
-          e("button", { className: "ap2-btn", type: "submit", disabled: !valid || busy }, busy ? e("span", { className: "ap2-spin" }, "Creating account…") : "Create student account")
+          e("button", { className: "ap2-btn", type: "submit", disabled: !valid || busy }, busy ? e("span", { className: "ap2-spin" }, "Creating account…") : "Create student account"),
+          e("p", { className: "ap2-note" }, "We will email you a verification link to confirm your address."),
+          e("p", { className: "ap2-switch" }, "Already have an account? ", e("button", { type: "button", onClick: () => { setErr(""); setCode(""); setTab("login"); } }, "Log in"))
         )
       )
     )

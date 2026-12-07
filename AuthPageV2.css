@@ -96,13 +96,13 @@
 }
 @media (max-width: 767px) {
   html, body { overflow-x: hidden; background: #F4F7FB; }
-  .ap2 { min-height: 100dvh; height: auto; overflow-x: hidden; background: #F4F7FB; grid-template-rows: 64px auto; }
-  .ap2-banner { height: 64px; padding: 0 16px; }
+  .ap2 { min-height: 100dvh; height: auto; overflow-x: hidden; background: #F4F7FB; grid-template-rows: 72px auto; }
+  .ap2-banner { height: 72px; padding: 0 16px; }
   .ghz-brand { font-size: 20px; }
   .ghz-brand svg { width: 22px; height: 14px; }
   .ap2-back { font-size: 12px; color: #BAE6FD; }
-  .ap2-formcol { padding: 0 0 40px; background: #F4F7FB; height: auto; min-height: calc(100dvh - 64px); }
-  .ap2-card { margin: -24px 16px 0; padding: 20px; border-radius: 20px; box-shadow: 0 12px 32px rgba(15,39,71,.12); width: auto; }
+  .ap2-formcol { padding: 0 0 40px; background: #F4F7FB; height: auto; min-height: calc(100dvh - 72px); }
+  .ap2-card { margin: -14px 16px 0; padding: 20px; border-radius: 20px; box-shadow: 0 12px 32px rgba(15,39,71,.12); width: auto; }
   .ap2-tabs { margin-bottom: 16px; }
   .ap2-tabs button { height: 44px; }
   .ap2-field { margin-bottom: 16px; }
@@ -132,3 +132,19 @@
 .ap2-alert-txt span { color:#991B1B; }
 @keyframes ap2Shake { 10%,90% { transform:translateX(-1px); } 20%,80% { transform:translateX(2px); } 30%,50%,70% { transform:translateX(-4px); } 40%,60% { transform:translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .ap2-alert.ap2-alert-x { animation:none; } }
+
+.ap2-row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ap2-row2 .ap2-in input { padding-left:38px; }
+.ap2-row2 .ap2-in svg { left:12px; }
+.ap2-in input::placeholder, .ap2-phone input::placeholder { color:#94A3B8; }
+.ap2-note { margin:12px 0 0; font-size:12.5px; color:#64748B; text-align:center; line-height:1.45; }
+.ap2-switch { margin:10px 0 0; font-size:14px; color:#475569; text-align:center; }
+.ap2-switch button { background:none; border:0; padding:0; font:inherit; font-weight:700; color:#2563EB; cursor:pointer; }
+.ap2-switch button:hover { text-decoration:underline; }
+@media (max-width:420px) { .ap2-row2 { grid-template-columns:1fr; gap:0; } }
+@media (min-width:1024px) {
+  .ap2-formcol { justify-content:flex-start; padding-top:76px; }
+  .ap2-formcol > .ap2-back-desk { position:absolute; top:28px; right:32px; margin:0; align-self:auto; }
+  .ap2-formcol > .ap2-card { margin-top:auto; margin-bottom:auto; }
+  .ap2-formcol .ap2-field { margin-bottom:12px; }
+}
