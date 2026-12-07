@@ -137,3 +137,13 @@ nav#siteNav.scrolled {
     justify-content: center; border-radius: 8px; background: rgba(255,255,255,.1);
   }
 }
+
+/* Log in / Register pair: same height and shape, softer outline, gentle lift on hover (desktop) */
+@media (min-width: 761px) {
+  #landAuthSlot { gap: 10px; }
+  #landAuthSlot .land-auth-login, #landAuthSlot .land-auth-reg { margin: 0; height: 38px; padding: 0 18px; font-size: 14.5px; border-radius: 10px; }
+  #landAuthSlot .land-auth-login { border: 1px solid rgba(255,255,255,.28); transition: background .15s ease, border-color .15s ease; }
+  #landAuthSlot .land-auth-login:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); }
+  #landAuthSlot .land-auth-reg { background: linear-gradient(135deg, #2563EB, #1D8FF5); box-shadow: 0 4px 14px rgba(37,99,235,.35); transition: transform .15s ease, box-shadow .15s ease; }
+  #landAuthSlot .land-auth-reg:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(37,99,235,.5); }
+}
