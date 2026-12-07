@@ -343,6 +343,13 @@
             area.innerHTML = `<button class="btn" disabled style="width:auto">Register</button><p class="banner" style="margin-top:10px">Verify your email to register.</p>`;
             return;
           }
+          // Only student accounts register for courses; trainers and admins get a short note instead.
+          let role = "student";
+          try { const ud = await getDoc(doc(db, "users", user.uid)); if (ud.exists()) role = String(ud.data().role || "student").toLowerCase(); } catch (_) {}
+          if (role !== "student") {
+            area.innerHTML = `<p class="banner" style="margin:0">Registration is for student accounts.</p>`;
+            return;
+          }
           const rid = user.uid + "_" + id;
           const existing = await getDoc(doc(db, "registrations", rid));
           if (existing.exists()) {
