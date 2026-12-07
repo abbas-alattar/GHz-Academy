@@ -234,6 +234,14 @@
       .ap-tag { font-size:.64rem; }
     }
     @media (max-width:520px) { .ap-step { grid-template-columns:1fr; gap:10px; } .ap-body, .ap-s1 .ap-body { padding:0 4px; } .ap-chev { min-height:64px; } }
+
+    /* Learning approach: one-time reveal on scroll (JS adds .ap-anim only when motion is allowed) */
+    .ap-anim .ap-chev{opacity:0;transform:translateX(-26px);transition:opacity .55s ease,transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i) * 170ms)}
+    .ap-anim .ap-chev em{opacity:0;transition:opacity .4s ease;transition-delay:calc(var(--i) * 170ms + 280ms)}
+    .ap-anim .ap-body{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease;transition-delay:calc(var(--i) * 170ms + 320ms)}
+    .ap-anim.go .ap-chev{opacity:1;transform:none}
+    .ap-anim.go .ap-chev em{opacity:.85}
+    .ap-anim.go .ap-body{opacity:1;transform:none}
     .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
     .step { background: var(--navy2); border-radius: 14px; padding: 22px; }
     .step span { color: #7eb6ff; font-weight: 700; display: block; margin-bottom: 8px; }
@@ -974,10 +982,10 @@
         <p class="sub ap-sub">Every course follows the same four steps, so you finish with skills you can use on a real network.</p>
       </div>
       <ol class="ap-flow">
-        <li class="ap-step ap-s1"><div class="ap-chev"><em>01</em><strong>Understand</strong></div><div class="ap-body"><span class="ap-tag">Live session</span><p>Live sessions with a working engineer explain the technology and the reasons behind it.</p></div></li>
-        <li class="ap-step ap-s2"><div class="ap-chev"><em>02</em><strong>Practice</strong></div><div class="ap-body"><span class="ap-tag">Hands-on labs</span><p>Apply each concept in hands-on labs and guided engineering exercises.</p></div></li>
-        <li class="ap-step ap-s3"><div class="ap-chev"><em>03</em><strong>Engineer</strong></div><div class="ap-body"><span class="ap-tag">Real scenarios</span><p>Work through realistic network scenarios and problems, not just theory.</p></div></li>
-        <li class="ap-step ap-s4"><div class="ap-chev"><em>04</em><strong>Demonstrate</strong></div><div class="ap-body"><span class="ap-tag">Verifiable certificate</span><p>Show what you have learned through homework, quizzes and your trainer&rsquo;s assessment, then earn a verifiable certificate.</p></div></li>
+        <li class="ap-step ap-s1" style="--i:0"><div class="ap-chev"><em>01</em><strong>Understand</strong></div><div class="ap-body"><span class="ap-tag">Live session</span><p>Live sessions with a working engineer explain the technology and the reasons behind it.</p></div></li>
+        <li class="ap-step ap-s2" style="--i:1"><div class="ap-chev"><em>02</em><strong>Practice</strong></div><div class="ap-body"><span class="ap-tag">Hands-on labs</span><p>Apply each concept in hands-on labs and guided engineering exercises.</p></div></li>
+        <li class="ap-step ap-s3" style="--i:2"><div class="ap-chev"><em>03</em><strong>Engineer</strong></div><div class="ap-body"><span class="ap-tag">Real scenarios</span><p>Work through realistic network scenarios and problems, not just theory.</p></div></li>
+        <li class="ap-step ap-s4" style="--i:3"><div class="ap-chev"><em>04</em><strong>Demonstrate</strong></div><div class="ap-body"><span class="ap-tag">Verifiable certificate</span><p>Show what you have learned through homework, quizzes and your trainer&rsquo;s assessment, then earn a verifiable certificate.</p></div></li>
       </ol>
     </div>
   </section>
@@ -1549,6 +1557,12 @@
       });
     })();
   </script>
+<script>
+(function(){var f=document.querySelector(".ap-flow");if(!f||!("IntersectionObserver" in window))return;
+if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+f.classList.add("ap-anim");
+var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){f.classList.add("go");io.disconnect();}},{threshold:.25});io.observe(f);})();
+</script>
 </body>
 </html>
 
