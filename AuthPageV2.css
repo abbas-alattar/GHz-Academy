@@ -196,3 +196,7 @@
   .ap2-tabs { margin-bottom:12px; }
 }
 @media (max-width:1023px) { .ap2-formcol > .ap2-card { align-self:stretch; } }
+/* agree checkbox: fixed square, aligned with the first text line */
+.ap2-agree { align-items:flex-start; line-height:20px; }
+.ap2-agree input { flex:none; box-sizing:border-box; width:20px !important; height:20px !important; min-width:20px !important; min-height:20px !important; padding:0 !important; margin:0 !important; }
+.ap2-agree span { line-height:20px; }
