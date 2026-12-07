@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="./CourseCard.css?v=r2" />
   <link rel="stylesheet" href="./ghz-responsive.css" />
   <link rel="stylesheet" href="./public-header.css?v=r8" />
+  <link rel="stylesheet" href="./public-footer.css?v=r2" />
   <link rel="stylesheet" href="./ghz-mobile.css?v=r2" />
   <style id="page-course">
     body.page-course { margin: 0; padding-top: 0 !important; background: #f4f7fb; font-family: "IBM Plex Sans", sans-serif; color: #0F2747; }
@@ -99,6 +100,32 @@
       .cd-body { grid-template-columns: 1fr; padding: 22px 16px 60px; gap: 20px; }
       .cd-side { position: static; order: -1; }
     }
+    body.page-course { min-height: 100vh; display: flex; flex-direction: column; }
+    body.page-course > main#box { flex: 1 0 auto; width: 100%; }
+    .cd-more { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px 64px; box-sizing: border-box; }
+    .cd-more h2 { font-family: "Space Grotesk", sans-serif; font-size: 1.3rem; margin: 0 0 16px; color: #0F2747; }
+    .cd-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .cd-mc { display: block; text-decoration: none; color: inherit; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+    .cd-mc:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(15,39,71,.12); }
+    .cd-mc .cd-mc-cover { aspect-ratio: 16 / 9; background: #0b1f3a; position: relative; overflow: hidden; }
+    .cd-mc .ghz-cover { position: relative; width: 100%; height: 100%; }
+    .cd-mc .ghz-cover > svg { width: 100%; height: 100%; display: block; }
+    .cd-mc .ghz-cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cd-mc-b { padding: 14px 16px 16px; }
+    .cd-mc-b strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.02rem; color: #0F2747; margin-bottom: 6px; }
+    .cd-mc-b span { font-size: .85rem; color: #64748b; }
+    .cd-sticky { display: none; }
+    @media (max-width: 900px) { .cd-more { padding: 0 16px 48px; } .cd-more-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) {
+      .cd-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: #0F2747; color: #fff; box-shadow: 0 -8px 24px rgba(2,6,23,.25);
+        transform: translateY(110%); transition: transform .25s ease; }
+      .cd-sticky.show { transform: none; }
+      .cd-sticky .cs-p { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.1rem; line-height: 1.15; }
+      .cd-sticky .cs-p small { display: block; font-family: "IBM Plex Sans", sans-serif; font-weight: 500; font-size: .74rem; color: #9fb3c8; }
+      .cd-sticky button { border: 0; border-radius: 10px; background: #2563EB; color: #fff; font: inherit; font-weight: 700; height: 44px; padding: 0 26px; cursor: pointer; }
+      body.page-course #landAuthSlot .land-auth-reg { display: none; }
+    }
   </style>
 </head>
 <body class="page-course">
@@ -126,6 +153,54 @@
     </div>
   </nav>
   <main id="box"><div class="cd-state cd-card"><p>Loading course…</p></div></main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot">
+        <div class="foot-brand">
+          <a class="foot-logo" href="./index.html" aria-label="GHz Academy">
+            <svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="ghz">GHz</span> <span class="acad">Academy</span>
+          </a>
+          <p class="foot-tag">Live online telecom training: LTE, 5G and beyond.</p>
+          <a class="foot-mail" href="mailto:info@ghzacademy.com"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>info@ghzacademy.com</a>
+          <a class="foot-mail foot-wa" href="https://wa.me/96176908224" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21z"/></svg>Chat on WhatsApp</a>
+        </div>
+        <div class="foot-mid">
+          <div class="foot-col foot-ac">
+            <h4>Academy</h4>
+            <div class="foot-2">
+              <a href="./courses.html">Courses</a>
+              <a href="./index.html#about">About</a>
+              <a href="./index.html#leadership">Leadership</a>
+              <a href="./index.html#faq">FAQ</a>
+              <a href="./verify.html">Verify a certificate</a>
+              <a href="./index.html#contact">Contact</a>
+            </div>
+          </div>
+          <div class="foot-col">
+            <h4>Account</h4>
+            <a href="./login.html">Login</a>
+            <a href="./login.html?tab=signup">Register</a>
+          </div>
+        </div>
+        <div class="foot-col">
+          <h4>Legal</h4>
+          <a href="./terms/">Terms & Conditions</a>
+          <a href="./privacy/">Privacy Policy</a>
+        </div>
+      </div>
+      <div class="foot-pay" aria-label="Accepted payment methods">
+        <span>We accept</span>
+        <img src="./pay-whish.png" alt="Whish Money" loading="lazy" />
+        <img src="./pay-omt.png" alt="OMT" loading="lazy" />
+        <img src="./pay-wu.png" alt="Western Union" loading="lazy" />
+        <img src="./pay-payoneer.png" alt="Payoneer" loading="lazy" />
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 GHz Academy. All rights reserved.</span>
+      </div>
+    </div>
+  </footer>
   <script type="module">
     import { ask } from "./dialogs.js?v=r2";
     import { auth, db } from "./firebase-config.js?v=auth10";
@@ -215,6 +290,34 @@
             </div></aside>
           </div>`;
         try { hydrateCovers(box, { thumb: false, eager: 1 }); } catch (_) {}
+        // Sticky Register bar on phones: shown only while the main Register button is out of view.
+        try {
+          const bar = document.createElement("div");
+          bar.className = "cd-sticky";
+          bar.innerHTML = `<div class="cs-p">${priceHtml.replace(/<small[^>]*>/g, "<small>")}</div><button type="button">Register</button>`;
+          document.body.appendChild(bar);
+          const regArea = document.getElementById("regArea");
+          let inView = false;
+          const target = () => regArea && regArea.querySelector("a.btn, button.btn:not([disabled])");
+          const refresh = () => { const tg = target(); bar.classList.toggle("show", !!tg && !inView); if (tg) bar.querySelector("button").textContent = (tg.textContent || "Register").trim(); };
+          bar.querySelector("button").onclick = () => { const tg = target(); if (tg) tg.click(); };
+          if (regArea && "IntersectionObserver" in window) {
+            new IntersectionObserver((es) => { inView = es[0].isIntersecting; refresh(); }, { threshold: 0.2 }).observe(regArea);
+            new MutationObserver(refresh).observe(regArea, { childList: true, subtree: true });
+          }
+        } catch (_) {}
+        // More courses
+        try {
+          const all = await getDocs(query(collection(db, "courses"), where("status", "in", PUBLIC_COURSE_STATUSES)));
+          const others = all.docs.filter((d) => d.id !== id).map((d) => ({ id: d.id, ...d.data() })).slice(0, 3);
+          if (others.length) {
+            const sec = document.createElement("section");
+            sec.className = "cd-more";
+            sec.innerHTML = `<h2>More courses</h2><div class="cd-more-grid">${others.map((o) => `<a class="cd-mc" href="./course.html?id=${encodeURIComponent(courseKey(o))}"><div class="cd-mc-cover">${coverMarkup(o)}</div><div class="cd-mc-b"><strong>${esc(o.title)}</strong><span>${esc([o.level, o.duration].filter(Boolean).join(" · "))}</span></div></a>`).join("")}</div>`;
+            box.appendChild(sec);
+            try { hydrateCovers(sec, { thumb: true }); } catch (_) {}
+          }
+        } catch (_) {}
         const shareBtn = document.getElementById("cdShare");
         if (shareBtn) shareBtn.onclick = async () => {
           const url = location.origin + location.pathname + "?id=" + encodeURIComponent(key);
