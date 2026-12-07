@@ -421,8 +421,10 @@
 
     /* Footer polish (desktop): even columns, cyan hover */
     @media (min-width: 761px) {
-      .foot { grid-template-columns: minmax(240px, 1.4fr) auto auto auto; column-gap: 64px; justify-content: space-between; }
+      .foot { grid-template-columns: max-content auto auto auto; column-gap: 64px; justify-content: space-between; }
       .foot-mid { display: contents; }
+      .foot-brand { max-width: none; }
+      .foot-tag { max-width: none; white-space: nowrap; }
       .foot-col h4 { line-height: 22px; margin-bottom: 6px; }
     }
     .foot-col a { transition: color .15s ease, transform .15s ease; }
