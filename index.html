@@ -210,6 +210,35 @@
     .skel-line.w2 { width:80%; } .skel-line.w3 { width:55%; }
     @keyframes sk { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
     .navy { background: var(--navy); color: #fff; }
+    .ap { background:#f5f8fd; padding:76px 0; border:0; }
+    .ap h2 { margin:0; }
+    .ap-sub { color:var(--muted); max-width:620px; line-height:1.65; margin:12px 0 0; }
+    .ap-tabs-wrap { margin-top:36px; display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr); gap:20px; align-items:stretch; }
+    .ap-tabs { display:flex; flex-direction:column; gap:10px; }
+    .ap-tab { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; font:inherit; cursor:pointer; color:var(--ink); transition:border-color .2s, box-shadow .2s, background .2s, transform .2s; }
+    .ap-tab b { flex:none; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#e8f1fb; color:#1d6fd6; font-size:.82rem; }
+    .ap-tab span { font-weight:700; font-size:1.05rem; }
+    .ap-tab:hover { border-color:#b9d3f3; }
+    .ap-tab[aria-selected="true"] { background:linear-gradient(135deg,#0b2a57,#1d6fd6); border-color:transparent; color:#fff; box-shadow:0 16px 30px -18px rgba(29,111,214,.8); transform:translateX(6px); }
+    .ap-tab[aria-selected="true"] b { background:rgba(255,255,255,.18); color:#fff; }
+    .ap-tab:focus-visible { outline:3px solid #7dd3fc; outline-offset:2px; }
+    .ap-panel { grid-column:2; grid-row:1; background:#fff; border:1px solid var(--line); border-radius:20px; padding:34px 36px; box-shadow:0 20px 40px -30px rgba(11,31,63,.5); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; }
+    .ap-panel[hidden] { display:none; }
+    .ap-pic { width:68px; height:68px; border-radius:18px; background:#e8f1fb; color:#1d6fd6; display:flex; align-items:center; justify-content:center; }
+    .ap-tag { margin-top:18px; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#1d6fd6; background:#e8f1fb; padding:5px 11px; border-radius:999px; }
+    .ap-panel h3 { margin:14px 0 8px; font-size:1.5rem; color:var(--ink); }
+    .ap-panel p { margin:0; color:var(--muted); line-height:1.7; font-size:1.02rem; max-width:520px; }
+    .ap-prog { display:block; width:100%; max-width:520px; height:6px; border-radius:6px; background:#e6eef9; margin-top:26px; overflow:hidden; }
+    .ap-prog i { display:block; height:100%; background:linear-gradient(90deg,#1d6fd6,#22b8e8); border-radius:6px; }
+    @media (max-width:900px) {
+      .ap-tabs-wrap { grid-template-columns:1fr; }
+      .ap-tabs { flex-direction:row; overflow-x:auto; gap:8px; padding-bottom:4px; scrollbar-width:none; }
+      .ap-tabs::-webkit-scrollbar { display:none; }
+      .ap-tab { width:auto; flex:none; padding:10px 14px; } .ap-tab[aria-selected="true"] { transform:none; }
+      .ap-tab span { font-size:.95rem; }
+      .ap-panel { grid-column:1; grid-row:auto; padding:26px 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ap-tab { transition:none; } }
     .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
     .step { background: var(--navy2); border-radius: 14px; padding: 22px; }
     .step span { color: #7eb6ff; font-weight: 700; display: block; margin-bottom: 8px; }
@@ -934,18 +963,57 @@
     </div>
   </section>
 
-  <section class="navy" id="approach">
+  <section id="approach" class="ap">
     <div class="wrap">
       <div class="kicker">LEARNING APPROACH</div>
       <h2>From Engineering Theory to Real-World Application</h2>
-      <div class="steps" style="margin-top:28px">
-        <div class="step"><span>01 Understand</span><p>Build the theoretical foundation behind telecommunications technologies.</p></div>
-        <div class="step"><span>02 Practice</span><p>Apply concepts through guided laboratory exercises and technical tools.</p></div>
-        <div class="step"><span>03 Engineer</span><p>Work through realistic engineering problems and network scenarios.</p></div>
-        <div class="step"><span>04 Demonstrate</span><p>Sit a structured examination that checks theory, labs, and judgment.</p></div>
+      <p class="sub ap-sub">Every course follows the same four steps, so you finish with skills you can use on a real network.</p>
+      <div class="ap-tabs-wrap">
+        <div class="ap-tabs" role="tablist" aria-label="Learning steps" id="apTabs">
+        <button type="button" class="ap-tab" role="tab" id="apt1" aria-controls="app1" aria-selected="true" tabindex="0"><b>01</b><span>Understand</span></button>
+        <button type="button" class="ap-tab" role="tab" id="apt2" aria-controls="app2" aria-selected="false" tabindex="-1"><b>02</b><span>Practice</span></button>
+        <button type="button" class="ap-tab" role="tab" id="apt3" aria-controls="app3" aria-selected="false" tabindex="-1"><b>03</b><span>Engineer</span></button>
+        <button type="button" class="ap-tab" role="tab" id="apt4" aria-controls="app4" aria-selected="false" tabindex="-1"><b>04</b><span>Demonstrate</span></button>
+        </div>
+        <div class="ap-panel" role="tabpanel" id="app1" aria-labelledby="apt1">
+          <span class="ap-pic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M8 7.5h8M8 11h6"/></svg></span>
+          <span class="ap-tag">Live session</span>
+          <h3>Step 01 &middot; Understand</h3>
+          <p>Live sessions with a working engineer explain the technology and the reasons behind it.</p>
+          <span class="ap-prog" aria-hidden="true"><i style="width:25%"></i></span>
+        </div>
+        <div class="ap-panel" role="tabpanel" id="app2" aria-labelledby="apt2" hidden>
+          <span class="ap-pic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M8 15h8"/></svg></span>
+          <span class="ap-tag">Hands-on labs</span>
+          <h3>Step 02 &middot; Practice</h3>
+          <p>Apply each concept in hands-on labs and guided engineering exercises.</p>
+          <span class="ap-prog" aria-hidden="true"><i style="width:50%"></i></span>
+        </div>
+        <div class="ap-panel" role="tabpanel" id="app3" aria-labelledby="apt3" hidden>
+          <span class="ap-pic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/></svg></span>
+          <span class="ap-tag">Real scenarios</span>
+          <h3>Step 03 &middot; Engineer</h3>
+          <p>Work through realistic network scenarios and problems, not just theory.</p>
+          <span class="ap-prog" aria-hidden="true"><i style="width:75%"></i></span>
+        </div>
+        <div class="ap-panel" role="tabpanel" id="app4" aria-labelledby="apt4" hidden>
+          <span class="ap-pic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M9.2 9.2l2 2 3.6-3.8"/><path d="M8.5 13.6L7 21l5-2.6 5 2.6-1.5-7.4"/></svg></span>
+          <span class="ap-tag">Verifiable certificate</span>
+          <h3>Step 04 &middot; Demonstrate</h3>
+          <p>Show what you have learned through homework, quizzes and your trainer&rsquo;s assessment, then earn a verifiable certificate.</p>
+          <span class="ap-prog" aria-hidden="true"><i style="width:100%"></i></span>
+        </div>
       </div>
     </div>
   </section>
+  <script>
+  (function(){var root=document.getElementById("approach");if(!root)return;
+    var tabs=[].slice.call(root.querySelectorAll(".ap-tab")),panels=[].slice.call(root.querySelectorAll(".ap-panel"));
+    function show(i,focus){tabs.forEach(function(t,k){var on=k===i;t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;panels[k].hidden=!on;});if(focus)tabs[i].focus();}
+    tabs.forEach(function(t,i){t.addEventListener("click",function(){show(i);});
+      t.addEventListener("keydown",function(e){var k=e.key;if(k==="ArrowDown"||k==="ArrowRight"){e.preventDefault();show((i+1)%4,true);}else if(k==="ArrowUp"||k==="ArrowLeft"){e.preventDefault();show((i+3)%4,true);}});});
+  })();
+  </script>
 
   <section id="about">
     <div class="wrap why" id="whyGhz">
