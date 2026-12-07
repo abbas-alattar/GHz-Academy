@@ -148,3 +148,22 @@
   .ap2-formcol > .ap2-card { margin-top:auto; margin-bottom:auto; }
   .ap2-formcol .ap2-field { margin-bottom:12px; }
 }
+
+.ap2-strength { display:flex; align-items:center; gap:10px; margin:10px 0 8px; }
+.ap2-track { flex:1; height:6px; border-radius:99px; background:#E2E8F0; overflow:hidden; }
+.ap2-track i { display:block; height:100%; border-radius:99px; background:#E2E8F0; transition:width .25s ease, background .25s ease; }
+.ap2-track i.lv1 { background:#DC2626; } .ap2-track i.lv2 { background:#F59E0B; } .ap2-track i.lv3 { background:#2563EB; } .ap2-track i.lv4 { background:#16A34A; }
+.ap2-slabel { min-width:46px; text-align:right; font-size:12px; font-weight:700; color:#94A3B8; }
+.ap2-slabel.lv1 { color:#DC2626; } .ap2-slabel.lv2 { color:#D97706; } .ap2-slabel.lv3 { color:#2563EB; } .ap2-slabel.lv4 { color:#16A34A; }
+.ap2-cklist { display:flex; flex-wrap:wrap; gap:6px 8px; font-size:12px; }
+.ap2-cklist span { display:inline-flex; align-items:center; gap:5px; padding:4px 10px 4px 8px; border-radius:999px; background:#F1F5F9; color:#64748B; border:1px solid transparent; transition:background .2s, color .2s, border-color .2s; }
+.ap2-cklist span.ok { background:#ECFDF3; color:#15803D; border-color:#BBF7D0; }
+@media (prefers-reduced-motion:reduce) { .ap2-track i, .ap2-cklist span { transition:none; } }
+
+/* password strength v2: slim bar flush under the input + one hint line */
+.ap2-pwbar { height:4px; margin:-1px 10px 0; border-radius:0 0 6px 6px; background:#E2E8F0; overflow:hidden; }
+.ap2-pwbar i { display:block; height:100%; background:#E2E8F0; transition:width .25s ease, background .25s ease; }
+.ap2-pwbar i.lv1 { background:#DC2626; } .ap2-pwbar i.lv2 { background:#F59E0B; } .ap2-pwbar i.lv3 { background:#2563EB; } .ap2-pwbar i.lv4 { background:#16A34A; }
+.ap2-pwhint { margin:6px 2px 0; font-size:11.5px; line-height:1.35; color:#64748B; }
+.ap2-pwhint.lv1 { color:#B91C1C; } .ap2-pwhint.lv2 { color:#B45309; } .ap2-pwhint.lv3 { color:#1D4ED8; } .ap2-pwhint.lv4 { color:#15803D; }
+@media (prefers-reduced-motion:reduce) { .ap2-pwbar i { transition:none; } }

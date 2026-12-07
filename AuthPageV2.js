@@ -307,12 +307,16 @@ function Page({ api }) {
               e("input", { type: showS ? "text" : "password", value: pw, autoComplete: "new-password", placeholder: "At least 8 characters", onChange: (ev) => setPw(ev.target.value) }),
               e("button", { type: "button", className: "ap2-eye", onClick: () => setShowS((v) => !v) }, showS ? "Hide" : "Show")
             ),
-            e("div", { className: "ap2-meter" }, [1, 2, 3, 4].map((i) => e("i", { key: i, className: st >= i ? "on" + i : "" }))),
-            e("div", { className: "ap2-cklist" },
-              e("span", { className: pw.length >= 8 ? "ok" : "" }, "8+ characters"),
-              e("span", { className: /\d/.test(pw) ? "ok" : "" }, "a number"),
-              e("span", { className: /[A-Za-z]/.test(pw) ? "ok" : "" }, "a letter")
-            )
+            e("div", { className: "ap2-pwbar", "aria-hidden": "true" }, e("i", { className: "lv" + (pw ? Math.max(st, 1) : 0), style: { width: (pw ? Math.max(st, 1) * 25 : 0) + "%" } })),
+            e("p", { className: "ap2-pwhint lv" + (pw ? Math.max(st, 1) : 0), "aria-live": "polite" }, (() => {
+              if (!pw) return "Use 8+ characters with a letter and a number.";
+              const miss = [];
+              if (pw.length < 8) miss.push("8+ characters");
+              if (!/[A-Za-z]/.test(pw)) miss.push("a letter");
+              if (!/\d/.test(pw)) miss.push("a number");
+              if (miss.length) return "Still needed: " + miss.join(", ") + ".";
+              return st >= 4 ? "Strong password. Nice." : "Good. A longer password or a symbol makes it stronger.";
+            })())
           ),
           e("label", { className: "ap2-agree" },
             e("input", { type: "checkbox", checked: agree, onChange: (ev) => setAgree(ev.target.checked) }),
