@@ -115,6 +115,17 @@ async function fetchCourses() {
     const sch = formatSchedule(c);
     if (sch.invalidLetterString) console.warn("Bad course.days (letter string, ignored):", c.title, sch.rawDays);
   });
+  try {
+    const org = { "@type": "EducationalOrganization", name: "GHz Academy", url: "https://www.ghzacademy.com/" };
+    const ld = { "@context": "https://schema.org", "@graph": list.filter((c) => c.title).map((c) => {
+      const o = { "@type": "Course", name: c.title, description: String(c.short || c.full || c.title).slice(0, 300), url: "https://www.ghzacademy.com/course.html?id=" + encodeURIComponent(c.id), provider: org };
+      if (Number(c.price) > 0) o.offers = { "@type": "Offer", price: String(Number(c.price)), priceCurrency: c.currency || "USD", category: "Paid" };
+      return o;
+    }) };
+    let el = document.getElementById("ld-courses");
+    if (!el) { el = document.createElement("script"); el.type = "application/ld+json"; el.id = "ld-courses"; document.head.appendChild(el); }
+    el.textContent = JSON.stringify(ld);
+  } catch (_) {}
   return list;
 }
 
