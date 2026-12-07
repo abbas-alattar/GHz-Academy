@@ -1,0 +1,19 @@
+/* Sidebar refresh: midnight + cyan glow, section labels, thin scrollbar */
+body.stu-v3 .side{background:linear-gradient(180deg,#0B1B33,#071326)}
+body.stu-v3 .side nav{scrollbar-width:thin;scrollbar-color:transparent transparent;overflow-y:auto;padding-right:2px;gap:2px}
+body.stu-v3 .side nav:hover{scrollbar-color:rgba(148,163,184,.35) transparent}
+body.stu-v3 .side nav::-webkit-scrollbar{width:6px}
+body.stu-v3 .side nav::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}
+body.stu-v3 .side nav:hover::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35)}
+body.stu-v3 .side nav::-webkit-scrollbar-track{background:transparent}
+.side-lab{font:700 10.5px/1 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6B83A3;margin:14px 12px 6px}
+.side-lab:first-child{margin-top:2px}
+body.stu-v3 .side nav a{height:42px;min-height:42px;border-radius:12px;font-size:14.5px;font-weight:500;color:#B7C6DB;gap:13px}
+body.stu-v3 .side nav a::before{background:#7C93B0;transition:background .16s ease}
+body.stu-v3 .side nav a:hover{background:rgba(255,255,255,.05);color:#F8FAFC}
+body.stu-v3 .side nav a:hover::before{background:#A9BCD6}
+body.stu-v3 .side nav a.on{color:#fff;font-weight:600;background:linear-gradient(90deg,rgba(46,200,255,.22),rgba(46,200,255,.05));border-radius:12px}
+body.stu-v3 .side nav a.on::before{background:#2EC8FF}
+body.stu-v3 .side nav a.on::after{left:-16px;top:9px;bottom:9px;background:#2EC8FF}
+body.stu-v3.stu-collapsed .side-lab{display:none}
+@media (prefers-reduced-motion:reduce){body.stu-v3 .side nav a,body.stu-v3 .side nav a::before{transition:none}}
