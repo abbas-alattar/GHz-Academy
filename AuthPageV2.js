@@ -292,13 +292,14 @@ function Page({ api }) {
           e("button", { type: "button", className: tab === "signup" ? "on" : "", onClick: () => setTab("signup") }, "Create account")
         ),
         courseHint ? e("p", { className: "ap2-sub", style: { marginBottom: 10 } }, "Create your account to register for ", e("strong", null, courseHint.title), " ", e("span", { className: "pc1-badge " + (courseHint.status === "Open" ? "open" : courseHint.status === "Coming soon" ? "soon" : "closed"), style: { display: "inline-flex", fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#dcfce7", color: "#166534" } }, courseStatusLabel(courseHint.status || "Open"))) : null,
-        tab === "signup" ? e("div", null, e("h2", { className: "ap2-title" }, "Create your account"), e("p", { className: "ap2-sub" }, "Join GHz Academy in a minute")) : e("h2", { className: "ap2-title" }, "Log in"),
+        tab === "signup" ? e("div", null, e("h2", { className: "ap2-title" }, "Create your account"), e("p", { className: "ap2-sub" }, "Join GHz Academy in a minute")) : e("div", null, e("h2", { className: "ap2-title" }, "Welcome back"), e("p", { className: "ap2-sub" }, "Log in to your GHz Academy account")),
         tab === "login" ? e("form", { onSubmit: onLogin },
-          e(Field, { label: "Email", type: "email", value: lemail, onChange: setLemail, auto: "email", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
-          e(Field, { label: "Password", type: showL ? "text" : "password", value: lpw, onChange: setLpw, auto: "current-password", icon: ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"), extra: e("button", { type: "button", className: "ap2-eye", onClick: () => setShowL((v) => !v) }, showL ? "Hide" : "Show") }),
+          e(Field, { label: "Email", type: "email", value: lemail, onChange: setLemail, auto: "email", placeholder: "you@example.com", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
+          e(Field, { label: "Password", type: showL ? "text" : "password", value: lpw, onChange: setLpw, auto: "current-password", placeholder: "Your password", icon: ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"), extra: e("button", { type: "button", className: "ap2-eye", onClick: () => setShowL((v) => !v) }, showL ? "Hide" : "Show") }),
           e("button", { type: "button", className: "ap2-forgot", onClick: openReset }, "Forgot password?"),
           err ? alertBox(err) : null,
-          e("button", { className: "ap2-btn", type: "submit", disabled: busy }, busy ? e("span", { className: "ap2-spin" }, "Logging in…") : "Log in")
+          e("button", { className: "ap2-btn", type: "submit", disabled: busy }, busy ? e("span", { className: "ap2-spin" }, "Logging in…") : "Log in"),
+          e("p", { className: "ap2-switch" }, "New to GHz Academy? ", e("button", { type: "button", onClick: () => { setErr(""); setTab("signup"); } }, "Create an account"))
         ) : e("form", { onSubmit: onSignup },
           e("div", { className: "ap2-row2" },
             e(Field, { label: "First name", type: "text", value: firstName, onChange: setFirstName, auto: "given-name", placeholder: "e.g. Rami", icon: ico("M12 12a4 4 0 100-8 4 4 0 000 8z M4 20a8 8 0 0116 0") }),
