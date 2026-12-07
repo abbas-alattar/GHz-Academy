@@ -733,8 +733,10 @@
         payload.completedCount = increment(1);
         payload.previousStatus = prevSt || "Closed";
       }
-      try { payload.slug = await claimSlug(id, data.title); } catch (_) {}
+      let slugErr = null;
+      try { payload.slug = await claimSlug(id, data.title); } catch (e) { slugErr = e; }
       await setDoc(doc(db,"courses",id), payload, { merge:true });
+      if (slugErr) toast("Course saved, but its link name could not be updated (" + (slugErr.code || slugErr.message || "error") + ").", "err");
       const coverRaw = String(data.coverImage || "");
       if (coverRaw.startsWith("data:")) {
         const comma = coverRaw.indexOf(",");

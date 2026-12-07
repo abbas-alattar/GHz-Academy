@@ -130,12 +130,12 @@
     import { ask } from "./dialogs.js?v=r2";
     import { auth, db } from "./firebase-config.js?v=auth10";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-    import { isPublicCourse, unavailableHtml } from "./public-course.js";
+    import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { isPublicCourse, unavailableHtml, PUBLIC_COURSE_STATUSES } from "./public-course.js";
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js";
     import { canRegisterForCourse, courseStatusLabel } from "./courseStatusLabel.js?v=r2";
-    import { courseKey } from "./course-slug.js";
+    import { courseKey, slugify } from "./course-slug.js";
     import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     const para = (v) => esc(v).replace(/\n/g, "<br>");
@@ -155,11 +155,24 @@
           if (m.exists() && m.data().courseId) { id = m.data().courseId; snap = await getDoc(doc(db, "courses", id)); }
         } catch (_) { snap = null; }
       }
+      if (!snap || !snap.exists()) {
+        // No saved link name for it: the link may simply be the course title in link form.
+        try {
+          const all = await getDocs(query(collection(db, "courses"), where("status", "in", PUBLIC_COURSE_STATUSES)));
+          const hit = all.docs.find((d) => slugify(d.data().title) === String(param).toLowerCase());
+          if (hit) { id = hit.id; snap = hit; }
+        } catch (_) { snap = null; }
+      }
       if (!snap || !snap.exists() || !isPublicCourse(snap.data().status)) box.innerHTML = stateBox(unavailableHtml());
       else {
         const c = snap.data();
         document.title = c.title + " — GHz Academy";
-        const key = courseKey({ id, ...c });
+        let key = courseKey({ id, ...c });
+        if (!c.slug) {
+          // Nothing saved yet: use the title as the link name, unless it would clash with another course's id.
+          const ts = slugify(c.title);
+          if (ts && ts !== id) { try { const clash = await getDoc(doc(db, "courses", ts)); if (!clash.exists()) key = ts; } catch (_) { key = ts; } }
+        }
         // Show the course's current name in the address bar, even if the visitor arrived via an old link.
         try { if (key !== param) history.replaceState(null, "", location.pathname + "?id=" + encodeURIComponent(key)); } catch (_) {}
         const next = encodeURIComponent("./course.html?id="+key);
