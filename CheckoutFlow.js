@@ -291,7 +291,7 @@ export async function openCheckout({ user, profile, course, existing }) {
           : `<span class="co-ltile"><img class="co-logo" src="${esc(src)}" alt="${esc(m.label)}" /></span>`;
         return `<button type="button" class="co-meth ${soon ? "soon" : ""} ${on ? "on" : ""}" data-mid="${esc(m.id)}" ${soon ? "disabled" : ""} aria-pressed="${on}">
           ${mark}
-          <span class="co-mname"><strong>${esc(m.label)}</strong><span class="co-tag">${esc(tagFor(m))}</span></span>
+          <span class="co-mname"><strong>${esc(m.label)}</strong>${isCard ? `<span class="co-sub">Visa &amp; Mastercard</span>` : ""}<span class="co-tag">${esc(tagFor(m))}</span></span>
           <span class="co-radio" aria-hidden="true"></span>
         </button>`;
       }).join("")}</div>${fieldErr.method ? `<p class="co-ferr">${esc(fieldErr.method)}</p>` : ""}`;

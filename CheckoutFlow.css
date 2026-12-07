@@ -212,3 +212,13 @@
 }
 .co-v4 .co-side .co-sumcard .ghz-cover img,.co-v4 .co-side .co-sumcard .ghz-cover svg{height:100% !important;border-radius:12px}
 .co-v4 .co-deskacts:empty{display:none !important}
+
+/* card method: clearly "coming soon", not broken/disabled */
+.co-meth.soon{opacity:1;background:linear-gradient(135deg,#F8FAFC,#F1F5F9);border:1.5px dashed #CBD5E1;cursor:not-allowed}
+.co-meth.soon .co-ltile{opacity:.95}
+.co-meth.soon .co-mname strong{color:#475569}
+.co-sub{display:block;font-size:12.5px;color:#94A3B8;margin-top:-2px}
+.co-meth.soon .co-tag{background:#FEF3C7;color:#92400E;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;letter-spacing:.02em}
+.co-meth.soon .co-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:#F59E0B}
+.co-meth.soon .co-radio{display:none}
+.co-meth.soon::after{content:"";flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#EEF2F7 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/></svg>") center/20px no-repeat}
