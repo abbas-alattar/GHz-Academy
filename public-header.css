@@ -75,8 +75,8 @@ nav#siteNav.scrolled {
 .land-out:hover { background: rgba(255,255,255,.12); border-color: #fff; }
 .nav-mid .land-m-auth { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; color: #fff; }
-.brand svg { width: 34px; height: 22px; }
-.brand .ghz, .brand .acad { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.35rem; letter-spacing: -0.03em; }
+.brand svg { width: 30px; height: 19px; }
+.brand .ghz, .brand .acad { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.03em; }
 .brand .ghz { color: #fff; }
 .brand .acad { color: #2EC8FF; }
 .btn-blue {
