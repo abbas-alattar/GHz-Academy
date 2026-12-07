@@ -128,7 +128,7 @@ function cardsHtml(rows, opts) {
           <h3>${esc(title)}</h3>
           <p class="v2-desc">${esc(desc || "\u00a0")}</p>
           <div class="v2-facts">
-            <p class="v2-fact">${icon("level")}<span>${esc(lv)}</span></p>
+            <p class="v2-fact">${icon("level")}<span>${esc(lv)}${dur && dur !== "Duration TBC" ? " · " + esc(dur) : ""}</span></p>
             <p class="v2-fact">${icon("calendar")}<span>${esc(startLine(c))}</span></p>
             <p class="v2-fact ghz-tz-wrap">${icon("clock")}<span class="ghz-tz-stack"><span class="ghz-tz-main">${esc(clockMain)}</span><span class="ghz-tz-sub">Beirut time</span></span>${timeInfoButton((() => { try { return formatSchedule(c).timeLine || c.sessionTime; } catch { return ""; } })())}</p>
           </div>

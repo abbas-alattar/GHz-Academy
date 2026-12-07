@@ -430,3 +430,6 @@ body.pc1-lock { overflow: hidden; }
   }
   .pc1-footacts .pc1-share, .pc1-footacts .pc1-footbtn { height: 48px; }
 }
+
+/* Courses page cards: price reads as a headline number */
+.pc1-page .v2-price { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.15rem; color: #0F2747; letter-spacing: -.01em; }

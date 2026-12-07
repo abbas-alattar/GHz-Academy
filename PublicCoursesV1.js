@@ -7,7 +7,7 @@ import { formatDuration, formatPrice, formatSchedule, parseCourseDays, sessionsP
 import { formatBeirutTimeLine, timeInfoButton, bindTimePopovers } from "./courseTimeFacts.js";
 import { courseCardHtml, coverHtml } from "./CourseCard.js";
 import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r7";
-import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r10";
+import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r11";
 import { publicCardActions, moneyLabel, getCourseAction, courseSlug } from "./courseCardActions.js?v=r4";
 import { statusLabel, statusChipKind, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { icon } from "./ghz-icons.js";
