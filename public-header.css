@@ -16,7 +16,7 @@ body.pc1-page nav#siteNav.scrolled {
 body.pc1-page { padding-top: 0; }
 body.pc1-page .pc1-cathero { margin-top: 0; }
 body.pc1-page .brand .ghz { color: #fff; }
-body.pc1-page .brand .acad { color: #38BDF8; }
+body.pc1-page .brand .acad { color: #2EC8FF; }
 body.pc1-page .nav-mid a { color: #fff; }
 body.pc1-page .nav-mid a.on {
   color: #38BDF8;
@@ -136,3 +136,16 @@ nav#siteNav.scrolled {
 }
 /* same reserved width as the landing header so the menu centres identically */
 @media (min-width:761px) { #landAuthSlot { min-width:168px; } }
+
+/* exact match with the landing header */
+nav#siteNav { gap:16px; border-bottom:1px solid rgba(255,255,255,.12); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+.brand svg { flex-shrink:0; }
+.nav-right { position:relative; gap:16px; height:44px; }
+#landAuthSlot { height:44px; gap:16px; }
+nav#siteNav .brand { gap:10px; }
+nav#siteNav .brand svg { width:30px; height:19px; max-width:30px; flex:0 0 30px; }
+nav#siteNav .brand .ghz, nav#siteNav .brand .acad { font-size:1.2rem; line-height:normal; }
+@media (max-width:760px) {
+  nav#siteNav .brand svg { width:24px; height:16px; max-width:24px; flex-basis:24px; }
+  nav#siteNav .brand .ghz, nav#siteNav .brand .acad { font-size:20px; }
+}
