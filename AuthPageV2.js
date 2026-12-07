@@ -140,9 +140,7 @@ function Page({ api }) {
   const [iso, setIso] = useState("LB");
   const [local, setLocal] = useState("");
   const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
   const [showS, setShowS] = useState(false);
-  const [showS2, setShowS2] = useState(false);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -155,8 +153,7 @@ function Page({ api }) {
   const [wait, setWait] = useState(0);
   const phoneErr = local && !validLocal(local) ? "Enter 6 to 15 digits." : (!local && tab === "signup" ? "Mobile number is required." : "");
   const st = strength(pw);
-  const match = pw2 && pw === pw2;
-  const valid = firstName.trim() && lastName.trim() && email.includes("@") && validLocal(local) && pw.length >= 8 && /\d/.test(pw) && /[A-Za-z]/.test(pw) && match && agree;
+  const valid = firstName.trim() && lastName.trim() && email.includes("@") && validLocal(local) && pw.length >= 8 && /\d/.test(pw) && /[A-Za-z]/.test(pw) && agree;
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait(wait - 1), 1000);
@@ -316,15 +313,6 @@ function Page({ api }) {
               e("span", { className: /\d/.test(pw) ? "ok" : "" }, "a number"),
               e("span", { className: /[A-Za-z]/.test(pw) ? "ok" : "" }, "a letter")
             )
-          ),
-          e("div", { className: "ap2-field" },
-            e("label", null, "Confirm password"),
-            e("div", { className: "ap2-in" },
-              ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"),
-              e("input", { type: showS2 ? "text" : "password", value: pw2, autoComplete: "new-password", placeholder: "Re-enter your password", onChange: (ev) => setPw2(ev.target.value) }),
-              e("button", { type: "button", className: "ap2-eye", onClick: () => setShowS2((v) => !v) }, showS2 ? "Hide" : "Show")
-            ),
-            pw2 ? e("div", { className: "ap2-match " + (match ? "ok" : "bad") }, match ? "✓ Passwords match" : "Passwords do not match") : null
           ),
           e("label", { className: "ap2-agree" },
             e("input", { type: "checkbox", checked: agree, onChange: (ev) => setAgree(ev.target.checked) }),
