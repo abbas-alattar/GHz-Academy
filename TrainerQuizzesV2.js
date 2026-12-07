@@ -1,4 +1,4 @@
-import { notifyQuizGraded, notifyQuizPosted } from "./notify.js?v=r2";
+import { notifyQuizGraded, notifyQuizPosted } from "./notify.js?v=r4";
 import { friendlyError } from "./friendlyError.js?v=r2";
 import { createElement as e, useEffect, useMemo, useRef, useState, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";

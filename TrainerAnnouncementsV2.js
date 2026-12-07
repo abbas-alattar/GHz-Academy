@@ -56,7 +56,7 @@ function Modal({ row, courses, onClose, onSaved, uid, authorName }) {
         const annRef = await addDoc(collection(db, "announcements"), {
           courseId, title: ttl, body: msg, authorId: uid, authorName, authorRole: "trainer", pinned, createdAt: serverTimestamp()
         });
-        import("./notify.js?v=r2").then((m) => m.notifyAnnouncement({ id: annRef.id, courseId, title: ttl, body: msg })).catch(() => {});
+        import("./notify.js?v=r4").then((m) => m.notifyAnnouncement({ id: annRef.id, courseId, title: ttl, body: msg })).catch(() => {});
       }
       try { window.__ghzBumpActive?.(); } catch (_) {}
       onSaved(); onClose();

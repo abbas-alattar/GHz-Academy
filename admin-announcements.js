@@ -91,7 +91,7 @@ try {
             pinned: false,
             createdAt: serverTimestamp()
           });
-          import("./notify.js?v=r2").then((m) => m.notifyAnnouncement({ id: annRef.id, courseId, title: ttl, body: msg })).catch(() => {});
+          import("./notify.js?v=r4").then((m) => m.notifyAnnouncement({ id: annRef.id, courseId, title: ttl, body: msg })).catch(() => {});
         }
         box.classList.add("hidden");
         toast("Saved.");

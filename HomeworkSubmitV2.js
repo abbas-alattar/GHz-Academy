@@ -176,7 +176,7 @@ function Drawer({ opts }) {
         }
       } else {
         await setDoc(doc(db, "submissions", subId), payload);
-        await import("./notify.js?v=r2").then((m) => m.settle(m.notifyHomeworkSubmitted({ submissionId: subId, courseId: a.courseId, assignmentTitle: a.title, studentName: payload.studentName }))).catch(() => {});
+        await import("./notify.js?v=r4").then((m) => m.settle(m.notifyHomeworkSubmitted({ submissionId: subId, courseId: a.courseId, assignmentTitle: a.title, studentName: payload.studentName }))).catch(() => {});
       }
       try { window.__ghzPingActivity?.(); } catch (_) {}
       import("./student-dash-data.js?v=stu11-r3z").then((m) => m.addSubmissionLocal?.({ ...(existing || {}), id: subId, uid, assignmentId: a.id, courseId: a.courseId, text, link, note, files: meta, fileCount: meta.length, status: existing?.status === "graded" ? existing.status : "submitted", submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000), toDate: () => new Date() } })).catch(() => {});

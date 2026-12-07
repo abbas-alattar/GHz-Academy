@@ -29,7 +29,7 @@ export async function autoGradeQuizAttempts(pack, uid) {
       const score = Object.values(questionScores).reduce((n, v) => n + v, 0);
       try {
         await updateDoc(doc(db, "quizAttempts", a.id), { questionScores, score, maxScore, status: "graded", gradedBy: uid, gradedAt: serverTimestamp() });
-        import("./notify.js?v=r2").then((m) => m.notifyQuizGraded({ attemptId: a.id, studentUid: a.uid, quizId: qid, quizTitle: qz.title, courseId: qz.courseId, courseTitle: course?.title || "", score, maxPoints: maxScore })).catch(() => {});
+        import("./notify.js?v=r4").then((m) => m.notifyQuizGraded({ attemptId: a.id, studentUid: a.uid, quizId: qid, quizTitle: qz.title, courseId: qz.courseId, courseTitle: course?.title || "", score, maxPoints: maxScore })).catch(() => {});
         changed = true;
       } catch (_) {}
     }

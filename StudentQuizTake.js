@@ -270,7 +270,7 @@ function TakeApp({ quiz, course, uid, studentName, onBack, onSubmitted, attemptN
         submittedAt: serverTimestamp()
       });
       import("./student-dash-data.js?v=stu11-r3z").then((m) => m.addQuizAttemptLocal?.({ id, quizId: quiz.id, courseId: quiz.courseId, uid, status: "submitted", attemptNo: nextNo, submittedAt: { toMillis: () => Date.now(), seconds: Math.floor(Date.now() / 1000) } })).catch(() => {});
-      import("./notify.js?v=r2").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: quiz.courseId, quizTitle: quiz.title, studentName: studentName || "" })).catch(() => {});
+      import("./notify.js?v=r4").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: quiz.courseId, quizTitle: quiz.title, studentName: studentName || "" })).catch(() => {});
       if (tick.current) clearInterval(tick.current);
       clearLs();
       setScore(gradeAuto(list, ans));

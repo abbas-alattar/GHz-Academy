@@ -254,7 +254,7 @@ try {
           status: "submitted",
           submittedAt: serverTimestamp()
         });
-        import("./notify.js?v=r2").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: q.courseId, quizTitle: q.title, studentName: studentName || "" })).catch(() => {});
+        import("./notify.js?v=r4").then((m) => m.notifyQuizSubmitted({ attemptId: id, courseId: q.courseId, quizTitle: q.title, studentName: studentName || "" })).catch(() => {});
         try { window.__ghzPingActivity?.(); } catch (_) {}
         if (tick) clearInterval(tick);
         attempts.push({ id, quizId: q.id, submittedAt: new Date() });
