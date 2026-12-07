@@ -138,6 +138,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
   const [level, setLevel] = useState(c.level || "Intermediate");
   const [price, setPrice] = useState(c.price || 0);
   const [currency, setCurrency] = useState(c.currency || "USD");
+  const [seats, setSeats] = useState(Number(c.seats) > 0 ? String(c.seats) : "");
   const [startDate, setStartDate] = useState(c.startDate || "");
   const [endDate, setEndDate] = useState(c.endDate || "");
   const [status, setStatus] = useState(c.status || "Draft");
@@ -200,7 +201,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
       await onSave({
         id: c.id,
         title, short, full, outline, duration, days, sessionTime, prerequisites, level,
-        price: Number(price || 0), currency, startDate, endDate: String(endDate || "").trim(), status, trainerIds,
+        price: Number(price || 0), currency, seats: Math.max(0, Math.floor(Number(seats) || 0)), startDate, endDate: String(endDate || "").trim(), status, trainerIds,
         coverImage: coverImage || ""
       });
     } finally { setSaving(false); }
@@ -305,6 +306,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
               e(Field, { label: "Price", help: "0 means the course is free" }, e("input", { id: "cprice", type: "number", min: 0, value: price, onChange: (ev) => setPrice(ev.target.value) })),
               e(Field, { label: "Currency" }, e("input", { id: "ccur", value: currency, onChange: (ev) => setCurrency(ev.target.value.toUpperCase()) }))
             ),
+            e(Field, { label: "Seats (optional)", help: "Maximum number of students. Shown on the course card. Leave empty for no limit." }, e("input", { id: "cseats", type: "number", min: 1, step: 1, placeholder: "e.g. 20", value: seats, onChange: (ev) => setSeats(ev.target.value) })),
             e("div", null, e("span", { className: "cf3-lab" }, "Status"),
               e("div", { className: "cf3-stat" }, STAT_OPTS.map(([val, lab, hint]) => e("button", { type: "button", key: val, className: "st-" + val.replace(/\s/g, "") + (statKey === val ? " on" : ""), onClick: () => setStatus(val) }, e("b", null, lab), e("small", null, hint)))),
               e("input", { id: "cstat", type: "hidden", value: status })),

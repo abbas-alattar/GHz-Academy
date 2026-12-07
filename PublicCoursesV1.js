@@ -198,7 +198,7 @@ function weekDots(codes) {
 function seatsLine(c) {
   const n = Number(c.seats);
   if (!Number.isFinite(n) || n <= 0) return "";
-  return `<p class="pc1-seats">${n} seat${n === 1 ? "" : "s"} left</p>`;
+  return `<p class="pc1-seats">Limited to ${n} seat${n === 1 ? "" : "s"}</p>`;
 }
 function relatedHtml(c, all) {
   const others = (all || []).filter((x) => x.id !== c.id && (x.status === "Open" || x.status === "Coming soon")).slice(0, 3);

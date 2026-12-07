@@ -183,8 +183,8 @@
     const renderAdminCoursesV2 = async (host, opts) => (await LA("./AdminCoursesV2.js?v=opt8")).renderAdminCoursesV2(host, opts);
     const renderCourseContentV1 = async (a) => (await LA("./CourseContentV1.js?v=docx2-r5z")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await LA("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt5")).bootCourseFormV2(host, opts || {});
-    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt5")).unmountCourseFormV2(); } catch (_) {} };
+    const bootCourseFormV2 = async (host, opts) => (await LA("./CourseFormV2.js?v=opt6")).bootCourseFormV2(host, opts || {});
+    const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt6")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (host, opts) => (await LA("./TrainerFormV2.js?v=opt3")).bootTrainerFormV2(host, opts || {});
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt3")).unmountTrainerFormV2(); } catch (_) {} };
     const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt9rj")).renderAdminRegistrationsV2(host, opts);
@@ -686,7 +686,7 @@
       const id = c.id || (String(data.title||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "course-"+Date.now());
       const trainerIds = data.trainerIds || [];
       const endVal = String(data.endDate || "").trim();
-      const payload = { title: data.title, short: data.short, full: data.full, outline: data.outline, duration: data.duration, days: data.days, sessionTime: data.sessionTime, prerequisites: data.prerequisites, level: data.level, price: Number(data.price||0), currency: data.currency, startDate: data.startDate, endDate: endVal || deleteField(), status: data.status, trainerIds, trainerNames: namesForIds(trainerIds), trainerName: namesForIds(trainerIds)[0] || "", coverImage: deleteField(), cover: deleteField(), coverThumb: deleteField() };
+      const payload = { title: data.title, short: data.short, full: data.full, outline: data.outline, duration: data.duration, days: data.days, sessionTime: data.sessionTime, prerequisites: data.prerequisites, level: data.level, price: Number(data.price||0), currency: data.currency, seats: Number(data.seats) > 0 ? Math.floor(Number(data.seats)) : deleteField(), startDate: data.startDate, endDate: endVal || deleteField(), status: data.status, trainerIds, trainerNames: namesForIds(trainerIds), trainerName: namesForIds(trainerIds)[0] || "", coverImage: deleteField(), cover: deleteField(), coverThumb: deleteField() };
       const existing = await getDoc(doc(db,"courses",id));
       const prevIds = existing.exists() ? (existing.data().trainerIds || []) : [];
       const trainerAssigned = existing.exists() ? (existing.data().trainerAssigned || {}) : {};

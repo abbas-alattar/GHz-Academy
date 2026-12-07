@@ -65,6 +65,9 @@ function lpCard(c, ctx) {
   const desc = String(c.short || c.summary || "").trim() || "See the course page for the full outline, trainers and schedule.";
   const price = moneyLabel(c) || "Free";
   const sched = lpSched(c);
+  const names = Array.isArray(c.trainerNames) ? c.trainerNames.filter(Boolean) : (c.trainerName ? [String(c.trainerName)] : []);
+  const tr = names.length ? (names.length > 1 ? names[0] + " +" + (names.length - 1) : names[0]) : "";
+  const seatsN = Number(c.seats) || 0;
   return `<article class="lp-card">
     <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}"><i></i>${lpEsc(w.badge)}</span></a>
     <div class="lp-b">
@@ -72,7 +75,9 @@ function lpCard(c, ctx) {
       <h3><a href="./course.html?id=${encodeURIComponent(c.id)}">${lpEsc(c.title || "Course")}</a></h3>
       <p class="lp-desc">${lpEsc(desc)}</p>
       <ul class="lp-meta"><li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${lpEsc(w.line)}</li>
-        ${sched ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${lpEsc(sched)}</li>` : ""}</ul>
+        ${sched ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${lpEsc(sched)}</li>` : ""}
+        ${tr ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.4-6 7-6s6.2 2 7 6"/></svg>${lpEsc(tr)}</li>` : ""}
+        <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>Live online${seatsN > 0 ? ` · Limited to ${seatsN} seat${seatsN === 1 ? "" : "s"}` : ""}</li></ul>
       <div class="lp-foot"><span class="lp-price">${lpEsc(price)}</span><span class="lp-acts"><a class="lp-btn lp-gh" href="./course.html?id=${encodeURIComponent(c.id)}">Details</a>${pri}</span></div>
     </div>
   </article>`;
@@ -180,7 +185,7 @@ try {
   });
   const want = new URLSearchParams(location.search).get("course");
   if (want) {
-    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=21-r11");
+    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=21-r12");
     const c = list.find((x) => String(x.id) === want || String(x.slug || "").toLowerCase() === want.toLowerCase() || String(x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === want.toLowerCase());
     if (c) location.replace("./course.html?id=" + encodeURIComponent(c.id));
     else applyCourseParam(false);
