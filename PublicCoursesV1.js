@@ -105,7 +105,7 @@ async function fetchCourses() {
       price: data.price,
       currency: data.currency,
       trainerNames: data.trainerNames || [],
-      seats: data.seats || data.capacity || "",
+      seats: data.seats || data.capacity || "", enrolledCount: data.enrolledCount,
       status: data.status,
       topic: data.topic || data.category || "",
       coverImage: data.coverImage || data.cover || ""
@@ -198,7 +198,10 @@ function weekDots(codes) {
 function seatsLine(c) {
   const n = Number(c.seats);
   if (!Number.isFinite(n) || n <= 0) return "";
-  return `<p class="pc1-seats">Limited to ${n} seat${n === 1 ? "" : "s"}</p>`;
+  const t = c.enrolledCount;
+  if (t === undefined || t === null || !Number.isFinite(Number(t))) return `<p class="pc1-seats">Limited to ${n} seat${n === 1 ? "" : "s"}</p>`;
+  const left = n - Number(t);
+  return `<p class="pc1-seats">${left <= 0 ? "Full" : left + " seat" + (left === 1 ? "" : "s") + " left"}</p>`;
 }
 function relatedHtml(c, all) {
   const others = (all || []).filter((x) => x.id !== c.id && (x.status === "Open" || x.status === "Coming soon")).slice(0, 3);

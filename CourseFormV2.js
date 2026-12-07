@@ -306,7 +306,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
               e(Field, { label: "Price", help: "0 means the course is free" }, e("input", { id: "cprice", type: "number", min: 0, value: price, onChange: (ev) => setPrice(ev.target.value) })),
               e(Field, { label: "Currency" }, e("input", { id: "ccur", value: currency, onChange: (ev) => setCurrency(ev.target.value.toUpperCase()) }))
             ),
-            e(Field, { label: "Seats (optional)", help: "Maximum number of students. Shown on the course card. Leave empty for no limit." }, e("input", { id: "cseats", type: "number", min: 1, step: 1, placeholder: "e.g. 20", value: seats, onChange: (ev) => setSeats(ev.target.value) })),
+            e(Field, { label: "Seats (optional)", help: "Maximum number of students. The website shows N seats left, counted automatically from confirmed enrollments. Leave empty for no limit." }, e("input", { id: "cseats", type: "number", min: 1, step: 1, placeholder: "e.g. 20", value: seats, onChange: (ev) => setSeats(ev.target.value) })),
             e("div", null, e("span", { className: "cf3-lab" }, "Status"),
               e("div", { className: "cf3-stat" }, STAT_OPTS.map(([val, lab, hint]) => e("button", { type: "button", key: val, className: "st-" + val.replace(/\s/g, "") + (statKey === val ? " on" : ""), onClick: () => setStatus(val) }, e("b", null, lab), e("small", null, hint)))),
               e("input", { id: "cstat", type: "hidden", value: status })),
