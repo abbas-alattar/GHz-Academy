@@ -368,8 +368,8 @@ export async function openCheckout({ user, profile, course, existing }) {
         <div class="co-nsteps">${steps}</div>
         <div class="co-drows">${detailRows}</div>
         <div class="co-2in">
-          <div><label class="co-lab" for="coConf">${esc(codeLabel || "Transfer code / reference")} <span class="co-opt">optional</span></label><input class="co-in" id="coConf" value="${esc(pay.conf)}" placeholder="${askCode ? "If you have it" : "e.g. receipt or transaction number"}" /></div>
           <div><label class="co-lab" for="coSend">Sender name</label><input class="co-in" id="coSend" value="${esc(pay.sender)}" />${fieldErr.sender ? `<p class="co-ferr">${esc(fieldErr.sender)}</p>` : ""}</div>
+          <div><label class="co-lab" for="coConf">${esc(codeLabel || "Transfer code / reference")} <span class="co-opt">optional</span></label><input class="co-in" id="coConf" value="${esc(pay.conf)}" placeholder="${askCode ? "If you have it" : "e.g. receipt or transaction number"}" /></div>
         </div>
         ${noteOpen ? `<label class="co-lab" for="coNote">Note (optional)</label><textarea class="co-ta" id="coNote">${esc(pay.note)}</textarea>` : `<button type="button" class="co-link" id="coNoteTog">Add a note (optional)</button>`}
         <a class="co-wame" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("GHz Academy payment for " + (course.title || "course") + "\nSend exactly: " + priceLine + " via " + method.label + "\n" + (method.details || []).map((r) => r.label + ": " + r.value).join("\n") + "\nReference: " + transferRef)}">💬 Send these payment details to my WhatsApp</a>
