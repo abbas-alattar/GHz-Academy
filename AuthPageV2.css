@@ -167,3 +167,21 @@
 .ap2-pwhint { margin:6px 2px 0; font-size:11.5px; line-height:1.35; color:#64748B; }
 .ap2-pwhint.lv1 { color:#B91C1C; } .ap2-pwhint.lv2 { color:#B45309; } .ap2-pwhint.lv3 { color:#1D4ED8; } .ap2-pwhint.lv4 { color:#15803D; }
 @media (prefers-reduced-motion:reduce) { .ap2-pwbar i { transition:none; } }
+
+/* verify-email screen */
+.ap2-card.ap2-verify { padding:34px 30px 26px; text-align:center; }
+.ap2-vicon { position:relative; width:76px; height:76px; margin:0 auto 18px; border-radius:50%; background:#E8F1FB; color:#1D6FD6; display:grid; place-items:center; animation:ap2pop .35s ease; }
+.ap2-vbadge { position:absolute; right:-2px; bottom:-2px; width:26px; height:26px; border-radius:50%; background:#16A34A; color:#fff; font-size:14px; font-weight:700; display:grid; place-items:center; border:3px solid #fff; box-sizing:border-box; }
+.ap2-verify h2 { font-family:"Space Grotesk",sans-serif; font-size:26px; margin:0 0 8px; }
+.ap2-vlead { margin:0; color:#64748B; font-size:14px; }
+.ap2-vmail { margin:8px auto 0; display:inline-block; max-width:100%; padding:7px 14px; border-radius:999px; background:#F1F5F9; color:#0F2747; font-weight:700; font-size:14.5px; word-break:break-all; }
+.ap2-vhelp { margin:16px 0 20px; color:#64748B; font-size:13.5px; line-height:1.55; }
+.ap2-verify .ap2-btn { margin-top:0; }
+.ap2-btn-ghost { width:100%; height:46px; margin-top:10px; border:1.5px solid #CBD5E1; border-radius:12px; background:#fff; color:#0F2747; font:inherit; font-weight:700; cursor:pointer; }
+.ap2-btn-ghost:hover:not(:disabled) { border-color:#2563EB; color:#2563EB; }
+.ap2-btn-ghost:disabled { color:#94A3B8; background:#F8FAFC; cursor:not-allowed; }
+.ap2-vwrong { margin:16px 0 0; font-size:13px; color:#64748B; }
+.ap2-vwrong button { background:none; border:0; padding:0; font:inherit; font-weight:700; color:#2563EB; cursor:pointer; }
+.ap2-vwrong button:hover { text-decoration:underline; }
+@media (max-width:767px) { .ap2-card.ap2-verify { padding:28px 20px 22px; } .ap2-btn-ghost { height:50px; font-size:16px; } }
+.ap2-vspam { color:#DC2626; font-weight:600; }

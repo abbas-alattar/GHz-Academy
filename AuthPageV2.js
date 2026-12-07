@@ -257,22 +257,28 @@ function Page({ api }) {
 
   if (verify) {
     return e("div", { className: "ap2" }, AuthBanner(), art, formWrap(
-        e("div", { className: "ap2-card ap2-ok" },
-          e("div", { className: "ap2-check" }, "✓"),
-          e("h2", null, "Check your email to verify your account"),
-          e("p", null, email || lemail),
+        e("div", { className: "ap2-card ap2-ok ap2-verify" },
+          e("div", { className: "ap2-vicon", "aria-hidden": "true" },
+            e("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
+              e("rect", { x: 3, y: 5, width: 18, height: 14, rx: 2.5 }), e("path", { d: "M3.5 7l8.5 6 8.5-6" })),
+            e("span", { className: "ap2-vbadge" }, "✓")),
+          e("h2", null, "Check your inbox"),
+          e("p", { className: "ap2-vlead" }, "We sent a verification link to"),
+          e("p", { className: "ap2-vmail" }, email || lemail),
+          e("p", { className: "ap2-vhelp" }, "Open the email, tap the link, then come back here. ", e("strong", { className: "ap2-vspam" }, "If you can't find it, check your spam or junk folder.")),
           err ? alertBox(err) : null,
-          e("button", { type: "button", className: "ap2-btn", disabled: wait > 0 || busy, onClick: async () => {
-            setWait(30);
-            const r = await api.resend();
-            if (!r.ok) { setErr(r.message); setCode(r.code || ""); }
-          } }, wait > 0 ? ("Resend email (" + wait + "s)") : "Resend email"),
-          e("button", { type: "button", className: "ap2-btn ap2-btn-sec", onClick: async () => {
-            setBusy(true);
+          e("button", { type: "button", className: "ap2-btn", disabled: busy, onClick: async () => {
+            setErr(""); setBusy(true);
             const r = await (api.continueVerified ? api.continueVerified() : api.resend());
             setBusy(false);
             if (r && !r.ok) { setErr(r.message || "Please verify your email, then try again."); }
-          } }, busy ? "Checking…" : "I verified, continue")
+          } }, busy ? "Checking…" : "I verified, continue"),
+          e("button", { type: "button", className: "ap2-btn-ghost", disabled: wait > 0 || busy, onClick: async () => {
+            setErr(""); setWait(30);
+            const r = await api.resend();
+            if (!r.ok) { setErr(r.message); setCode(r.code || ""); }
+          } }, wait > 0 ? ("Resend email in " + wait + "s") : "Resend email"),
+          e("p", { className: "ap2-vwrong" }, "Wrong address? ", e("button", { type: "button", onClick: () => { setErr(""); setCode(""); setVerify(false); setTab("signup"); } }, "Start again"))
         )
       ));
   }
