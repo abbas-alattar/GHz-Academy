@@ -160,6 +160,7 @@
   <div id="trainerFormV2Host"></div>
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
+    import { slugify, slugMatchesTitle } from "./course-slug.js";
     import { protect } from "./auth-guard.js?v=auth10-r5z";
     import { bootPortalSpa } from "./portal-spa.js?v=r9";
     bootPortalSpa();
@@ -503,6 +504,10 @@
               try { await updateDoc(doc(db, "courses", c.id), { enrolledCount: n }); c.enrolledCount = n; } catch (_) {}
             }
           }
+          for (const c of courses) {
+            if (c.slug && slugMatchesTitle(c.slug, c.title)) continue;
+            try { const sg = await claimSlug(c.id, c.title); if (sg !== c.slug) { await updateDoc(doc(db, "courses", c.id), { slug: sg }); c.slug = sg; } } catch (_) {}
+          }
         } catch (_) {}
         for (const d of en.docs) {
           const e = d.data();
@@ -692,6 +697,19 @@
         catch(e){ toast("Could not save the course. "+(e?.code||"error")+": "+(e?.message||e),"err"); }
       };
     };
+    // Reserve the link name for a course. The first free name wins; old names stay reserved so shared links keep working.
+    const claimSlug = async (courseId, title) => {
+      const base = slugify(title) || courseId;
+      for (let i = 1; i < 60; i++) {
+        const cand = i === 1 ? base : base + "-" + i;
+        if (cand !== courseId) { const asId = await getDoc(doc(db, "courses", cand)); if (asId.exists()) continue; }
+        const sl = await getDoc(doc(db, "courseSlugs", cand));
+        if (sl.exists() && sl.data().courseId !== courseId) continue;
+        if (!sl.exists()) await setDoc(doc(db, "courseSlugs", cand), { courseId });
+        return cand;
+      }
+      return courseId;
+    };
     const saveCoursePayload = async (c, data) => {
       const id = c.id || (String(data.title||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "course-"+Date.now());
       const trainerIds = data.trainerIds || [];
@@ -715,6 +733,7 @@
         payload.completedCount = increment(1);
         payload.previousStatus = prevSt || "Closed";
       }
+      try { payload.slug = await claimSlug(id, data.title); } catch (_) {}
       await setDoc(doc(db,"courses",id), payload, { merge:true });
       const coverRaw = String(data.coverImage || "");
       if (coverRaw.startsWith("data:")) {

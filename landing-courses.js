@@ -3,7 +3,7 @@ import { collection, getDocs, query, where, doc, getDoc } from "https://www.gsta
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r10";
 import { stripCoverFields, hydrateCovers, coverMarkup } from "./coverFor.js?v=stu11-r7";
-import { publicCardActions, moneyLabel, getCourseAction } from "./courseCardActions.js?v=r3";
+import { publicCardActions, moneyLabel, getCourseAction } from "./courseCardActions.js?v=r4";
 
 const PUBLIC = ["Open", "Coming soon", "Closed"];
 
@@ -71,16 +71,16 @@ function lpCard(c, ctx) {
   const taken = Number.isFinite(Number(c.enrolledCount)) && c.enrolledCount !== undefined && c.enrolledCount !== null ? Number(c.enrolledCount) : null;
   const seatTxt = seatsN > 0 ? (taken === null ? `Limited to ${seatsN} seat${seatsN === 1 ? "" : "s"}` : (seatsN - taken <= 0 ? "Full" : `${seatsN - taken} seat${seatsN - taken === 1 ? "" : "s"} left`)) : "";
   return `<article class="lp-card">
-    <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}"><i></i>${lpEsc(w.badge)}</span></a>
+    <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.slug || c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}"><i></i>${lpEsc(w.badge)}</span></a>
     <div class="lp-b">
       ${c.level ? `<span class="lp-lvl">${lpEsc(c.level)}</span>` : ""}
-      <h3><a href="./course.html?id=${encodeURIComponent(c.id)}">${lpEsc(c.title || "Course")}</a></h3>
+      <h3><a href="./course.html?id=${encodeURIComponent(c.slug || c.id)}">${lpEsc(c.title || "Course")}</a></h3>
       <p class="lp-desc">${lpEsc(desc)}</p>
       <ul class="lp-meta"><li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${lpEsc(w.line)}</li>
         ${sched ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${lpEsc(sched)}</li>` : ""}
         ${tr ? `<li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.4-6 7-6s6.2 2 7 6"/></svg>${lpEsc(tr)}</li>` : ""}
         <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>Live online${seatTxt ? ` · ${seatTxt}` : ""}</li></ul>
-      <div class="lp-foot"><span class="lp-price">${lpEsc(price)}</span><span class="lp-acts"><a class="lp-btn lp-gh" href="./course.html?id=${encodeURIComponent(c.id)}">Details</a>${pri}</span></div>
+      <div class="lp-foot"><span class="lp-price">${lpEsc(price)}</span><span class="lp-acts"><a class="lp-btn lp-gh" href="./course.html?id=${encodeURIComponent(c.slug || c.id)}">Details</a>${pri}</span></div>
     </div>
   </article>`;
 }
@@ -152,7 +152,7 @@ try {
         <div class="nx-t"><span class="nx-k"><i></i>${esc(label)}</span><b>${esc(pick.title || "Course")}</b>
           <span>${esc(when)}${time ? " · " + esc(time) : ""}${trainers ? " · " + esc(trainers) : ""}${esc(seats)}</span></div>
         <div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
-        <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div>`;
+        <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div>`;
       box.hidden = false;
       hydrateCovers(box);
     }
@@ -189,7 +189,7 @@ try {
   if (want) {
     const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=21-r13");
     const c = list.find((x) => String(x.id) === want || String(x.slug || "").toLowerCase() === want.toLowerCase() || String(x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === want.toLowerCase());
-    if (c) location.replace("./course.html?id=" + encodeURIComponent(c.id));
+    if (c) location.replace("./course.html?id=" + encodeURIComponent(c.slug || c.id));
     else applyCourseParam(false);
   }
 

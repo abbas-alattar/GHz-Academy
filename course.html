@@ -135,10 +135,12 @@
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js";
     import { canRegisterForCourse, courseStatusLabel } from "./courseStatusLabel.js?v=r2";
+    import { courseKey } from "./course-slug.js";
     import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     const para = (v) => esc(v).replace(/\n/g, "<br>");
-    const id = new URLSearchParams(location.search).get("id");
+    const param = new URLSearchParams(location.search).get("id");
+    let id = param;
     const box = document.getElementById("box");
     const stateBox = (html) => `<div class="cd-state cd-card">${html}</div>`;
     if (!id) box.innerHTML = stateBox(unavailableHtml());
@@ -146,11 +148,21 @@
       // A missing or draft course is refused by the database rules; treat that as "unavailable".
       let snap = null;
       try { snap = await getDoc(doc(db, "courses", id)); } catch (_) { snap = null; }
+      if (!snap || !snap.exists()) {
+        // The link may use the course name (current or an older one): look up which course it belongs to.
+        try {
+          const m = await getDoc(doc(db, "courseSlugs", String(param)));
+          if (m.exists() && m.data().courseId) { id = m.data().courseId; snap = await getDoc(doc(db, "courses", id)); }
+        } catch (_) { snap = null; }
+      }
       if (!snap || !snap.exists() || !isPublicCourse(snap.data().status)) box.innerHTML = stateBox(unavailableHtml());
       else {
         const c = snap.data();
         document.title = c.title + " — GHz Academy";
-        const next = encodeURIComponent("./course.html?id="+id);
+        const key = courseKey({ id, ...c });
+        // Show the course's current name in the address bar, even if the visitor arrived via an old link.
+        try { if (key !== param) history.replaceState(null, "", location.pathname + "?id=" + encodeURIComponent(key)); } catch (_) {}
+        const next = encodeURIComponent("./course.html?id="+key);
         const priceNum = Number(c.price);
         const priceHtml = c.price && Number.isFinite(priceNum) && priceNum > 0
           ? `${esc(c.price)} <small>${esc(c.currency || "")}</small>` : `<small style="font-size:1rem;color:#0F2747">Price on request</small>`;
@@ -192,7 +204,7 @@
         try { hydrateCovers(box, { thumb: false, eager: 1 }); } catch (_) {}
         const shareBtn = document.getElementById("cdShare");
         if (shareBtn) shareBtn.onclick = async () => {
-          const url = location.origin + location.pathname + "?id=" + encodeURIComponent(id);
+          const url = location.origin + location.pathname + "?id=" + encodeURIComponent(key);
           const label = shareBtn.lastChild;
           try {
             if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ title: c.title + " — GHz Academy", text: "Check out this course at GHz Academy", url }); return; }

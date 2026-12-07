@@ -119,6 +119,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Maps a course link name (current and old) to the course id, so renamed courses keep working links.
+    match /courseSlugs/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /courses/{id} {
       allow read: if resource.data.status != 'Draft'
         || isAdmin()

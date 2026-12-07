@@ -8,7 +8,7 @@ import { formatBeirutTimeLine, timeInfoButton, bindTimePopovers } from "./course
 import { courseCardHtml, coverHtml } from "./CourseCard.js";
 import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r7";
 import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=r10";
-import { publicCardActions, moneyLabel, getCourseAction, courseSlug } from "./courseCardActions.js?v=r3";
+import { publicCardActions, moneyLabel, getCourseAction, courseSlug } from "./courseCardActions.js?v=r4";
 import { statusLabel, statusChipKind, canRegisterForCourse } from "./courseStatusLabel.js?v=r2";
 import { icon } from "./ghz-icons.js";
 
@@ -91,6 +91,7 @@ async function fetchCourses() {
     const data = d.data() || {};
     return {
       id: d.id,
+      slug: data.slug || "",
       title: data.title || "",
       short: data.short || data.summary || "",
       full: data.full || data.description || data.long || "",
@@ -118,7 +119,7 @@ async function fetchCourses() {
   try {
     const org = { "@type": "EducationalOrganization", name: "GHz Academy", url: "https://www.ghzacademy.com/" };
     const ld = { "@context": "https://schema.org", "@graph": list.filter((c) => c.title).map((c) => {
-      const o = { "@type": "Course", name: c.title, description: String(c.short || c.full || c.title).slice(0, 300), url: "https://www.ghzacademy.com/course.html?id=" + encodeURIComponent(c.id), provider: org };
+      const o = { "@type": "Course", name: c.title, description: String(c.short || c.full || c.title).slice(0, 300), url: "https://www.ghzacademy.com/course.html?id=" + encodeURIComponent(c.slug || c.id), provider: org };
       if (Number(c.price) > 0) o.offers = { "@type": "Offer", price: String(Number(c.price)), priceCurrency: c.currency || "USD", category: "Paid" };
       return o;
     }) };
@@ -695,7 +696,7 @@ export function applyCourseParam(fromPop) {
   if (open) return;
   const c = findByParam(lastList, want);
   // Old "?course=" links now forward to the course's own page.
-  if (c) location.replace("./course.html?id=" + encodeURIComponent(c.id));
+  if (c) location.replace("./course.html?id=" + encodeURIComponent(c.slug || c.id));
   else if (lastList.length) openMissing();
 }
 
