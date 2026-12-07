@@ -55,7 +55,7 @@ function chipHtml({ name, role, showPill }) {
   const meta = roleMeta(role);
   const shown = showPill !== false;
   const outIco = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12h11M12 8l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  if (!isInnerPublic()) {
+  {
     return `<div class="land-user" id="landUser">
     <a class="land-chip" id="landChip" href="${meta.href}" target="_blank" rel="noopener noreferrer" title="Open my portal">
       <span class="land-av" aria-hidden="true">${esc(initials(name))}</span>
@@ -67,17 +67,6 @@ function chipHtml({ name, role, showPill }) {
     <button type="button" class="land-out" id="landSignOut" title="Sign out" aria-label="Sign out">${outIco}</button>
   </div>`;
   }
-  return `<div class="land-user" id="landUser">
-    <a class="land-portal" href="${meta.href}">${esc(portalLabel(role))}</a>
-    <div class="land-chip" id="landChip" title="${esc(name)}">
-      <span class="land-av" aria-hidden="true">${esc(initials(name))}</span>
-      <span class="land-chip-txt">
-        <strong class="land-chip-name">${esc(name)}</strong>
-        ${shown ? `<span class="land-chip-pill land-pill-${meta.key}">${meta.label}</span>` : ""}
-      </span>
-    </div>
-    <button type="button" class="land-out" id="landSignOut" title="Log out" aria-label="Log out">${outIco}<span class="land-out-txt">Log out</span></button>
-  </div>`;
 }
 
 function paint(slot, html) {
