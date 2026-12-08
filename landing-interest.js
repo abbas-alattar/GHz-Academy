@@ -36,8 +36,8 @@ try {
     if (text) { hint.style.display = "block"; hint.textContent = text; }
     else { hint.style.display = "none"; hint.textContent = ""; }
   };
-  const showErr = (t) => { if (err) { err.style.display = "block"; err.textContent = t; } if (ok) ok.style.display = "none"; };
-  const showOk = (t) => { if (ok) { ok.style.display = "block"; ok.textContent = t; } if (err) err.style.display = "none"; };
+  const showErr = (t) => { if (err) { err.style.display = "block"; err.textContent = t; err.scrollIntoView({ block: "nearest", behavior: "smooth" }); } if (ok) ok.style.display = "none"; };
+  const showOk = (t) => { if (ok) { ok.style.display = "block"; ok.textContent = t; ok.scrollIntoView({ block: "nearest", behavior: "smooth" }); } if (err) err.style.display = "none"; };
   const clearBanner = () => { if (ok) ok.style.display = "none"; if (err) err.style.display = "none"; };
 
   if (sel) {
@@ -130,7 +130,7 @@ try {
       console.error(er && er.code, er && er.message, er);
       showErr("We couldn't send your message. Please try again.");
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Register interest"; }
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Register interest <span aria-hidden="true">→</span>'; }
     }
   });
 } catch (e) {

@@ -30,7 +30,7 @@
   <link rel="manifest" href="./site.webmanifest" />
   <meta name="theme-color" content="#0F2747" />
   <meta name="description" content="Live online telecom engineering courses taught by expert engineers: RF, LTE, 5G, antennas, fiber and microwave. Verified certificates. Register today." />
-  <link rel="preload" as="image" href="./hero-tower-engineer-1600.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" href="./hero-tower-engineer-1600.webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -63,7 +63,7 @@
     .hero-shell { position: relative; color: #fff; height: 70vh; min-height: 520px; max-height: 640px; display: flex; flex-direction: column; background: #071a33; overflow: hidden; }
     .hero-shell::after {
       content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      background: url("./hero-tower-engineer-1600.jpg") center right / cover no-repeat;
+      background: url("./hero-tower-engineer-1600.webp") center right / cover no-repeat;
       filter: contrast(1.22) brightness(.78) saturate(1.06);
     }
     .hero-shell::before {
@@ -361,7 +361,7 @@
     .reg-num { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
     .reg-card h4 { color: var(--ink); font-size: .92rem; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
     .reg-card p { margin: 0; font-size: .85rem; }
-    .reg-arrow { align-self: center; color: var(--blue); font-size: 1.4rem; opacity: .7; }
+    .reg-arrow { align-self: center; color: #1d4ed8; font-size: 1.4rem; }
     .reg-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .faq-item .ans a.reg-cta {
       color: #fff !important; font-size: 15px; font-weight: 600; opacity: 1;
@@ -389,7 +389,9 @@
     label { font-size: .82rem; }
     input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
     .note { font-size: .82rem; color: #b45309; }
-    .ok, .err { display: none; padding: 16px; }
+    .ok, .err { display: none; padding: 12px 14px; border-radius: 10px; font-size: 14.5px; line-height: 1.4; }
+    .ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
     footer { background: #051326; color: #9fb3c8; padding: 56px 0 28px; }
     footer .foot-mail { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: #E2E8F0; font-weight: 600; font-size: 14.5px; text-decoration: none; }
     footer .foot-mail svg { color: #2EC8FF; flex: 0 0 16px; }
@@ -1049,7 +1051,7 @@
         </ul>
       </div>
       <figure class="why-fig">
-        <img src="./why-live-session.jpg" width="1376" height="687" alt="Illustration of a live online GHz Academy session: an instructor presenting a 5G core network slide to students on a video call" loading="lazy" />
+        <img src="./why-live-session.webp" width="1376" height="687" alt="Illustration of a live online GHz Academy session: an instructor presenting a 5G core network slide to students on a video call" loading="lazy" />
         <span class="why-fig-tag">GHz Academy</span>
         <figcaption>Illustrative image</figcaption>
       </figure>
@@ -1086,7 +1088,7 @@
           <span class="ring r1" aria-hidden="true"></span>
           <span class="ring r2" aria-hidden="true"></span>
           <span class="ring r3" aria-hidden="true"></span>
-          <img src="./ceo-photo.jpg" loading="lazy" decoding="async" alt="Abbas Alattar, Founder and CEO of GHz Academy" />
+          <img src="./ceo-photo.webp" loading="lazy" decoding="async" alt="Abbas Alattar, Founder and CEO of GHz Academy" />
         </div>
         <div class="inst-body">
           <h3>Abbas Alattar</h3>
@@ -1103,7 +1105,7 @@
           <span class="ring r1" aria-hidden="true"></span>
           <span class="ring r2" aria-hidden="true"></span>
           <span class="ring r3" aria-hidden="true"></span>
-          <img src="./issam-alattar.jpeg" alt="Issam Alattar, Chief of Training and Development at GHz Academy" width="160" height="160" loading="lazy" />
+          <img src="./issam-alattar.webp" alt="Issam Alattar, Chief of Training and Development at GHz Academy" width="160" height="160" loading="lazy" />
         </div>
         <div class="inst-body">
           <h3>Issam Alattar</h3>
@@ -1272,8 +1274,8 @@
         <p class="hp" style="position:absolute;left:-9999px" aria-hidden="true"><label>Company website<input id="companyWebsite" name="company" tabindex="-1" autocomplete="off" /></label></p>
         <button class="btn btn-blue" type="submit">Register interest <span aria-hidden="true">→</span></button>
         <p class="ri-privacy">🔒 We only use your details to reply to you.</p>
-        <div class="err" id="err"></div>
-        <div class="ok" id="ok"></div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="ok" id="ok" role="status"></div>
       </form>
     </div>
   </section>
@@ -1316,10 +1318,10 @@
       </div>
       <div class="foot-pay" aria-label="Accepted payment methods">
         <span>We accept</span>
-        <img src="./pay-whish.png" alt="Whish Money" loading="lazy" />
-        <img src="./pay-omt.png" alt="OMT" loading="lazy" />
-        <img src="./pay-wu.png" alt="Western Union" loading="lazy" />
-        <img src="./pay-payoneer.png" alt="Payoneer" loading="lazy" />
+        <img src="./pay-whish.png" width="406" height="91" alt="Whish Money" loading="lazy" />
+        <img src="./pay-omt.png" width="344" height="138" alt="OMT" loading="lazy" />
+        <img src="./pay-wu.png" width="344" height="138" alt="Western Union" loading="lazy" />
+        <img src="./pay-payoneer.png" width="344" height="138" alt="Payoneer" loading="lazy" />
       </div>
       <div class="foot-bottom">
         <span>© 2026 GHz Academy. All rights reserved.</span>
@@ -1563,7 +1565,7 @@
   </script>
   <script src="./public-scroll.js"></script>
   <script type="module" src="./landing-courses.js?v=11-r19"></script>
-  <script type="module" src="./landing-interest.js?v=7-r2"></script>
+  <script type="module" src="./landing-interest.js?v=7-r3"></script>
   <script type="module" src="./landing-header-auth.js?v=auth11-r5"></script>
   <script src="./ghz-mobile.js"></script>
   <a id="stickyReg" class="sticky-reg" href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
