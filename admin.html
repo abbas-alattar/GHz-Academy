@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="./AdminDashboardV2.css?v=r2" />
   <link rel="stylesheet" href="./AdminCoursesV2.css?v=r5" />
   <link rel="stylesheet" href="./CourseFormV2.css?v=r5" />
-  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r4" />
+  <link rel="stylesheet" href="./AdminRegistrationsV2.css?v=r5" />
   <link rel="stylesheet" href="./AdminStudentsV2.css?v=3-r2" />
   <link rel="stylesheet" href="./AdminTrainersV2.css?v=r3" />
   <link rel="stylesheet" href="./AdminPdfExport.css" />
@@ -188,7 +188,7 @@
     const unmountCourseFormV2 = async () => { try { (await LA("./CourseFormV2.js?v=opt7")).unmountCourseFormV2(); } catch (_) {} };
     const bootTrainerFormV2 = async (host, opts) => (await LA("./TrainerFormV2.js?v=opt3")).bootTrainerFormV2(host, opts || {});
     const unmountTrainerFormV2 = async () => { try { (await LA("./TrainerFormV2.js?v=opt3")).unmountTrainerFormV2(); } catch (_) {} };
-    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt9rj")).renderAdminRegistrationsV2(host, opts);
+    const renderAdminRegistrationsV2 = async (host, opts) => (await LA("./AdminRegistrationsV2.js?v=opt10rj")).renderAdminRegistrationsV2(host, opts);
     const renderAdminStudentsV2 = async (host, opts) => (await LA("./AdminStudentsV2.js?v=opt2-r3")).renderAdminStudentsV2(host, opts);
     const renderAdminTrainersV2 = async (host, opts) => (await LA("./AdminTrainersV2.js?v=act2")).renderAdminTrainersV2(host, opts);
     const loadTrainerExtras = async (trs, cs) => (await LA("./AdminTrainersV2.js?v=act2")).loadTrainerExtras(trs, cs);

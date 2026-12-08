@@ -211,3 +211,12 @@
 .admin-regs .arv2-tarea { min-height:72px; }
 .admin-regs .arv2-rhint { margin:0; font-size:12px; color:#64748B; }
 .admin-regs .arv2-rlab { display:flex !important; justify-content:flex-start !important; text-align:left !important; } .admin-regs .arv2-rlab input { flex:none !important; width:16px !important; height:16px !important; margin:3px 0 0 !important; } .admin-regs .arv2-rlab span { flex:1; min-width:0; align-items:flex-start; }
+
+/* actions in the drawer header, under the student's name */
+.admin-regs .arv2-dhead { flex-wrap:wrap; }
+.admin-regs .arv2-hacts { order:5; flex:0 0 100%; display:flex; flex-wrap:wrap; gap:8px; padding-left:60px; }
+.admin-regs .arv2-hacts .arv2-confirm { height:40px !important; min-width:150px; flex:0 1 auto; font-size:14px !important; }
+.admin-regs .arv2-hacts .arv2-no { height:40px; min-width:100px; font-size:14px; font-weight:600; }
+.admin-regs .arv2-hacts:empty { display:none; }
+.admin-regs .arv2-rejbox { margin:0 0 14px; padding:12px; background:#FEF2F2; border:1px solid #FECACA; border-radius:12px; }
+@media (max-width:520px) { .admin-regs .arv2-hacts { padding-left:0; } .admin-regs .arv2-hacts .arv2-confirm { flex:1 1 100%; } }
