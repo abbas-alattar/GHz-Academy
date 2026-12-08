@@ -62,8 +62,8 @@
     .cd-hero h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.15; margin: 14px 0 10px; color: #fff; }
     .cd-lead { font-size: 1.05rem; line-height: 1.6; color: #cfe0f3; margin: 0; max-width: 56ch; }
     .cd-cover { border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(2,6,23,.45); aspect-ratio: 16 / 10; background: #0b1f3a; }
-    .cd-cover .ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: contain !important; }
-    .cd-cover .ghz-cover-fit.ghz-cover-fill > .ghz-cover-blur { display: block; }
+    .cd-cover.cd-fit .ghz-cover-fit.ghz-cover-fill > img.ghz-cover-photo { object-fit: contain !important; }
+    .cd-cover.cd-fit .ghz-cover-fit.ghz-cover-fill > .ghz-cover-blur { display: block; }
     .cd-cover .ghz-cover { position: relative; width: 100%; height: 100%; }
     .cd-cover .ghz-cover > svg { width: 100%; height: 100%; display: block; }
     .cd-cover .ghz-cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -296,6 +296,11 @@
             </div></aside>
           </div>`;
         try { hydrateCovers(box, { thumb: false, eager: 1 }); } catch (_) {}
+        try {
+          const cv = box.querySelector(".cd-cover");
+          const chk = () => { const im = cv && cv.querySelector("img.ghz-cover-photo"); if (!im || !im.naturalWidth) return false; const r = im.naturalWidth / im.naturalHeight; cv.classList.toggle("cd-fit", r < 1.3 || r > 2.3); return true; };
+          let n = 0; const t = setInterval(() => { if (chk() || ++n > 40) clearInterval(t); }, 150);
+        } catch (_) {}
         // Sticky Register bar on phones: shown only while the main Register button is out of view.
         try {
           const bar = document.createElement("div");
