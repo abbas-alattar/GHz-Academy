@@ -742,6 +742,39 @@
       #faq .faq-split .faq-list .faq-item .ans, #faq .faq-split .faq-list .faq-item.open .ans { padding-left: 14px; padding-right: 14px; }
       #faq .faq-split .faq-list .faq-item.open .ans { padding-bottom: 16px; }
     }
+    /* FAQ: split with big answer panel (desktop) */
+    .faq-panel { display: none; }
+    @media (min-width: 900px) {
+      #faq .faq-main { display: grid; grid-template-columns: 390px minmax(0,1fr); column-gap: 28px; align-items: start; }
+      #faq .faq-search { grid-column: 1; grid-row: 1; margin: 0 0 14px; max-width: none; }
+      #faq .faq-split .faq-list { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 6px; }
+      #faq .faq-panel { display: block; grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 96px; background: #fff; border: 1px solid #E2E8F0; border-radius: 24px; padding: 38px 40px 40px; box-shadow: 0 24px 60px rgba(15,39,71,.10); overflow: hidden; min-height: 360px; }
+      #faq .faq-panel[hidden] { display: none; }
+      #faq .faq-panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #2EC8FF, #2563EB); }
+      #faq .faq-split .faq-list .faq-item { background: transparent; border: 1px solid transparent; border-radius: 14px; box-shadow: none; transform: none; }
+      #faq .faq-split .faq-list .faq-item:hover { background: #fff; border-color: #E2E8F0; box-shadow: none; }
+      #faq .faq-split .faq-list .faq-item.sel { background: #fff; border-color: #BFDBFE; box-shadow: 0 8px 22px rgba(37,99,235,.10); position: relative; }
+      #faq .faq-split .faq-list .faq-item.sel::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: #2563EB; }
+      #faq .faq-split .faq-list .faq-item.open { grid-column: auto; }
+      #faq .faq-split .faq-list .faq-item.open:not(.sel) { background: transparent; border-color: transparent; box-shadow: none; }
+      #faq .faq-split .faq-list .faq-item.sel.open { border-color: #BFDBFE; box-shadow: 0 8px 22px rgba(37,99,235,.10); }
+      #faq .faq-split .faq-list .faq-item button { padding: 13px 14px; font-size: 15.5px; gap: 12px; }
+      #faq .faq-split .faq-list .faq-item button::before { flex-basis: 32px; height: 32px; background-size: 17px; border-radius: 9px; }
+      #faq .faq-split .faq-list .faq-item.sel button { color: #1D4ED8; }
+      #faq .faq-split .faq-list .faq-item .faq-ico { display: none; }
+      #faq .faq-split .faq-list .faq-item button::after { content: "›"; margin-left: auto; font-size: 22px; line-height: 1; color: #94A3B8; }
+      #faq .faq-split .faq-list .faq-item.sel button::after { color: #2563EB; }
+      #faq .faq-split .faq-list .faq-item .ans, #faq .faq-split .faq-list .faq-item.open .ans { display: none !important; }
+      .faq-panel .fp-cat { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #2563EB; background: #EFF6FF; border-radius: 999px; padding: 6px 14px; }
+      .faq-panel h3 { font: 700 clamp(24px, 2.4vw, 32px)/1.25 "Space Grotesk", sans-serif; color: #0F2747; margin: 18px 0 16px; }
+      .faq-panel .ans { display: block !important; max-height: none; overflow: visible; padding: 0; font-size: 17px; line-height: 1.75; color: #475569; }
+      .faq-panel .ans a { color: var(--blue); font-weight: 600; }
+      .faq-panel .ans strong { color: #0F2747; }
+      .faq-panel .reg-card { opacity: 1; transform: none; animation: none; }
+      .faq-panel .reg-steps { margin-top: 6px; }
+      .faq-panel .ans a.reg-cta { display: inline-flex; align-items: center; justify-content: center; color: #fff !important; font-size: 15px; font-weight: 600; height: 46px; padding: 0 24px; border-radius: 10px; background: #2563EB; text-decoration: none; }
+      .faq-panel .reg-card h4 { color: var(--ink); }
+    }
 
     /* Register interest section */
     .cta-band { background: radial-gradient(700px 360px at 0% 0%, rgba(46,200,255,.18), transparent 60%), radial-gradient(600px 300px at 100% 100%, rgba(37,99,235,.25), transparent 60%), var(--navy2); }
@@ -1302,6 +1335,7 @@
         </div>
         <p class="faq-none" id="faqNone" hidden>No questions match your search. <a href="https://wa.me/96176908224" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></p>
       </div>
+      <div class="faq-panel" id="faqPanel" aria-live="polite" hidden></div>
       </div>
       </div>
     </div>
@@ -1545,6 +1579,44 @@
       const all = [...document.querySelectorAll("#faqList .faq-item")];
       apply();
       document.querySelectorAll("[data-faq-n]").forEach((n) => { const c = n.dataset.faqN; n.textContent = c === "all" ? all.length : all.filter((it) => it.dataset.cat === c).length; });
+    })();
+    // FAQ split panel (desktop)
+    (() => {
+      const list = document.getElementById("faqList"), panel = document.getElementById("faqPanel");
+      if (!list || !panel) return;
+      const mq = window.matchMedia("(min-width: 900px)");
+      const CAT = { reg: "Registration & payment", courses: "Courses & classes", cert: "Certificates" };
+      const items = () => [...list.querySelectorAll(".faq-item")];
+      const visible = () => items().filter((it) => !it.classList.contains("faq-hide"));
+      let cur = null;
+      const render = (it) => {
+        cur = it;
+        items().forEach((x) => x.classList.toggle("sel", x === it));
+        if (!it) { panel.hidden = true; panel.innerHTML = ""; return; }
+        const btn = it.querySelector("button"), ans = it.querySelector(".ans").cloneNode(true);
+        ans.removeAttribute("id"); ans.removeAttribute("hidden"); ans.removeAttribute("role"); ans.removeAttribute("aria-labelledby"); ans.classList.remove("reg-ans");
+        const q = [...btn.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+        panel.innerHTML = "";
+        const cat = document.createElement("span"); cat.className = "fp-cat"; cat.textContent = CAT[it.dataset.cat] || "FAQ";
+        const h = document.createElement("h3"); h.textContent = q;
+        panel.append(cat, h, ans); panel.hidden = false;
+      };
+      const sync = () => {
+        if (!mq.matches) { panel.hidden = true; items().forEach((x) => x.classList.remove("sel")); return; }
+        const v = visible();
+        if (!cur || !v.includes(cur)) render(v[0] || null); else render(cur);
+      };
+      list.addEventListener("click", (e) => {
+        if (!mq.matches) return;
+        const btn = e.target.closest(".faq-item > button");
+        if (!btn) return;
+        e.stopPropagation(); e.preventDefault();
+        render(btn.parentElement);
+      }, true);
+      document.querySelectorAll("[data-faq-cat]").forEach((b) => b.addEventListener("click", () => setTimeout(sync, 0)));
+      document.getElementById("faqQ")?.addEventListener("input", () => setTimeout(sync, 0));
+      (mq.addEventListener ? mq.addEventListener("change", sync) : mq.addListener(sync));
+      sync();
     })();
     if (faqList) {
       const showFaq = () => faqList.classList.add("in");
