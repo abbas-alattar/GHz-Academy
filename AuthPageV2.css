@@ -33,7 +33,7 @@
 @keyframes ap2in { from { opacity:0; transform:translateY(10px);} to { opacity:1; transform:none;} }
 @media (prefers-reduced-motion:reduce) { .ap2-card,.ap2-wave path { animation:none !important; } }
 .ap2-tabs { position:relative; display:grid; grid-template-columns:1fr 1fr; background:#F1F5F9; border-radius:12px; padding:4px; margin-bottom:18px; }
-.ap2-tabs button { position:relative; z-index:1; border:0; background:transparent; height:40px; font:inherit; font-weight:700; cursor:pointer; color:#64748B; }
+.ap2-tabs button { position:relative; z-index:1; border:0; background:transparent; height:40px; font:inherit; font-weight:700; cursor:pointer; color:#556479; }
 .ap2-tabs button.on { color:#0F2747; }
 .ap2-slide { position:absolute; top:4px; bottom:4px; width:calc(50% - 4px); left:4px; background:#fff; border-radius:10px; box-shadow:0 4px 12px rgba(15,39,71,.08); transition:transform .22s ease; }
 .ap2-slide.signup { transform:translateX(100%); }

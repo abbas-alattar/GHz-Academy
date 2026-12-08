@@ -127,12 +127,9 @@ function placeSlot() {
   const mid = document.getElementById("navLinks");
   const right = document.querySelector(".nav-right");
   if (!slot || !mid || !right) return;
-  if (window.matchMedia("(max-width: 900px)").matches) {
-    if (slot.parentElement !== mid) mid.appendChild(slot);
-  } else {
-    const btn = right.querySelector(".menu-btn");
-    if (slot.parentElement !== right) right.insertBefore(slot, btn || null);
-  }
+  // The log in / profile area always stays in the header bar, as on the landing page.
+  const btn = right.querySelector(".menu-btn");
+  if (slot.parentElement !== right) right.insertBefore(slot, btn || null);
 }
 
 function boot() {

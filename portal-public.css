@@ -1,6 +1,4 @@
 @import url("./WaveLoader.css");
-@import url("./NotificationsV2.css");
-@import url("./PortalShell.css");
 @import url("./NavLoader.css");
 @import url("./StatusBadge.css");
 :root { --navy:#0e3a5d; --navy2:#071a33; --blue:#2563eb; --cyan:#2EC8FF; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; }

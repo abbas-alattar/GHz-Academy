@@ -242,7 +242,7 @@
     .ap-chev strong { font-size:1.28rem; font-weight:800; letter-spacing:-.01em; }
     .ap-body { padding:20px 26px 0 26px; }
     .ap-s1 .ap-body { padding-left:6px; }
-    .ap-tag { display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#1d6fd6; background:#e8f1fb; padding:4px 10px; border-radius:999px; }
+    .ap-tag { display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#1a5fb4; background:#e8f1fb; padding:4px 10px; border-radius:999px; }
     .ap-body p { margin:12px 0 0; color:var(--muted); line-height:1.65; font-size:.95rem; }
     @media (max-width:900px) {
       .ap-flow { grid-template-columns:1fr; gap:14px; margin-top:30px; }
@@ -848,6 +848,8 @@
         background: transparent; border: 1px solid rgba(255,255,255,.45); color: #fff;
       }
       #navLinks .land-m-auth a:last-child { background: #2563EB; color: #fff; border: 0; }
+      #navLinks .land-m-auth[hidden] { display: none !important; }
+      body.land-menu-open .wa-fab { display: none; }
     }
   </style>
   <style id="land-phone-sections">
@@ -1009,7 +1011,7 @@
       <div class="kicker">COURSES</div>
       <h2>Explore Our Training Programs</h2>
       <p class="sub" id="coursesSub">Build your knowledge from wireless fundamentals to advanced telecom engineering applications.</p>
-      <div class="lp-bar" id="lpBar" role="tablist" aria-label="Filter courses"></div>
+      <div class="lp-bar" id="lpBar" role="group" aria-label="Filter courses"></div>
       <div class="grid" id="courseGrid"></div>
       <div class="lp-all"><a class="btn btn-blue" href="./courses.html" target="_blank" rel="noopener">View all courses →</a><p id="lpMore"></p></div>
     </div>
@@ -1124,7 +1126,7 @@
         <div class="kicker">FAQ</div>
         <h2>Questions, answered.</h2>
         <p class="faq-intro">Everything about registering, classes and certificates.</p>
-        <div class="faq-tabs" role="tablist" aria-label="FAQ topics">
+        <div class="faq-tabs" role="group" aria-label="FAQ topics">
           <button type="button" data-faq-cat="all">All questions <em data-faq-n="all"></em></button>
           <button type="button" class="on" data-faq-cat="reg">Registration &amp; payment <em data-faq-n="reg"></em></button>
           <button type="button" data-faq-cat="courses">Courses &amp; classes <em data-faq-n="courses"></em></button>
@@ -1562,7 +1564,7 @@
   <script src="./public-scroll.js"></script>
   <script type="module" src="./landing-courses.js?v=11-r19"></script>
   <script type="module" src="./landing-interest.js?v=7-r2"></script>
-  <script type="module" src="./landing-header-auth.js?v=auth11-r4"></script>
+  <script type="module" src="./landing-header-auth.js?v=auth11-r5"></script>
   <script src="./ghz-mobile.js"></script>
   <a id="stickyReg" class="sticky-reg" href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
 <a class="wa-fab" href="https://wa.me/96176908224?text=Hello%20GHz%20Academy%2C%20I%27d%20like%20to%20know%20more%20about%20your%20courses." target="_blank" rel="noopener noreferrer" aria-label="Need help? Message GHz Academy on WhatsApp">
