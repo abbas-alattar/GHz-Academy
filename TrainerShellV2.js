@@ -92,7 +92,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
     if (tm) tm.textContent = label;
     const cid = info.courseId || info.params.get("course") || "";
     if (nameV === "courses") {
-      runSection(document.getElementById("tr2CoursesRoot"), () => import("./TrainerCoursesV2.js?v=r2sz").then((m) => () => m.renderTrainerCoursesV2(document.getElementById("tr2CoursesRoot"), { uid, go, name })));
+      runSection(document.getElementById("tr2CoursesRoot"), () => import("./TrainerCoursesV2.js?v=r3st").then((m) => () => m.renderTrainerCoursesV2(document.getElementById("tr2CoursesRoot"), { uid, go, name })));
     }
     if (nameV === "coursecontent" && cid) {
       const host = document.getElementById("cc1Root");
@@ -154,7 +154,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
   });
 
   loadTrainerStore(uid);
-  import("./TrainerResultBox.js?v=r2sz").then((m) => m.bootTrainerResultBoxes({ uid, name, go })).catch(() => {});
+  import("./TrainerResultBox.js?v=r3st").then((m) => m.bootTrainerResultBoxes({ uid, name, go })).catch(() => {});
   const pack = getTrainerStore();
   try {
     window.__ghzDash = { courseList: pack?.courses || [], assignments: pack?.assignments || [], quizzes: pack?.quizzes || [], announcements: pack?.announcements || [] };

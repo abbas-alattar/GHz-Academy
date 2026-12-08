@@ -3,7 +3,7 @@ import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { getTrainerStore, loadTrainerStore, refreshTrainerStore, subscribeTrainerStore } from "./TrainerStore.js?v=ag1z";
 import { formatCourseDate } from "./courseDates.js";
 import { getBootSteps, isDebugBoot } from "./bootTrace.js";
-import { getBoxDebugSnap } from "./TrainerResultBox.js?v=r2sz";
+import { getBoxDebugSnap } from "./TrainerResultBox.js?v=r3st";
 import { courseStatusLabel, statusChipShort } from "./courseStatusLabel.js?v=r2";
 
 class Boundary extends Component {

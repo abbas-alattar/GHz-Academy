@@ -130,7 +130,7 @@ function ensureCss() {
   document.head.appendChild(l);
   if (!document.getElementById("rs-tr-css")) {
     const l2 = document.createElement("link");
-    l2.id = "rs-tr-css"; l2.rel = "stylesheet"; l2.href = "./TrainerResultBox.css?v=r2";
+    l2.id = "rs-tr-css"; l2.rel = "stylesheet"; l2.href = "./TrainerResultBox.css?v=r3";
     document.head.appendChild(l2);
   }
 }
@@ -173,7 +173,7 @@ function paintStudentEl(el, res) {
   if (!el) return;
   el.classList.remove("rs-skel");
   if (!res.ok) { el.textContent = "—"; return; }
-  el.textContent = studentLabel(res.n);
+  el.textContent = el.closest(".rs-strip") ? String(res.n) : studentLabel(res.n);
 }
 function bindStudentCount(wrap, courseId) {
   const el = wrap.querySelector("[data-rs-students]");
@@ -317,7 +317,7 @@ export function showCompletedBox({ course, uid, name, stats, go, onClose }) {
         <div><strong data-rs-students>${stats.students}</strong><span>Students</span></div>
         <div><strong>${stats.passed}</strong><span>Passed</span></div>
         <div><strong>${stats.failed}</strong><span>Failed</span></div>
-        <div><strong>${stats.avg}</strong><span>Average grade</span></div>
+        <div><strong>${stats.avg}</strong><span>Avg. grade</span></div>
       </div>
       <p class="rs-note">Your dedication helps our students grow. We appreciate your work.</p>
       <p class="rs-lock">Grades, homework and attendance are now locked.</p>
