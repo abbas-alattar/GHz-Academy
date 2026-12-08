@@ -369,6 +369,11 @@ export async function saveSeen(uid, seenAt, readIds, extra) {
     const patch = { notifSeenAt: seenAt, notifReadIds: (readIds || []).slice(0, 300) };
     if (extra && extra.hiddenIds) patch.notifHiddenIds = extra.hiddenIds.slice(0, 300);
     if (extra && extra.muted) patch.notifMuted = extra.muted;
+    // Keep the in-memory copies current, so a later refresh cannot bring back an older "seen" mark.
+    const fresh = (d) => d ? { ...d, seenAt: Math.max(Number(d.seenAt) || 0, Number(seenAt) || 0), readIds: (readIds || []).slice(0, 300),
+      hiddenIds: patch.notifHiddenIds ? patch.notifHiddenIds.slice() : d.hiddenIds, muted: patch.notifMuted ? patch.notifMuted.slice() : d.muted, firstRun: false } : d;
+    if (prefsCache.uid === uid && prefsCache.data) prefsCache = { uid, data: fresh(prefsCache.data) };
+    const hit = cache.get(uid); if (hit && hit.data) hit.data = fresh(hit.data);
     await updateDoc(doc(db, "users", uid), patch);
   } catch (e) { console.error("users/notif", e?.code || e); }
 }

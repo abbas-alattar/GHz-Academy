@@ -1,10 +1,10 @@
-import { loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r9z";
+import { loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r10z";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r3z";
 import { NotificationBell } from "./NotificationBell.js";
 import { NotificationPanel } from "./NotificationPanel.js?v=r3";
-import { NotificationToast, pushNotificationToast, toastShownBefore } from "./NotificationToast.js?v=r5";
+import { NotificationToast, pushNotificationToast, toastShownBefore } from "./NotificationToast.js?v=r6";
 import { h, create } from "./nv2-h.js";
 export { h };
 
@@ -84,6 +84,15 @@ function toastShown(id) {
   return toastShownBefore(id);
 }
 
+const LOCAL = (uid) => "ghz-notif-local-" + uid;
+function readLocal(uid) {
+  try { const d = JSON.parse(localStorage.getItem(LOCAL(uid)) || "null"); return d && typeof d === "object" ? d : {}; } catch (_) { return {}; }
+}
+function writeLocal(uid, d) {
+  try { localStorage.setItem(LOCAL(uid), JSON.stringify({ seenAt: d.seenAt || 0, readIds: (d.readIds || []).slice(-300), hidden: (d.hidden || []).slice(-300) })); } catch (_) {}
+}
+const union = (...lists) => Array.from(new Set([].concat(...lists.map((l) => l || [])))).slice(-300);
+
 export function bootNotificationsV2({ role, uid, host }) {
   if (!host) return false;
   const state = {
@@ -128,6 +137,7 @@ export function bootNotificationsV2({ role, uid, host }) {
 
   const persist = async (extra) => {
     if (!uid) return;
+    writeLocal(uid, state);
     broadcast();
     await saveSeen(uid, state.seenAt, state.readIds, extra || { hiddenIds: state.hidden, muted: state.muted });
   };
@@ -231,10 +241,12 @@ export function bootNotificationsV2({ role, uid, host }) {
     const prevIds = known;
     derived = data.items || [];
     state.items = merged();
-    state.seenAt = data.seenAt;
-    state.readIds = data.readIds || [];
-    state.hidden = data.hiddenIds || [];
-    state.muted = data.muted || [];
+    // Never let an older copy (cache, slow read) undo what this person has already seen or read.
+    const loc = readLocal(uid);
+    state.seenAt = Math.max(Number(state.seenAt) || 0, Number(data.seenAt) || 0, Number(loc.seenAt) || 0);
+    state.readIds = union(state.readIds, data.readIds, loc.readIds);
+    state.hidden = union(state.hidden, data.hiddenIds, loc.hidden);
+    state.muted = data.muted || state.muted || [];
     state.loading = false;
     if (fromRefresh) prefsReady = true;
     state.badge = badgeNow();
@@ -265,7 +277,7 @@ export function bootNotificationsV2({ role, uid, host }) {
     state.open = !state.open;
     state.settings = false;
     if (state.open) {
-      state.seenAt = Date.now();
+      state.seenAt = Math.max(Date.now(), ...state.items.map((n) => Number(n.time) || 0));
       state.badge = 0;
       paint();
       await persist();
@@ -275,7 +287,7 @@ export function bootNotificationsV2({ role, uid, host }) {
   const markAll = async () => {
     markSavedRead(state.items);
     state.readIds = state.items.map((n) => n.id);
-    state.seenAt = Date.now();
+    state.seenAt = Math.max(Date.now(), ...state.items.map((n) => Number(n.time) || 0));
     state.badge = 0;
     paint();
     await persist();
@@ -383,9 +395,9 @@ export function bootNotificationsV2({ role, uid, host }) {
       state.items = merged();
       known = new Set(state.items.map((n) => n.id));
       state.badge = badgeNow();
-      const pick = fresh.find((n) => !state.muted.includes(n.category) && !state.hidden.includes(n.id) && !(state.readIds || []).includes(n.id) && !toastShown(n.id));
-      if (pick && !state.open) {
-        pushNotificationToast(pick, { onView: (n) => openItem(n) });
+      const picks = fresh.filter((n) => !state.muted.includes(n.category) && !state.hidden.includes(n.id) && !(state.readIds || []).includes(n.id) && !toastShown(n.id));
+      if (picks.length && !state.open) {
+        picks.slice(0, 3).forEach((n) => pushNotificationToast(n, { onView: (x) => openItem(x), live: true }));
         state.shake = true;
         setTimeout(() => { state.shake = false; paint(); }, 700);
       }
@@ -395,7 +407,8 @@ export function bootNotificationsV2({ role, uid, host }) {
   window.addEventListener("ghz-logout", () => { try { unsubLive?.(); } catch (_) {} });
   loadNotifPrefs(uid).then((p) => {
     if (!p || prefsReady) return;
-    state.seenAt = p.seenAt; state.readIds = p.readIds.slice(); state.hidden = p.hiddenIds.slice(); state.muted = p.muted.slice();
+    const loc = readLocal(uid);
+    state.seenAt = Math.max(Number(p.seenAt) || 0, Number(loc.seenAt) || 0); state.readIds = union(p.readIds, loc.readIds); state.hidden = union(p.hiddenIds, loc.hidden); state.muted = p.muted.slice();
     prefsReady = true;
     state.badge = badgeNow();
     paint();

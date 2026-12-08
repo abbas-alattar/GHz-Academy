@@ -66,42 +66,52 @@ function ensureCss() {
   if (document.getElementById("ntb-css")) return;
   const l = document.createElement("link"); l.id = "ntb-css"; l.rel = "stylesheet"; l.href = "./NotificationToast.css?v=1"; document.head.appendChild(l);
 }
+const nodes = new Map();
+function buildCard(t) {
+  const tree = h("div", {
+      className: "ntb ntb-" + t.kind, role: "status", "aria-live": "polite",
+      onMouseEnter: () => pause(t.id),
+      onMouseLeave: () => resume(t.id)
+    },
+    h("div", { className: "ntb-main" },
+      typeIco(t.n),
+      h("div", { className: "ntb-body" },
+        h("strong", null, t.n.title || "Notification"),
+        t.n.message ? h("p", null, t.n.message) : null,
+        h("small", null, "Just now")
+      ),
+      h("button", { type: "button", className: "ntb-x", "aria-label": "Close", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "\u00d7")
+    ),
+    h("div", { className: "ntb-acts" },
+      h("button", { type: "button", className: "ntb-btn pri", onClick: (e) => { e.stopPropagation(); t.onView?.(t.n); } }, actionLabel(t.n)),
+      h("button", { type: "button", className: "ntb-btn", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "Dismiss")
+    ),
+    h("span", { className: "ntb-bar" })
+  );
+  return create(tree);
+}
 function paintStack() {
   ensureCss();
   const el = ensureHost();
   const hdr = document.querySelector(".top, header, .portal-top");
   const top = (hdr ? hdr.getBoundingClientRect().bottom : 68) + 12;
   el.style.top = top + "px";
-  const tree = h("div", { className: "nv2-toast-stack ntb-stack" },
-    ...stack.slice(0, 3).map((t) =>
-      h("div", {
-        className: "ntb ntb-" + t.kind, key: t.id, role: "status", "aria-live": "polite",
-        onMouseEnter: () => pause(t.id),
-        onMouseLeave: () => resume(t.id)
-      },
-        h("div", { className: "ntb-main" },
-          typeIco(t.n),
-          h("div", { className: "ntb-body" },
-            h("strong", null, t.n.title || "Notification"),
-            t.n.message ? h("p", null, t.n.message) : null,
-            h("small", null, "Just now")
-          ),
-          h("button", { type: "button", className: "ntb-x", "aria-label": "Close", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "×")
-        ),
-        h("div", { className: "ntb-acts" },
-          h("button", { type: "button", className: "ntb-btn pri", onClick: (e) => { e.stopPropagation(); t.onView?.(t.n); } }, actionLabel(t.n)),
-          h("button", { type: "button", className: "ntb-btn", onClick: (e) => { e.stopPropagation(); dismiss(t.id, false); } }, "Dismiss")
-        ),
-        h("span", { className: "ntb-bar" + (timers.get(t.id)?.paused ? " paused" : "") })
-      )
-    )
-  );
-  el.replaceChildren(create(tree));
+  let wrap = el.querySelector(":scope > .nv2-toast-stack");
+  if (!wrap) { wrap = document.createElement("div"); wrap.className = "nv2-toast-stack ntb-stack"; el.replaceChildren(wrap); nodes.clear(); }
+  const want = stack.slice(0, 3);
+  const ids = new Set(want.map((t) => t.id));
+  // Only add or remove the cards that changed, so a card already on screen does not blink or restart its timer bar.
+  [...nodes.keys()].forEach((id) => { if (!ids.has(id)) { nodes.get(id).remove(); nodes.delete(id); } });
+  want.forEach((t, i) => {
+    let node = nodes.get(t.id);
+    if (!node) { node = buildCard(t); nodes.set(t.id, node); }
+    if (wrap.children[i] !== node) wrap.insertBefore(node, wrap.children[i] || null);
+  });
 }
-function pause(id) { const t = timers.get(id); if (t) { clearTimeout(t.tid); t.paused = true; } }
+function pause(id) { const t = timers.get(id); if (t && !t.paused) { clearTimeout(t.tid); t.left = Math.max(1500, 8000 - (Date.now() - t.start)); t.paused = true; } }
 function resume(id) {
   const t = timers.get(id);
-  if (t && t.paused) { t.tid = setTimeout(() => dismiss(id, false), 3000); t.paused = false; }
+  if (t && t.paused) { t.tid = setTimeout(() => dismiss(id, false), t.left || 3000); t.start = Date.now() - (8000 - (t.left || 3000)); t.paused = false; }
 }
 function dismiss(id, viaView) {
   const t = timers.get(id);
@@ -112,16 +122,18 @@ function dismiss(id, viaView) {
   if (viaView) return;
 }
 
-export function pushNotificationToast(n, { onView } = {}) {
+export function pushNotificationToast(n, { onView, live } = {}) {
   if (!n?.id) return;
-  if (!toastAllowed(n)) { remember(n.id); return; }
+  if (shownSet().has(n.id)) return;
+  // A live event (it arrived while this page was open) always shows; the clock check is only for older history.
+  if (!live && !toastAllowed(n)) { remember(n.id); return; }
   if (stack.some((x) => x.id === n.id)) return;
   remember(n.id);
   const kind = edge(n);
   const rec = { id: n.id, n, kind, onView: (item) => { dismiss(n.id, true); onView?.(item); } };
   stack = [rec, ...stack].slice(0, 3);
   paintStack();
-  timers.set(n.id, { tid: setTimeout(() => dismiss(n.id, false), 8000), paused: false });
+  timers.set(n.id, { tid: setTimeout(() => dismiss(n.id, false), 8000), paused: false, start: Date.now() });
 }
 
 export function NotificationToast({ toast, onView, onClose }) {
