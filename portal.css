@@ -118,10 +118,13 @@ body.portal-student .side nav { overflow-y:scroll; scrollbar-width:thin; scrollb
 body.portal-student .side nav::-webkit-scrollbar { width:8px; }
 body.portal-student .side nav::-webkit-scrollbar-track { background:rgba(255,255,255,0.08); border-radius:4px; }
 body.portal-student .side nav::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.45); border-radius:4px; }
-body.portal-trainer .side nav, body.portal-admin .side nav { overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.40) rgba(255,255,255,0.06); }
+body.portal-trainer .side nav, body.portal-admin .side nav { overflow-y:auto; scrollbar-width:thin; scrollbar-color:transparent transparent; }
+body.portal-trainer .side nav:hover, body.portal-admin .side nav:hover { scrollbar-color:rgba(255,255,255,0.40) rgba(255,255,255,0.06); }
 body.portal-trainer .side nav::-webkit-scrollbar, body.portal-admin .side nav::-webkit-scrollbar { display:block; width:8px; height:0; }
-body.portal-trainer .side nav::-webkit-scrollbar-track, body.portal-admin .side nav::-webkit-scrollbar-track { background:rgba(255,255,255,0.06); border-radius:4px; }
-body.portal-trainer .side nav::-webkit-scrollbar-thumb, body.portal-admin .side nav::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.40); border-radius:4px; }
+body.portal-trainer .side nav::-webkit-scrollbar-track, body.portal-admin .side nav::-webkit-scrollbar-track { background:transparent; border-radius:4px; }
+body.portal-trainer .side nav::-webkit-scrollbar-thumb, body.portal-admin .side nav::-webkit-scrollbar-thumb { background:transparent; border-radius:4px; }
+body.portal-trainer .side nav:hover::-webkit-scrollbar-track, body.portal-admin .side nav:hover::-webkit-scrollbar-track { background:rgba(255,255,255,0.06); }
+body.portal-trainer .side nav:hover::-webkit-scrollbar-thumb, body.portal-admin .side nav:hover::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.40); }
 
 .side nav { display:flex; flex-direction:column; gap:4px; margin-top:20px; }
 .side nav a {
