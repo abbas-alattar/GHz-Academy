@@ -285,7 +285,7 @@ export function protect(requiredRole) {
       }, { merge: true }).catch((err) => console.error("lastLoginAt", err?.code || err?.message || err));
       try {
         const role = profile.role || requiredRole;
-        import("./portal-notify.js?v=r6z").then((m) => m.bootNotify({ role, uid: user.uid })).catch(() => {});
+        import("./portal-notify.js?v=r7z").then((m) => m.bootNotify({ role, uid: user.uid })).catch(() => {});
       } catch (_) {}
       })();
     });

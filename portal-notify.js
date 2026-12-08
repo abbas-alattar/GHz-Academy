@@ -79,6 +79,7 @@ function fallbackBell(role, uid, host) {
   host.querySelector(".notify-clear")?.addEventListener("click", () => {
     localStorage.setItem(KEY(uid || "anon"), JSON.stringify(list.map((x) => x.id)));
     p.hidden = true;
+    host.querySelector(".notify-badge")?.remove();
   });
 }
 
@@ -88,7 +89,7 @@ export async function bootNotify({ role, uid }) {
   if (!host.querySelector(".notify-btn, .nv2-bell")) fallbackBell(role, uid, host);
   if (window.__ghzNotifyV2) return;
   try {
-    const { mountNotificationsV2 } = await import("./NotificationsV2.js?v=r8z");
+    const { mountNotificationsV2 } = await import("./NotificationsV2.js?v=r9z");
     const ok = mountNotificationsV2({ role, uid, host });
     if (ok) { window.__ghzNotifyV2 = true; return; }
   } catch (e) { console.error("NotificationsV2", e); }

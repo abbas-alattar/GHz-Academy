@@ -291,13 +291,6 @@ export async function loadNotifications({ role, uid, force }) {
         }
       });
     }));
-      list.forEach((g) => {
-        const by = g.updatedBy;
-        if (!by || by === uid) return;
-        const trainer = names[by] || "Trainer";
-        keep(item("courseGrade", g.id, msOf(g.updatedAt), "Course grade saved", trainer + " saved a grade for " + (g.studentName || "a student"), g.courseTitle || g.courseId || "", "./admin.html#grades?course=" + encodeURIComponent(g.courseId || ""), { courseId: g.courseId }));
-      });
-    }));
     jobs.push(settled("hwSub", async () => {
       const snap = await getDocs(collection(db, "submissions"));
       rows(snap).filter((s) => s.status === "submitted").forEach((s) => {
