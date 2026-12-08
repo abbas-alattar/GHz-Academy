@@ -62,6 +62,17 @@ function Users() { return e(Ico, { d: ["M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"
 function Trend() { return e(Ico, { d: ["M3 17l6-6 4 4 8-8", "M14 7h7v7"] }); }
 function Alarm() { return e(Ico, { d: ["M12 8v5l3 2", "M12 21a9 9 0 110-18 9 9 0 010 18z"] }); }
 
+function onlyEnrolled(list, ens) {
+  const ok = new Set((ens || []).map((en) => en.uid));
+  const seen = new Set();
+  return (list || []).filter((a) => {
+    if (!ok.has(a.uid)) return false;
+    const k = a.sessionId + "|" + a.uid;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 function sessKind(s, marked, enrolled, now = Date.now(), atts) {
   const st = sessionStatus(s, new Date(now), { attendance: atts || (marked ? [{ sessionId: s.id, status: "present" }] : []) });
   if (st === "Cancelled") return { k: "gray", l: "Cancelled" };
@@ -418,7 +429,7 @@ function ListPage({ pack, uid, go, courseId }) {
   const locked = isCourseLocked(course);
   const sessAll = (pack.sessions || []).filter((s) => (!cid || s.courseId === cid) && s.status !== "Cancelled");
   const ens = (pack.enrollments || []).filter((en) => (!cid || en.courseId === cid) && String(en.status || "").toLowerCase() !== "cancelled");
-  const atts = pack.attendance || [];
+  const atts = onlyEnrolled(pack.attendance, ens);
   const now = Date.now();
   const today = todayStr();
   const chipTest = {
@@ -589,7 +600,7 @@ function PhoneAttFlow({ pack, uid, go, sessionId, courseId }) {
   const courses = pack.courses || [];
   const [cid, setCid] = useState(courseId || resolveTrainerCourseId("attendance", { courses }) || courses[0]?.id || "");
   const sessAll = (pack.sessions || []).filter((s) => s.courseId === cid && s.status !== "Cancelled").slice().sort((a, b) => sessWhen(a) - sessWhen(b));
-  const atts = pack.attendance || [];
+  const atts = onlyEnrolled(pack.attendance, (pack.enrollments || []).filter((en) => en.courseId === cid && String(en.status || "").toLowerCase() !== "cancelled"));
   const today = todayStr();
   const pickDefault = () => {
     if (sessionId && sessAll.some((s) => s.id === sessionId)) return sessionId;
