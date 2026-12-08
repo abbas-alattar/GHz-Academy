@@ -29,7 +29,7 @@ function rel(ms) {
 }
 export const CAT = {
   hwPosted: "Homework", hwGraded: "Grades", quizPosted: "Quizzes", quizGraded: "Grades",
-  finalGrade: "Grades", courseGrade: "Grades", ann: "Announcements",
+  finalGrade: "Grades", courseGrade: "Grades", gradesComplete: "Grades", ann: "Announcements",
   hwSub: "Homework", quizSub: "Quizzes",
   regReceived: "Courses", payReview: "Courses", enrolled: "Courses", regRejected: "Courses", courseDone: "Courses",
   assigned: "Courses", course_assigned: "Courses", course_reopened: "Courses", course_completed: "Courses", gradeDist: "Grades", coursePass: "Grades", courseFail: "Grades", certIssued: "Courses", certRevoked: "Courses"
@@ -291,39 +291,11 @@ export async function loadNotifications({ role, uid, force }) {
         }
       });
     }));
-    jobs.push(settled("gradeScores", async () => {
-      const snap = await getDocs(collection(db, "gradeScores"));
-      const list = rows(snap);
-      const trainerIds = [...new Set(list.map((g) => g.updatedBy).filter(Boolean))];
-      const names = {};
-      await Promise.allSettled(trainerIds.map(async (id) => {
-        const u = await getDoc(doc(db, "users", id));
-        if (u.exists()) names[id] = u.data().name || id;
-      }));
       list.forEach((g) => {
         const by = g.updatedBy;
         if (!by || by === uid) return;
         const trainer = names[by] || "Trainer";
         keep(item("courseGrade", g.id, msOf(g.updatedAt), "Course grade saved", trainer + " saved a grade for " + (g.studentName || "a student"), g.courseTitle || g.courseId || "", "./admin.html#grades?course=" + encodeURIComponent(g.courseId || ""), { courseId: g.courseId }));
-      });
-    }));
-    jobs.push(settled("gradeSchemes", async () => {
-      const snap = await getDocs(collection(db, "gradeSchemes"));
-      rows(snap).forEach((g) => {
-        const when = msOf(g.updatedAt || g.createdAt);
-        if (!when || !g.updatedBy || byAdmin(g.updatedBy)) return;
-        const t = g.courseTitle || g.courseId || g.id;
-        keep(item("gradeDist", g.id, when, "Grade distribution", "Grade distribution updated for " + t, t, "./admin.html#grades?course=" + encodeURIComponent(g.courseId || g.id), { courseId: g.courseId || g.id }));
-      });
-    }));
-    jobs.push(settled("annTrainer", async () => {
-      const snap = await getDocs(collection(db, "announcements"));
-      rows(snap).filter((a) => {
-        const roleA = String(a.authorRole || a.createdByRole || "").toLowerCase();
-        return roleA === "trainer" || (a.createdBy && a.createdBy !== uid && roleA !== "admin");
-      }).forEach((a) => {
-        const course = a.courseTitle || a.courseId || "course";
-        keep(item("ann", a.id, msOf(a.createdAt), "Announcement by " + (a.authorName || "Trainer"), a.body || a.title || "", course, "./admin.html#announcements", { courseId: a.courseId, announcementId: a.id }));
       });
     }));
     jobs.push(settled("hwSub", async () => {
@@ -338,19 +310,6 @@ export async function loadNotifications({ role, uid, force }) {
       rows(snap).filter((s) => s.status === "submitted" || s.status === "in_review").forEach((s) => {
         const t = s.courseTitle || s.courseId || "course";
         keep(item("quizSub", s.id, msOf(s.submittedAt || s.createdAt), "Quiz submitted", (s.studentName || "A student") + " submitted a quiz", t, "./admin.html#grades?course=" + encodeURIComponent(s.courseId || ""), { courseId: s.courseId }));
-      });
-    }));
-    jobs.push(settled("courses", async () => {
-      const snap = await getDocs(collection(db, "courses"));
-      rows(snap).forEach((c) => {
-        const t = c.title || c.id;
-        const st = String(c.status || "");
-        if (byAdmin(c.completedBy) || !c.completedBy) return; // only admins complete or reopen courses
-        if (st === "Completed") {
-          keep(item("courseDone", c.id, msOf(c.completedAt || c.updatedAt), "Course completed", t + " was marked completed", t, "./admin.html#courses", { courseId: c.id }));
-        } else if (c.completedAt && st !== "Completed") {
-          keep(item("assigned", c.id + "_reopen", msOf(c.updatedAt || c.completedAt), "Course reopened", t + " was reopened", t, "./admin.html#courses", { courseId: c.id }));
-        }
       });
     }));
     await Promise.allSettled(jobs);

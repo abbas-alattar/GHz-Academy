@@ -46,6 +46,17 @@ function scoresTrainerSees(en, comps, draftMap, pack, scheme, courseId) {
     passMark: pass
   };
 }
+// True when every enrolled student has a number in every grade component of the course.
+function allGradesFilled(ens, comps, byUid) {
+  if (!ens || !ens.length || !comps || !comps.length) return false;
+  return ens.every((en) => comps.every((c) => parseScore(((byUid || {})[en.uid] || {})[c.id]) != null));
+}
+function tellAdminsGradesComplete(course, before, after, ens, comps) {
+  try {
+    if (!allGradesFilled(ens, comps, after) || allGradesFilled(ens, comps, before)) return;
+    import("./notify.js?v=r5").then((m) => m.notifyGradesComplete({ courseId: course.id, courseTitle: course.title || "" })).catch(() => {});
+  } catch (_) {}
+}
 function gradeDocPayload(en, comps, draftMap, pack, scheme, courseId, byUid) {
   const p = scoresTrainerSees(en, comps, draftMap, pack, scheme, courseId);
   return {
@@ -446,6 +457,8 @@ function CourseSheet({ pack, course, uid, go }) {
     });
     setSaving(false);
     if (!bad.length) {
+      const afterMap = { ...saved }; okOnes.forEach((r) => { afterMap[r.id] = r.scoresMap; });
+      tellAdminsGradesComplete(course, saved, afterMap, ens, comps);
       try { window.__ghzBumpActive?.(); } catch (_) {}
       await showNoticeDialog({ tone: "ok", title: "Saved", message: "Grades updated for " + okOnes.length + " student" + (okOnes.length === 1 ? "" : "s"), autoCloseMs: 1500 });
       return true;
@@ -883,6 +896,9 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
         const en = ens.find((x) => x.uid === id);
         return setDoc(doc(db, "gradeScores", id + "_" + courseId), gradeDocPayload(en, comps, draft, livePack, scheme, courseId, uid));
       }));
+      const afterMap = { ...saved };
+      ids.forEach((id) => { const en = ens.find((x) => x.uid === id); if (en) afterMap[id] = gradeDocPayload(en, comps, draft, livePack, scheme, courseId, uid).scores; });
+      tellAdminsGradesComplete(course, saved, afterMap, ens, comps);
       setSaved(draft);
       setToast("Grades saved");
       setTimeout(() => setToast(""), 1800);

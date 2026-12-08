@@ -246,3 +246,13 @@ export function notifyQuizSubmitted({ attemptId, courseId, courseTitle, quizTitl
     link: "./trainer.html#quizzes"
   })));
 }
+
+/** Trainer → admins, once all grades of a course are filled in for every student. */
+export function notifyGradesComplete({ courseId, courseTitle }) {
+  if (!courseId) return Promise.resolve(0);
+  return fire(adminUids().then((uids) => notifyUsers(uids, {
+    type: "gradesComplete", sourceId: courseId, courseId, courseTitle,
+    title: "Grades completed", message: "{actor} filled in all the grades for " + (courseTitle || "a course"),
+    link: "./admin.html#grades?course=" + encodeURIComponent(courseId)
+  })));
+}

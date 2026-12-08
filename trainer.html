@@ -166,9 +166,9 @@ setTimeout(function () {
   <aside class="drawer hidden" id="gradeDrawer"></aside>
   <script type="module">
     import { ask } from "./dialogs.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r6z";
+    import { protect } from "./auth-guard.js?v=auth10-r7z";
     import { bootPending, bootOk, bootFail as traceFail } from "./bootTrace.js";
-    import { bootNotify } from "./portal-notify.js?v=r5z";
+    import { bootNotify } from "./portal-notify.js?v=r6z";
     import { bootPageMotion } from "./PageTransition.js";
     import { bootPageShell } from "./PageShell.js?v=z1";
     import { bootPortalShell } from "./PortalShell.js?v=r3";
@@ -182,7 +182,7 @@ setTimeout(function () {
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     const renderCourseContentV1 = async (a) => (await import("./CourseContentV1.js?v=docx2-r5z")).renderCourseContentV1(a);
     const renderCourseRosterV1 = async (a) => (await import("./CourseRosterV1.js?v=2-r2")).renderCourseRosterV1(a);
-    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2-r3sz";
+    import { bootTrainerShellV2 } from "./TrainerShellV2.js?v=kpi2-r4gc";
     window.__trainerBooted = true;
     const bootFail = (step, e) => {
       console.error(step, e);
