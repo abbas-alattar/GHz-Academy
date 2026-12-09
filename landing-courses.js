@@ -161,6 +161,13 @@ try {
       const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
       const wait = Math.max(0, 2000 - performance.now());
       setTimeout(() => {
+        try {
+          const tr = document.querySelector(".h-trust");
+          if (window.innerWidth <= 600 && tr && window.scrollY < 80) {
+            const r = tr.getBoundingClientRect();
+            if (r.bottom > 0) { box.style.top = Math.round(Math.max(72, Math.min(r.bottom + 12, window.innerHeight - 175))) + "px"; box.style.bottom = "auto"; }
+          }
+        } catch (_) {}
         box.classList.add("nx-show");
         const t = setTimeout(hide, 9000);
         box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
