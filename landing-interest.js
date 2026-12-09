@@ -37,7 +37,15 @@ try {
     else { hint.style.display = "none"; hint.textContent = ""; }
   };
   const showErr = (t) => { if (err) { err.style.display = "block"; err.textContent = t; err.scrollIntoView({ block: "nearest", behavior: "smooth" }); } if (ok) ok.style.display = "none"; };
-  const showOk = (t) => { if (ok) { ok.style.display = "block"; ok.textContent = t; ok.scrollIntoView({ block: "nearest", behavior: "smooth" }); } if (err) err.style.display = "none"; };
+  const done = document.createElement("div");
+  done.className = "ri-done";
+  done.setAttribute("role", "status");
+  done.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33l9 9 17-19"/></svg><h3>Message submitted</h3><p>Thank you, we will contact you soon.</p><button type="button">Send another</button>';
+  form.appendChild(done);
+  let doneTimer = 0;
+  const hideDone = () => { clearTimeout(doneTimer); done.classList.remove("show"); };
+  done.querySelector("button").addEventListener("click", hideDone);
+  const showOk = (t) => { if (ok) ok.style.display = "none"; if (err) err.style.display = "none"; done.classList.remove("show"); void done.offsetWidth; done.classList.add("show"); clearTimeout(doneTimer); doneTimer = setTimeout(hideDone, 8000); };
   const clearBanner = () => { if (ok) ok.style.display = "none"; if (err) err.style.display = "none"; };
 
   if (sel) {

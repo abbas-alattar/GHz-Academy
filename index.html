@@ -1161,6 +1161,40 @@
     .faq-panel .reg-card h4 { font-size: 13.5px !important; }
     .faq-panel .reg-card p { font-size: 12.5px !important; }
     @media (max-width: 767px) { #faq .faq-split .faq-list .faq-item button { font-size: 14px; padding: 10px 12px; } #faq .faq-item .ans, #faq .faq-item.open .ans { font-size: 13.5px; } }
+
+    /* Contact: compact + success */
+    .cta-band { padding: 36px 0 !important; }
+    .ri { gap: 36px; }
+    .ri-copy h2 { font-size: 1.7rem; line-height: 1.2; }
+    .ri-copy .sub { font-size: 14.5px; margin-bottom: 0; }
+    .ri-points { margin-top: 14px; gap: 10px; }
+    .ri-points i { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; }
+    .ri-points span { font-size: 13px; } .ri-points b { font-size: 14px; }
+    form.ri-form { padding: 20px 22px; gap: 4px; position: relative; overflow: hidden; }
+    .ri-fh b { font-size: 17px; } .ri-fh span { font-size: 13px; } .ri-fh { margin-bottom: 2px; }
+    form.ri-form label { font-size: 12.5px; margin-top: 2px; }
+    form.ri-form input, form.ri-form select { height: 40px; font-size: 14px; }
+    form.ri-form textarea { height: 68px; font-size: 14px; }
+    form.ri-form button[type="submit"] { height: 44px; margin-top: 6px; }
+    .ri-privacy { font-size: 12px; margin-top: 2px; }
+    .ri-done { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .35s ease; z-index: 5; }
+    .ri-done.show { opacity: 1; pointer-events: auto; }
+    .ri-done svg { width: 84px; height: 84px; }
+    .ri-done circle { fill: #ECFDF5; stroke: #22C55E; stroke-width: 3; stroke-dasharray: 189; stroke-dashoffset: 189; }
+    .ri-done path { fill: none; stroke: #16A34A; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; }
+    .ri-done.show circle { animation: riDraw .6s ease forwards; }
+    .ri-done.show path { animation: riDraw .4s .5s ease forwards; }
+    .ri-done.show svg { animation: riPop .5s .1s cubic-bezier(.2,1.4,.4,1) both; }
+    .ri-done h3 { margin: 14px 0 4px; font: 700 20px "Space Grotesk", sans-serif; color: #0F2747; opacity: 0; }
+    .ri-done p { margin: 0 0 14px; color: #64748B; font-size: 14px; opacity: 0; }
+    .ri-done button { border: 1px solid #D5DDE8; background: #fff; color: #334155; border-radius: 10px; padding: 8px 16px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; opacity: 0; }
+    .ri-done.show h3 { animation: riUp .4s .7s ease forwards; }
+    .ri-done.show p { animation: riUp .4s .8s ease forwards; }
+    .ri-done.show button { animation: riUp .4s .9s ease forwards; }
+    @keyframes riDraw { to { stroke-dashoffset: 0; } }
+    @keyframes riPop { from { transform: scale(.5); } to { transform: scale(1); } }
+    @keyframes riUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .ri-done *, .ri-done { animation-duration: .01s !important; animation-delay: 0s !important; } }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1456,9 +1490,9 @@
         <h2>Take the Next Step in Your Telecom Career</h2>
         <p class="sub">Not sure which course fits you? Tell us what you are interested in and the academy will get back to you with the right options.</p>
         <ul class="ri-points">
-          <li><i>🎯</i><span><b>Personal course advice</b>Based on your background and goals.</span></li>
-          <li><i>📅</i><span><b>First to know</b>About new courses and start dates.</span></li>
-          <li><i>🤝</i><span><b>No commitment</b>Registering interest is free.</span></li>
+          <li><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="#7DD3FC"/></svg></i><span><b>Personal course advice</b>Based on your background and goals.</span></li>
+          <li><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></i><span><b>First to know</b>About new courses and start dates.</span></li>
+          <li><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></i><span><b>No commitment</b>Registering interest is free.</span></li>
         </ul>
       </div>
       <form id="interestForm" class="ri-form">
@@ -1797,7 +1831,7 @@
   </script>
   <script src="./public-scroll.js"></script>
   <script type="module" src="./landing-courses.js?v=11-r19"></script>
-  <script type="module" src="./landing-interest.js?v=7-r3"></script>
+  <script type="module" src="./landing-interest.js?v=8"></script>
   <script type="module" src="./landing-header-auth.js?v=auth11-r5"></script>
   <script src="./ghz-mobile.js"></script>
   <a id="stickyReg" class="sticky-reg" href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
