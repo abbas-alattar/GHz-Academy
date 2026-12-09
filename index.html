@@ -1938,27 +1938,34 @@
     const lead = document.getElementById("leadCard");
     const missionFull = "\u201cNetworks keep evolving, from LTE to 6G, and the engineers behind them must evolve faster. That is why I built GHz Academy.\u201d";
     const focusFull = "\u201cTurning live-network experience into practical, hands-on courses.\u201d";
-    let quotesDone = false;
-    const typeQuotes = () => {
-      if (quotesDone) return;
-      quotesDone = true;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      [{ el: document.getElementById("missionText"), full: missionFull }, { el: document.getElementById("focusText"), full: focusFull }].forEach((q) => {
-        if (!q.el) return;
-        if (reduce) { q.el.textContent = q.full; return; }
-        const words = q.full.split(" ");
-        let wi = 0;
-        const tick = () => {
-          wi += 1;
-          q.el.textContent = words.slice(0, wi).join(" ");
-          if (wi < words.length) setTimeout(tick, 90);
-        };
-        tick();
-      });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // each quote types out when its own box is scrolled into view
+    const typeOne = (el, full) => {
+      if (!el || el.dataset.typed) return;
+      el.dataset.typed = "1";
+      if (reduceMotion) { el.textContent = full; return; }
+      const words = full.split(" ");
+      let wi = 0;
+      const tick = () => {
+        wi += 1;
+        el.textContent = words.slice(0, wi).join(" ");
+        if (wi < words.length) setTimeout(tick, 90);
+      };
+      tick();
     };
+    [["missionText", missionFull], ["focusText", focusFull]].forEach(([id, full]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const box = el.closest(".mission") || el;
+      if (reduceMotion || !("IntersectionObserver" in window)) { typeOne(el, full); return; }
+      const io = new IntersectionObserver((ents) => {
+        ents.forEach((e) => { if (e.isIntersecting) { typeOne(el, full); io.disconnect(); } });
+      }, { threshold: 0.8 });
+      io.observe(box);
+    });
     const bindLead = (card) => {
       if (!card) return;
-      const showLead = () => { card.classList.add("in"); typeQuotes(); };
+      const showLead = () => { card.classList.add("in"); };
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) showLead();
       else {
         const io = new IntersectionObserver((ents) => {
@@ -1971,7 +1978,7 @@
     bindLead(lead);
     bindLead(document.getElementById("leadCard2"));
     if (leadRow) {
-      const kick = () => { lead.classList.add("in"); const c2 = document.getElementById("leadCard2"); if (c2) c2.classList.add("in"); typeQuotes(); };
+      const kick = () => { lead.classList.add("in"); const c2 = document.getElementById("leadCard2"); if (c2) c2.classList.add("in"); };
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) kick();
       else {
         const io = new IntersectionObserver((ents) => {
