@@ -56,15 +56,22 @@ function chipHtml({ name, role, showPill }) {
   const shown = showPill !== false;
   const outIco = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12h11M12 8l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   {
+    const chev = `<svg class="land-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const userIco = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     return `<div class="land-user" id="landUser">
-    <a class="land-chip" id="landChip" href="${meta.href}" target="_blank" rel="noopener noreferrer" title="Open my portal">
+    <button type="button" class="land-chip" id="landChip" aria-haspopup="menu" aria-expanded="false" aria-controls="landMenu">
       <span class="land-av" aria-hidden="true">${esc(initials(name))}</span>
       <span class="land-chip-txt">
         <strong class="land-chip-name">${esc(name)}</strong>
         ${shown ? `<span class="land-chip-pill land-pill-${meta.key}">${meta.label}</span>` : ""}
       </span>
-    </a>
-    <button type="button" class="land-out" id="landSignOut" title="Sign out" aria-label="Sign out">${outIco}</button>
+      ${chev}
+    </button>
+    <div class="land-menu" id="landMenu" role="menu" hidden>
+      <div class="land-menu-head"><strong>${esc(name)}</strong>${shown ? `<span class="land-chip-pill land-pill-${meta.key}">${meta.label}</span>` : ""}</div>
+      <a role="menuitem" class="land-menu-item" href="${meta.href}" target="_blank" rel="noopener noreferrer">${userIco}<span>My account</span></a>
+      <button type="button" role="menuitem" class="land-menu-item land-menu-out" id="landSignOut">${outIco}<span>Log out</span></button>
+    </div>
   </div>`;
   }
 }
@@ -94,6 +101,19 @@ function setFaqRegCta(loggedIn) {
 
 function bindOut(slot) {
   const out = slot.querySelector("#landSignOut");
+  const chip = slot.querySelector("#landChip");
+  const menu = slot.querySelector("#landMenu");
+  if (chip && menu) {
+    const close = () => { menu.hidden = true; chip.setAttribute("aria-expanded", "false"); };
+    chip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = menu.hidden;
+      menu.hidden = !open;
+      chip.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => { if (!slot.contains(e.target)) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); chip.focus(); } });
+  }
   if (!out) return;
   out.addEventListener("click", async () => {
     out.disabled = true;
