@@ -90,3 +90,19 @@ footer .wrap { width:min(1120px,92%); margin:0 auto; }
   footer .foot-pay img { height: 38px; padding: 5px 10px; }
   footer .foot-bottom { margin-top: 22px; padding-top: 16px; }
 }
+
+/* Phone footer, compact pass */
+@media (max-width: 760px) {
+  footer { padding: 26px 0 16px !important; }
+  footer .foot { gap: 18px 12px; }
+  footer .foot-tag { font-size: .85rem; }
+  footer .foot-brand .foot-logo { margin-bottom: 8px; }
+  footer .foot-col a { padding: 5px 0; font-size: 13.5px; }
+  footer .foot-col h4 { margin-bottom: 4px; }
+  footer .foot-2 { grid-template-columns: 1fr 1fr 1fr; }
+  footer .foot-col:not(.foot-ac) { padding-top: 12px; }
+  footer .foot-pay { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; padding-top: 14px; }
+  footer .foot-pay span { grid-column: 1 / -1; margin: 0; }
+  footer .foot-pay img { height: 34px; padding: 4px 6px; }
+  footer .foot-bottom { margin-top: 14px; padding-top: 12px; }
+}
