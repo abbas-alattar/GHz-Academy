@@ -259,7 +259,7 @@
         const next = encodeURIComponent("./course.html?id="+key);
         const priceNum = Number(c.price);
         const priceHtml = c.price && Number.isFinite(priceNum) && priceNum > 0
-          ? `${esc(c.price)} <small>${esc(c.currency || "")}</small>` : `<small style="font-size:1rem;color:#0F2747">Price on request</small>`;
+          ? `${esc(c.price)} <small>${esc(c.currency || "")}</small>` : `<small style="font-size:1rem;color:#0F2747">Free</small>`;
         const startTxt = formatCourseDate(c.startDate) || "To be announced";
         const endTxt = formatCourseDate(c.endDate);
         const perWeek = Number(c.sessionsPerWeek) || (Array.isArray(c.days) ? c.days.filter(Boolean).length : 0);

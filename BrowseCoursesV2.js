@@ -110,7 +110,7 @@ function cardsHtml(rows, opts) {
       const dur = formatDuration(c) || String(c?.duration || "").trim() || "Duration TBC";
       const kind = statusChipKind(c);
       const lab = showLab(c);
-      const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Price on request";
+      const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Free";
       const cover = coverMarkup(c, "cc1-cover");
       let acts = "";
       try { acts = String(opts.cardActions?.(c) || ""); } catch {}
@@ -194,7 +194,7 @@ function portalCardsHtml(rows, opts) {
       const action = rest || (detailsM ? detailsM[0].replace('class="v2-details"', 'class="v2-details sbr-ghost"') : "");
       const enrolled = /enrolled/i.test(chipTxt);
       const pending = /pending/i.test(chipTxt);
-      const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Price on request";
+      const price = opts.money?.({ ...c, price: c?.price ?? null }) || "Free";
       const left = enrolled ? "You're enrolled" : (pending ? "Registration pending" : (/completed/i.test(chipTxt) ? "Completed" : price));
       const start = formatCourseDate(c?.startDate);
       const nS = sessionsOf(c);

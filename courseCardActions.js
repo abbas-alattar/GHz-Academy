@@ -86,7 +86,7 @@ export function publicCardActions(c, ctx = {}) {
 
 export function moneyLabel(c) {
   const n = Number(c?.price);
-  if (!Number.isFinite(n) || n <= 0) return "Price on request";
+  if (!Number.isFinite(n) || n <= 0) return "Free";
   return n + " " + (c?.currency || "USD");
 }
 
