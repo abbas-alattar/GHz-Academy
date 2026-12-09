@@ -1213,6 +1213,38 @@
 .nav-mid { font-size: .84rem; }
 .nav-mid a { padding: 7px 12px; }
 @media (max-width: 760px) { .land-chev { display: none; } }
+
+/* account chip v2 */
+.land-chip { gap: 10px; padding: 3px 10px 3px 3px; background: rgba(8,22,44,.45); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background .2s, border-color .2s; }
+.land-chip:hover, .land-chip[aria-expanded="true"] { background: rgba(8,22,44,.7); border-color: rgba(46,200,255,.5); }
+.land-av { width: 32px; height: 32px; font-size: .74rem; background: linear-gradient(135deg,#2EC8FF,#2563EB); box-shadow: 0 0 0 2px rgba(255,255,255,.14); position: relative; }
+.land-av::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #22C55E; border: 2px solid #0b2748; }
+.land-chip-txt { gap: 0; }
+.land-chip-name { font-size: .82rem; font-weight: 600; line-height: 1.2; }
+.land-chip .land-chip-pill { background: none !important; border: 0 !important; padding: 0; color: #7DD3FC !important; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.land-chev { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: rgba(255,255,255,.12); opacity: 1; box-sizing: border-box; }
+@media (max-width: 760px) { .land-av::after { width: 11px; height: 11px; } }
+
+/* account chip v3: light pill */
+.land-chip { background: #fff; border: 0; color: #0F2747; padding: 4px 12px 4px 4px; gap: 10px; box-shadow: 0 6px 18px rgba(5,19,38,.28); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.land-chip:hover, .land-chip[aria-expanded="true"] { background: #F1F7FF; border: 0; box-shadow: 0 8px 22px rgba(5,19,38,.34); }
+.land-av { width: 34px; height: 34px; box-shadow: none; background: linear-gradient(135deg,#0F2747,#2563EB); }
+.land-av::after { border-color: #fff; }
+.land-chip-name { color: #0F2747; font-size: .85rem; font-weight: 700; }
+.land-chip .land-chip-pill { color: #2563EB !important; font-size: .66rem; }
+.land-chev { background: #E8F0FE; color: #2563EB; }
+.land-chip:focus-visible { outline: 2px solid #7eb6ff; outline-offset: 3px; }
+
+/* account chip: a bit smaller */
+.land-chip { padding: 3px 9px 3px 3px; gap: 8px; }
+.land-av { width: 28px; height: 28px; font-size: .68rem; }
+.land-av::after { width: 8px; height: 8px; }
+.land-chip-name { font-size: .78rem; }
+.land-chip .land-chip-pill { font-size: .6rem; }
+.land-chev { width: 16px; height: 16px; padding: 2px; }
+.land-menu { min-width: 170px; }
+.land-menu-item { padding: 8px 10px; font-size: .82rem; }
+@media (max-width: 760px) { .land-av { width: 36px; height: 36px; font-size: .74rem; } .land-chip { height: 40px; max-width: 40px; } .land-av::after { width: 10px; height: 10px; } .land-menu-item { font-size: .88rem; } }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1850,7 +1882,7 @@
   <script src="./public-scroll.js"></script>
   <script type="module" src="./landing-courses.js?v=11-r19"></script>
   <script type="module" src="./landing-interest.js?v=8"></script>
-  <script type="module" src="./landing-header-auth.js?v=auth11-r6"></script>
+  <script type="module" src="./landing-header-auth.js?v=auth11-r7"></script>
   <script src="./ghz-mobile.js"></script>
   <a id="stickyReg" class="sticky-reg" href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
 <a class="wa-fab" href="https://wa.me/96176908224?text=Hello%20GHz%20Academy%2C%20I%27d%20like%20to%20know%20more%20about%20your%20courses." target="_blank" rel="noopener noreferrer" aria-label="Need help? Message GHz Academy on WhatsApp">

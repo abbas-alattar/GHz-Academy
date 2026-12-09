@@ -68,7 +68,6 @@ function chipHtml({ name, role, showPill }) {
       ${chev}
     </button>
     <div class="land-menu" id="landMenu" role="menu" hidden>
-      <div class="land-menu-head"><strong>${esc(name)}</strong>${shown ? `<span class="land-chip-pill land-pill-${meta.key}">${meta.label}</span>` : ""}</div>
       <a role="menuitem" class="land-menu-item" href="${meta.href}" target="_blank" rel="noopener noreferrer">${userIco}<span>My account</span></a>
       <button type="button" role="menuitem" class="land-menu-item land-menu-out" id="landSignOut">${outIco}<span>Log out</span></button>
     </div>
