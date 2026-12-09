@@ -1262,6 +1262,29 @@
     .wa-fab { height: 36px; padding: 0 14px 0 11px; gap: 7px; border-radius: 12px; font-size: 13px; right: 16px; bottom: 16px; box-shadow: 0 8px 20px rgba(15,39,71,.28); }
     .wa-fab .wa-ico { width: 16px; height: 16px; flex-basis: 16px; }
     @media (max-width: 480px) { .wa-fab { height: 36px; padding: 0 12px 0 10px; font-size: 13px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); } }
+
+    .foot-pay .pay-soon { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+    .foot-pay .pay-soon img { opacity: 1; }
+    .foot-pay .pay-soon em { font-style: normal; color: #7DD3FC; background: rgba(46,200,255,.12); border: 1px solid rgba(46,200,255,.35); border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+    @media (max-width: 760px) { .foot-pay .pay-soon { grid-column: 1 / -1; justify-content: center; } .foot-pay .pay-soon img { width: auto; height: 36px; max-width: 80px; } }
+
+    .foot-pay .pay-soon { gap: 8px; }
+    .foot-pay .pay-cards { display: inline-flex; align-items: center; background: #fff; border-radius: 8px; padding: 0 4px; }
+    .foot-pay .pay-cards img { background: none; padding: 4px 6px; border-radius: 0; }
+    @media (min-width: 761px) { .foot-pay .pay-cards { border-radius: 7px; } }
+    @media (max-width: 760px) { .foot-pay .pay-cards img { height: 36px; width: auto; max-width: 80px; padding: 4px 6px; } }
+
+    .foot-pay .pay-soon { flex-direction: column; align-items: center; gap: 3px; }
+    .foot-pay .pay-soon em { background: none; border: 0; padding: 0; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+    @media (max-width: 760px) { .foot-pay .pay-soon { grid-column: 1 / -1; } }
+
+    @media (max-width: 760px) { .foot-pay .pay-soon { grid-column: 1 / -1; justify-self: center; width: auto; } .foot-pay .pay-cards { width: auto; } }
+
+    /* payment logos without the white tile */
+    .foot-pay img, .foot-pay .pay-cards img { background: none !important; padding: 0 !important; border-radius: 0 !important; }
+    .foot-pay .pay-cards { background: none !important; padding: 0 !important; gap: 8px; }
+    @media (min-width: 761px) { .foot-pay img { height: 32px; max-width: 90px; } .foot-pay .pay-cards img { height: 32px; } }
+    @media (max-width: 760px) { .foot-pay img { height: 40px; } .foot-pay .pay-cards img { height: 36px; } }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1623,6 +1646,7 @@
       </div>
       <div class="foot-pay" aria-label="Accepted payment methods">
         <span>We accept</span>
+        <span class="pay-soon" aria-label="Visa and Mastercard, coming soon"><span class="pay-cards"><img src="./pay-visa.png" width="344" height="138" alt="Visa" loading="lazy" /><img src="./pay-mc.png" width="344" height="138" alt="Mastercard" loading="lazy" /></span><em>Coming soon</em></span>
         <img src="./pay-whish.png" width="406" height="91" alt="Whish Money" loading="lazy" />
         <img src="./pay-omt.png" width="344" height="138" alt="OMT" loading="lazy" />
         <img src="./pay-wu.png" width="344" height="138" alt="Western Union" loading="lazy" />
