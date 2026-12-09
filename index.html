@@ -633,6 +633,7 @@
     @media (max-width:640px){
       .sticky-reg{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:42px;z-index:69;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--blue,#1d6fe8);color:#fff;font:700 15px "IBM Plex Sans",sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(7,26,51,.28);opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .25s ease,transform .25s ease}
       .sticky-reg.show{opacity:1;transform:none;pointer-events:auto}
+    body.land-menu-open .sticky-reg, body.land-menu-open .sticky-reg.show{display:none}
       .wa-fab{transition:bottom .25s ease,transform .2s ease}
       body.sr-on .wa-fab{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
     }
