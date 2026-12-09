@@ -148,12 +148,24 @@ try {
       const trainers = Array.isArray(pick.trainerNames) ? pick.trainerNames.join(", ") : String(pick.trainerName || "");
       const label = days == null ? "Open for registration" : (days <= 0 ? "Starting now" : days === 1 ? "Starts tomorrow" : days <= 30 ? "Starts in " + days + " days" : "Next course");
       const seats = Number(pick.seats) > 0 ? " · " + Number(pick.seats) + " seats" : "";
-      box.innerHTML = `<div class="nx-cv">${coverMarkup(pick, "nx-cover")}</div>
-        <div class="nx-t"><span class="nx-k"><i></i>${esc(label)}</span><b>${esc(pick.title || "Course")}</b>
-          <span>${esc(when)}${time ? " · " + esc(time) : ""}${trainers ? " · " + esc(trainers) : ""}${esc(seats)}</span></div>
-        <div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
-        <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div>`;
-      box.hidden = false;
+      const ic = (p) => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+      const seatsTxt = Number(pick.seats) > 0 ? Number(pick.seats) + " seats" : "";
+      box.innerHTML = `<div class="nx-cv">${coverMarkup(pick, "nx-cover")}<button type="button" class="nx-x" aria-label="Close">\u2715</button><span class="nx-k"><i></i>${esc(label)}</span></div>
+        <div class="nx-b"><div class="nx-kk">Next course</div><div class="nx-tt">${esc(pick.title || "Course")}</div>
+          <div class="nx-m"><span>${ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${esc(when)}${time ? " \u00b7 " + esc(time) : ""}</span>${trainers || seatsTxt ? `<span>${ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>')}${esc([trainers, seatsTxt].filter(Boolean).join(" \u00b7 "))}</span>` : ""}</div>
+          <div class="nx-row"><div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
+          <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div></div></div>
+        <div class="nx-bar"><i></i></div>`;
+      let seen = false;
+      try { seen = sessionStorage.getItem("ghz-nx-seen") === "1"; } catch (_) {}
+      if (!seen) {
+        box.hidden = false;
+        try { sessionStorage.setItem("ghz-nx-seen", "1"); } catch (_) {}
+        const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
+        setTimeout(() => box.classList.add("nx-show"), 400);
+        const t = setTimeout(hide, 7400);
+        box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
+      }
       hydrateCovers(box);
     }
   } catch (_) {}

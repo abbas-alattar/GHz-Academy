@@ -1297,6 +1297,40 @@
       .hero a.btn.hero-explore, .hero a.btn.hero-reg { height: 46px !important; font-size: 15px !important; padding: 0 24px !important; }
     }
     @media (max-width: 760px) { .hero-copy h1 { font-size: 32px !important; } .hero .cta .btn, .hero a.btn.hero-explore, .hero a.btn.hero-reg { height: 46px !important; font-size: 15px !important; } }
+
+    /* Next-course popup card */
+    .nx-wrap { max-width: none; margin: 0; padding: 0; height: 0; }
+    #nextCourse.nx-strip { position: fixed; right: 20px; top: 84px; width: 340px; display: block; padding: 0; gap: 0; background: #fff; border: 0; border-radius: 18px; box-shadow: 0 24px 60px rgba(5,19,38,.35), 0 0 0 1px rgba(15,39,71,.06); overflow: hidden; z-index: 90; transform: translateX(120%); opacity: 0; transition: transform .55s cubic-bezier(.2,.9,.3,1), opacity .45s ease; }
+    #nextCourse.nx-strip.nx-show { transform: none; opacity: 1; }
+    #nextCourse.nx-strip.nx-out { transform: translateX(120%); opacity: 0; }
+    #nextCourse .nx-cv { width: auto; height: 104px; flex: none; border-radius: 0; position: relative; }
+    #nextCourse .nx-cv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,19,38,.1), rgba(5,19,38,.75)); pointer-events: none; }
+    #nextCourse .nx-k { position: absolute; left: 14px; bottom: 12px; z-index: 2; color: #fff; font-size: 11px; letter-spacing: .08em; }
+    #nextCourse .nx-k i { width: 8px; height: 8px; box-shadow: 0 0 0 4px rgba(34,197,94,.3); background: #22C55E; }
+    #nextCourse .nx-x { position: absolute; right: 10px; top: 10px; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(5,19,38,.5); color: #fff; font-size: 13px; cursor: pointer; }
+    #nextCourse .nx-b { padding: 14px 16px 16px; }
+    #nextCourse .nx-kk { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #2563EB; text-transform: uppercase; }
+    #nextCourse .nx-tt { margin: 3px 0 6px; font: 700 18px/1.25 "Space Grotesk", sans-serif; color: #0F2747; }
+    #nextCourse .nx-m { display: flex; flex-direction: column; gap: 3px; color: #64748B; font-size: 12.5px; }
+    #nextCourse .nx-m span { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #64748B; }
+    #nextCourse .nx-m svg { flex: 0 0 14px; color: #2563EB; }
+    #nextCourse .nx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+    #nextCourse .nx-price { text-align: left; }
+    #nextCourse .nx-price small { font-size: 10px; letter-spacing: .1em; color: #94A3B8; }
+    #nextCourse .nx-price b { font-size: 20px; }
+    #nextCourse .nx-acts a { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; }
+    #nextCourse .nx-acts .nx-pri { background: linear-gradient(90deg, #2563EB, #1d9bf0); box-shadow: 0 6px 14px rgba(37,99,235,.3); }
+    #nextCourse .nx-bar { height: 3px; background: #E8EEF5; }
+    #nextCourse .nx-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2EC8FF, #2563EB); transform-origin: left; }
+    #nextCourse.nx-show .nx-bar i { animation: nxBar 7s linear forwards; }
+    @keyframes nxBar { to { transform: scaleX(0); } }
+    body.land-menu-open #nextCourse { display: none; }
+    @media (max-width: 600px) { #nextCourse.nx-strip { left: 12px; right: 12px; width: auto; top: 72px; } }
+
+    #nextCourse .nx-acts { width: auto; margin-left: 0; flex: 0 0 auto; }
+    #nextCourse .nx-acts a { flex: 0 0 auto; width: auto; min-height: 36px; height: 36px; padding: 0 14px; }
+    #nextCourse .nx-row { flex-wrap: nowrap; }
+    #nextCourse .nx-x { min-height: 0; min-width: 0; padding: 0; }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1933,7 +1967,7 @@
 
   </script>
   <script src="./public-scroll.js"></script>
-  <script type="module" src="./landing-courses.js?v=11-r19"></script>
+  <script type="module" src="./landing-courses.js?v=nx1"></script>
   <script type="module" src="./landing-interest.js?v=8"></script>
   <script type="module" src="./landing-header-auth.js?v=auth11-r7"></script>
   <script src="./ghz-mobile.js"></script>
