@@ -1288,6 +1288,15 @@
 
     .foot-pay .pay-cards img { width: 52px !important; height: 32px !important; max-width: none !important; border-radius: 6px !important; object-fit: contain; }
     @media (max-width: 760px) { .foot-pay .pay-cards img { width: 64px !important; height: 40px !important; } }
+
+    /* hero: a bit bigger */
+    @media (min-width: 761px) {
+      .hero-copy { max-width: 840px !important; }
+      .hero-copy h1 { font-size: 50px !important; max-width: 800px !important; }
+      .hero-copy p { font-size: 17px !important; max-width: 580px !important; }
+      .hero a.btn.hero-explore, .hero a.btn.hero-reg { height: 46px !important; font-size: 15px !important; padding: 0 24px !important; }
+    }
+    @media (max-width: 760px) { .hero-copy h1 { font-size: 32px !important; } .hero .cta .btn, .hero a.btn.hero-explore, .hero a.btn.hero-reg { height: 46px !important; font-size: 15px !important; } }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
