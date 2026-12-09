@@ -1285,6 +1285,9 @@
     .foot-pay .pay-cards { background: none !important; padding: 0 !important; gap: 8px; }
     @media (min-width: 761px) { .foot-pay img { height: 32px; max-width: 90px; } .foot-pay .pay-cards img { height: 32px; } }
     @media (max-width: 760px) { .foot-pay img { height: 40px; } .foot-pay .pay-cards img { height: 36px; } }
+
+    .foot-pay .pay-cards img { width: 52px !important; height: 32px !important; max-width: none !important; border-radius: 6px !important; object-fit: contain; }
+    @media (max-width: 760px) { .foot-pay .pay-cards img { width: 64px !important; height: 40px !important; } }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1646,7 +1649,7 @@
       </div>
       <div class="foot-pay" aria-label="Accepted payment methods">
         <span>We accept</span>
-        <span class="pay-soon" aria-label="Visa and Mastercard, coming soon"><span class="pay-cards"><img src="./pay-visa.png" width="344" height="138" alt="Visa" loading="lazy" /><img src="./pay-mc.png" width="344" height="138" alt="Mastercard" loading="lazy" /></span><em>Coming soon</em></span>
+        <span class="pay-soon" aria-label="Visa and Mastercard, coming soon"><span class="pay-cards"><img src="./pay-visa.svg" width="96" height="60" alt="Visa" loading="lazy" /><img src="./pay-mc.svg" width="96" height="60" alt="Mastercard" loading="lazy" /></span><em>Coming soon</em></span>
         <img src="./pay-whish.png" width="406" height="91" alt="Whish Money" loading="lazy" />
         <img src="./pay-omt.png" width="344" height="138" alt="OMT" loading="lazy" />
         <img src="./pay-wu.png" width="344" height="138" alt="Western Union" loading="lazy" />

@@ -157,3 +157,6 @@ footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !importan
     .foot-pay .pay-cards { background: none !important; padding: 0 !important; gap: 8px; }
     @media (min-width: 761px) { .foot-pay img { height: 32px; max-width: 90px; } .foot-pay .pay-cards img { height: 32px; } }
     @media (max-width: 760px) { .foot-pay img { height: 40px; } .foot-pay .pay-cards img { height: 36px; } }
+
+    .foot-pay .pay-cards img { width: 52px !important; height: 32px !important; max-width: none !important; border-radius: 6px !important; object-fit: contain; }
+    @media (max-width: 760px) { .foot-pay .pay-cards img { width: 64px !important; height: 40px !important; } }
