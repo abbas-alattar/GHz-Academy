@@ -156,15 +156,23 @@ try {
           <div class="nx-row"><div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
           <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div></div></div>
         <div class="nx-bar"><i></i></div>`;
-      box.hidden = false;
-      const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
-      // appears 2 seconds after the page loads, every time, stays 7 seconds
-      const wait = Math.max(0, 2000 - performance.now());
-      setTimeout(() => {
-        box.classList.add("nx-show");
-        const t = setTimeout(hide, 7400);
-        box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
-      }, wait);
+      // shown at most once per hour (counted from the last time it appeared)
+      const KEY = "ghz-nx-last", HOUR = 3600000;
+      let last = 0;
+      try { last = Number(localStorage.getItem(KEY) || 0); } catch (_) {}
+      if (last && Date.now() - last < HOUR) { box.hidden = true; }
+      else {
+        box.hidden = false;
+        const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
+        // appears 2 seconds after the page loads and stays 9 seconds
+        const wait = Math.max(0, 2000 - performance.now());
+        setTimeout(() => {
+          try { localStorage.setItem(KEY, String(Date.now())); } catch (_) {}
+          box.classList.add("nx-show");
+          const t = setTimeout(hide, 9000);
+          box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
+        }, wait);
+      }
       hydrateCovers(box);
     }
   } catch (_) {}
