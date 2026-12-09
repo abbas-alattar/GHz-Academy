@@ -132,3 +132,5 @@ html { background: #051326; }
 footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
 
 @media (min-width: 761px) { footer { padding: 28px 0 14px !important; } .foot-brand .foot-logo { margin-bottom: 6px; } footer .foot-mail { margin-top: 8px; } footer .foot-wa { margin-top: 6px; } .foot-col h4 { margin-bottom: 8px; } .foot-col a { margin-bottom: 6px; } .foot-pay { margin-top: 16px; padding-top: 12px; } .foot-bottom { margin-top: 14px; padding-top: 12px; } }
+
+@media (min-width: 761px) { footer { padding: 18px 0 8px !important; } .foot { gap: 20px; } .foot-brand .foot-logo { margin-bottom: 3px; } footer .foot-mail { margin-top: 4px; } footer .foot-wa { margin-top: 3px; } .foot-tag { font-size: .85rem; } .foot-col h4 { margin-bottom: 5px; } .foot-col a { margin-bottom: 3px; font-size: 13.5px; } .foot-pay { margin-top: 10px; padding-top: 8px; } .foot-bottom { margin-top: 8px; padding-top: 8px; } }
