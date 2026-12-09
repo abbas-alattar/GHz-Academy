@@ -745,7 +745,7 @@
     }
     /* FAQ: split with big answer panel (desktop) */
     .faq-panel { display: none; }
-    @media (min-width: 900px) {
+    @media (min-width: 1200px) {
       #faq .faq-main { display: grid; grid-template-columns: 390px minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); column-gap: 28px; align-items: start; }
       #faq .faq-search { grid-column: 1; grid-row: 1; margin: 0 0 12px; max-width: none; }
       #faq .faq-split .faq-list { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 6px; }
@@ -1128,6 +1128,14 @@
       #faq .faq-side > .faq-tabs { gap: 6px; }
     }
     @media (max-width: 767px) { #faq .faq-split .faq-list .faq-item button { padding: 11px 14px; font-size: 15px; } }
+
+    /* FAQ panel: stack registration steps */
+    @media (min-width: 900px) {
+      .faq-panel .reg-steps { grid-template-columns: 1fr; gap: 8px; }
+      .faq-panel .reg-arrow { display: none; }
+      .faq-panel .reg-card { grid-template-columns: auto 1fr; }
+      #faq .faq-panel { padding: 30px 32px 32px; }
+    }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
 </head>
@@ -1658,7 +1666,7 @@
     (() => {
       const list = document.getElementById("faqList"), panel = document.getElementById("faqPanel");
       if (!list || !panel) return;
-      const mq = window.matchMedia("(min-width: 900px)");
+      const mq = window.matchMedia("(min-width: 1200px)");
       const CAT = { reg: "Registration & payment", courses: "Courses & classes", cert: "Certificates" };
       const items = () => [...list.querySelectorAll(".faq-item")];
       const visible = () => items().filter((it) => !it.classList.contains("faq-hide"));
