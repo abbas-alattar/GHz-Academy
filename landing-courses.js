@@ -156,7 +156,7 @@ try {
           <div class="nx-row"><div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
           <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div></div></div>
         <div class="nx-bar"><i></i></div>`;
-      // shown on every page load, 2 seconds after the page loads, for 9 seconds
+      // shown on every page load, 2 seconds after the page loads, for 7 seconds
       box.hidden = false;
       const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
       const wait = Math.max(0, 2000 - performance.now());
@@ -169,7 +169,7 @@ try {
           }
         } catch (_) {}
         box.classList.add("nx-show");
-        const t = setTimeout(hide, 9000);
+        const t = setTimeout(hide, 7000);
         box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
       }, wait);
       hydrateCovers(box);
