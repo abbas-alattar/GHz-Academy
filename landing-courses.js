@@ -156,16 +156,15 @@ try {
           <div class="nx-row"><div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
           <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div></div></div>
         <div class="nx-bar"><i></i></div>`;
-      let seen = false;
-      try { seen = sessionStorage.getItem("ghz-nx-seen") === "1"; } catch (_) {}
-      if (!seen) {
-        box.hidden = false;
-        try { sessionStorage.setItem("ghz-nx-seen", "1"); } catch (_) {}
-        const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
-        setTimeout(() => box.classList.add("nx-show"), 400);
+      box.hidden = false;
+      const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
+      // appears 2 seconds after the page loads, every time, stays 7 seconds
+      const wait = Math.max(0, 2000 - performance.now());
+      setTimeout(() => {
+        box.classList.add("nx-show");
         const t = setTimeout(hide, 7400);
         box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
-      }
+      }, wait);
       hydrateCovers(box);
     }
   } catch (_) {}
