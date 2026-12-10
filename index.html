@@ -1289,6 +1289,17 @@
 
     .foot-pay .pay-cards img { width: 52px !important; height: 32px !important; max-width: none !important; border-radius: 6px !important; object-fit: contain; }
     @media (max-width: 760px) { .foot-pay .pay-cards img { width: 64px !important; height: 40px !important; } }
+    /* Visa / Mastercard tiles: same size and same line as the other methods */
+    .foot-pay .pay-soon { position: relative; display: inline-flex; align-items: center; margin: 0; }
+    .foot-pay .pay-cards { display: inline-flex; align-items: center; gap: 8px; }
+    .foot-pay .pay-cards img { width: 80px !important; height: 32px !important; max-width: none !important; border-radius: 0 !important; object-fit: contain; }
+    @media (min-width: 761px) { .foot-pay { padding-bottom: 16px; } .foot-pay .pay-soon em { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; text-align: center; } }
+    @media (max-width: 760px) {
+      .foot-pay .pay-soon { grid-column: 1 / -1; width: 100%; flex-direction: column; gap: 4px; }
+      .foot-pay .pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+      .foot-pay .pay-cards img { width: 100% !important; height: 40px !important; }
+    }
+
 
     /* hero: a bit bigger */
     @media (min-width: 761px) {
@@ -1709,7 +1720,7 @@
       </div>
       <div class="foot-pay" aria-label="Accepted payment methods">
         <span>We accept</span>
-        <span class="pay-soon" aria-label="Visa and Mastercard, coming soon"><span class="pay-cards"><img src="./pay-visa.svg" width="96" height="60" alt="Visa" loading="lazy" /><img src="./pay-mc.svg" width="96" height="60" alt="Mastercard" loading="lazy" /></span><em>Coming soon</em></span>
+        <span class="pay-soon" aria-label="Visa and Mastercard, coming soon"><span class="pay-cards"><img src="./pay-visa.svg" width="344" height="138" alt="Visa" loading="lazy" /><img src="./pay-mc.svg" width="344" height="138" alt="Mastercard" loading="lazy" /></span><em>Coming soon</em></span>
         <img src="./pay-whish.png" width="406" height="91" alt="Whish Money" loading="lazy" />
         <img src="./pay-omt.png" width="344" height="138" alt="OMT" loading="lazy" />
         <img src="./pay-wu.png" width="344" height="138" alt="Western Union" loading="lazy" />
