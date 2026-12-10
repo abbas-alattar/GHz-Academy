@@ -284,7 +284,7 @@ export function protect(requiredRole) {
         lastActiveAt: serverTimestamp()
       }, { merge: true }).catch((err) => console.error("lastLoginAt", err?.code || err?.message || err));
       if (requiredRole === "student" && user.emailVerified) {
-        import("./email-notify.js?v=r7").then((m) => m.emailWelcome(user, profile)).catch(() => {});
+        import("./email-notify.js?v=r8").then((m) => m.emailWelcome(user, profile)).catch(() => {});
       }
       try {
         const role = profile.role || requiredRole;

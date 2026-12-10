@@ -215,7 +215,7 @@
           if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; }
           let profile = null;
           try { const ps = await getDoc(doc(db, "users", u.uid)); profile = ps.exists() ? ps.data() : null; } catch (_) {}
-          if (profile) import("./email-notify.js?v=r7").then((m) => m.emailWelcome(u, profile)).catch(() => {});
+          if (profile) import("./email-notify.js?v=r8").then((m) => m.emailWelcome(u, profile)).catch(() => {});
         }
       } catch (_) {} finally { verifyBusy = false; }
     };

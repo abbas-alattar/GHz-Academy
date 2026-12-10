@@ -94,10 +94,15 @@ export async function emailReceipt(r) {
     const c = await courseOf(r.courseId);
     const free = !(Number(r.amount) > 0);
     const disc = Number(r.discount);
+    // The registration does not store the student ID; it lives on the student's profile (same fallback as the receipt page).
+    let studentId = r.studentId || "";
+    if (!studentId && r.uid) {
+      try { const us = await getDoc(doc(db, "users", r.uid)); if (us.exists()) studentId = us.data().studentId || ""; } catch (_) {}
+    }
     return await send("receipt", {
       to_email: clip(r.studentEmail, 200),
       student_name: clip(r.studentName || "Student", 120),
-      student_id: clip(r.studentId, 40),
+      student_id: clip(studentId, 40),
       receipt_no: clip(r.receiptNo, 60),
       course_title: clip(r.courseTitle || c?.title || "your course", 200),
       amount: amountText(r),
