@@ -201,6 +201,31 @@
       if (user && !document.getElementById("verifyScreen").classList.contains("hidden")) return;
       if (user) { broadcastLogin(user.uid); goRole(user); }
     });
+    // Send the welcome email the moment the student's email becomes verified (they click the link in their inbox,
+    // usually in another tab), instead of waiting for their first portal visit.
+    let verifyPoll = null, verifyBusy = false;
+    const checkVerified = async () => {
+      const u = auth.currentUser;
+      if (!u || verifyBusy) return;
+      if (u.emailVerified) { if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; } return; }
+      verifyBusy = true;
+      try {
+        await reload(u);
+        if (u.emailVerified) {
+          if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; }
+          let profile = null;
+          try { const ps = await getDoc(doc(db, "users", u.uid)); profile = ps.exists() ? ps.data() : null; } catch (_) {}
+          if (profile) import("./email-notify.js?v=r7").then((m) => m.emailWelcome(u, profile)).catch(() => {});
+        }
+      } catch (_) {} finally { verifyBusy = false; }
+    };
+    onAuthStateChanged(auth, (u) => {
+      if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; }
+      if (u && !u.emailVerified) verifyPoll = setInterval(checkVerified, 5000);
+    });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVerified(); });
+    window.addEventListener("focus", checkVerified);
+
     const showVerify = () => {
       document.getElementById("authForms").classList.add("hidden");
       document.getElementById("verifyScreen").classList.remove("hidden");
