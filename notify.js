@@ -170,10 +170,11 @@ export function notifyAnnouncement({ id, courseId, courseTitle, title, body }) {
   })));
 }
 
-export function notifyEnrolled({ uid, courseId, courseTitle }) {
+export function notifyEnrolled({ uid, courseId, courseTitle, again }) {
   if (!uid || !courseId) return Promise.resolve(0);
   return fire(notifyUsers([uid], {
-    type: "enrolled", sourceId: uid + "_" + courseId, courseId, courseTitle,
+    // Enrolled again after a cancellation: a new id, so the bell rings again.
+    type: "enrolled", sourceId: uid + "_" + courseId + (again ? "_" + Date.now() : ""), courseId, courseTitle,
     title: "Enrollment confirmed", message: "You're enrolled in " + (courseTitle || "your course") + ". Welcome!",
     link: "./student.html#courses?course=" + encodeURIComponent(courseId)
   }));

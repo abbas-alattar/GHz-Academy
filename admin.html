@@ -1132,10 +1132,10 @@
         batch.update(doc(db,"registrations", r.id), { status:"enrolled", confirmedBy: auth.currentUser.uid, confirmedAt: serverTimestamp(), receiptNo });
         batch.set(doc(db,"enrollments", enId(r)), { uid:r.uid, courseId:r.courseId, studentName:r.studentName||"", studentEmail:r.studentEmail||"", studentId:r.studentId||"", enrolledAt: serverTimestamp() });
         await batch.commit();
-        import("./notify.js?v=r4").then((m) => m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "" })).catch(() => {});
+        import("./notify.js?v=r10").then((m) => m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", again: !!(r.receiptEmailedAt || r.confirmedAt) })).catch(() => {});
         // Receipt email to the student (does nothing until email-config.js is filled in); remember it was sent.
         import("./email-notify.js?v=r8").then(async (m) => {
-          const sent = await m.emailReceipt({ ...r, receiptNo, confirmedAt: now });
+          const sent = await m.emailReceipt({ ...r, receiptNo, confirmedAt: now, receiptEmailedAt: null });
           if (sent) { try { await updateDoc(doc(db,"registrations", r.id), { receiptEmailedAt: serverTimestamp() }); } catch (_) {} }
         }).catch(() => {});
         if (!opts.quiet) toast("Enrollment confirmed.");

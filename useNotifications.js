@@ -61,6 +61,14 @@ function dedupeItems(list) {
   const byId = new Map();
   (list || []).forEach((n) => { if (n && (!byId.has(n.id) || n.time > byId.get(n.id).time)) byId.set(n.id, n); });
   let out = Array.from(byId.values());
+  // Enrolled again: the saved notice and the one derived from the enrollment are the same event; keep the newest.
+  const enr = out.filter((n) => n.type === "enrolled" && n.title === "Enrollment confirmed").sort((a, b) => (b.id.length - a.id.length) || (b.time - a.time));
+  const drop = new Set();
+  enr.forEach((n, i) => {
+    const k = String(n.courseId || n.courseTitle || "");
+    for (let j = 0; j < i; j++) { if (!drop.has(enr[j]) && String(enr[j].courseId || enr[j].courseTitle || "") === k && Math.abs(enr[j].time - n.time) < 600000) { drop.add(n); break; } }
+  });
+  if (drop.size) out = out.filter((n) => !drop.has(n));
   // A saved "cancelled" notice replaces the one derived from the registration itself (no duplicates).
   const saved = new Set(out.filter((n) => n.type === "regCancelled").map((n) => String(n.courseId || n.courseTitle || "")));
   if (saved.size) out = out.filter((n) => !(n.type === "regRejected" && n.title === "Registration cancelled" && (saved.has(String(n.courseId || "")) || saved.has(String(n.courseTitle || "")))));
