@@ -118,11 +118,11 @@ function reasonText(r) {
 function actions(r, kind, course, opts) {
   const id = esc(r?.id ?? "");
   if (kind === "pending") {
-    return `<button class="srg-btn pri" type="button" data-mr2-resume="${id}">Complete payment</button>
+    return `<button class="srg-btn pri" type="button" data-mr2-resume="${id}">${priceTag(r) === "Free" ? "Submit registration" : "Complete payment"}</button>
       <button class="srg-btn ghost danger" type="button" data-mr2-cancel="${id}">Cancel registration</button>`;
   }
   if (kind === "review") {
-    return `<span class="srg-wait"><i></i>Awaiting confirmation</span>
+    return `<span class="srg-wait"><i></i>${priceTag(r) === "Free" ? "Awaiting academy confirmation" : "Awaiting confirmation"}</span>
       <button class="srg-btn ghost danger" type="button" data-mr2-cancel="${id}">Cancel registration</button>`;
   }
   if (kind === "enrolled") {
@@ -152,9 +152,9 @@ function ensureCss() {
 }
 function stepsHtml(kind, free) {
   // Registered → Payment submitted → Enrolled (free courses skip payment)
-  const steps = free ? ["Registered", "Enrolled"] : ["Registered", "Payment submitted", "Enrolled"];
+  const steps = free ? ["Registered", "Academy review", "Enrolled"] : ["Registered", "Payment submitted", "Enrolled"];
   let done = 1;
-  if (kind === "review") done = 2;
+  if (kind === "review") done = free ? 1 : 2;
   if (kind === "enrolled") done = steps.length;
   const bad = kind === "rejected" || kind === "cancelled";
   return `<ol class="srg-steps${bad ? " bad" : ""}">${steps.map((st, i) => {
@@ -174,8 +174,8 @@ function rowHtml(r, opts) {
   const free = priceTag(r) === "Free";
   const cover = coverMarkup(course || { id: r?.courseId, title }, "srg-thumb");
   const sched = schedLine(course);
-  const hint = kind === "pending" ? "Complete your payment to secure your seat."
-    : kind === "review" ? "We received your payment details. The academy will confirm your seat shortly."
+  const hint = kind === "pending" ? (free ? "Submit your registration so the academy can confirm your seat." : "Complete your payment to secure your seat.")
+    : kind === "review" ? (free ? "We received your registration. The academy will review it and confirm your seat." : "We received your payment details. The academy will confirm your seat shortly.")
     : kind === "rejected" ? "Your payment could not be confirmed. Please check the details and resubmit."
     : kind === "cancelled" ? "This registration was cancelled." : "";
   const submittedLabel = kind === "enrolled" || kind === "review" ? "Submitted" : "Registered";

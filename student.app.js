@@ -39,9 +39,9 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       });
       try { console.log("[ghz-perf] painted from cache in " + Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - (window.__ghzT0 || tPaint)) + " ms"); } catch (_) {}
     })();
-    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r12")).renderMyRegistrationsV2(a);
+    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r13")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
-    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r12")).openCheckout(a);
+    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r13")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
@@ -459,16 +459,25 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       return `<button class="btn btn-sm" type="button" data-reopen="${r.id}">Register again</button>`;
     };
     const reopenReg = async (rid, btn) => {
-      if (!await ask("Register again for this course? You will then receive payment instructions.")) return;
-      if (btn) { btn.disabled = true; btn.textContent = "Registering…"; }
+      if (!currentUser) return;
+      const label = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Opening…"; }
       try {
-        await updateDoc(doc(db,"registrations", rid), { status:"pending_payment", createdAt: serverTimestamp() });
-        await import("./notify.js?v=r4").then((m) => m.settle(m.notifyRegistrationReceived({ regId: rid, courseId: rid.split("_").slice(1).join("_"), studentName: currentUser?.displayName || "" }))).catch(() => {});
-        location.hash = "regs";
-        location.reload();
+        const rs = await getDoc(doc(db, "registrations", rid));
+        if (!rs.exists()) { tell("This registration no longer exists."); return; }
+        const r = { id: rs.id, ...rs.data() };
+        let c = catalog.find((x) => x.id === r.courseId);
+        if (!c && r.courseId) {
+          const cs = await getDoc(doc(db, "courses", r.courseId));
+          if (cs.exists()) c = { id: cs.id, ...cs.data() };
+        }
+        if (!c) { tell("This course is no longer available. Please contact the academy."); return; }
+        const us = await getDoc(doc(db, "users", currentUser.uid));
+        await openCheckout({ user: currentUser, profile: us.exists() ? us.data() : {}, course: c, existing: r });
       } catch (e) {
-        if (btn) { btn.disabled = false; btn.textContent = "Register again"; }
         tell("Could not register. " + (e.code||"") + " " + (e.message||""));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = label; }
       }
     };
     const bindBrowse = () => {
@@ -490,7 +499,9 @@ import { friendlyError } from "./friendlyError.js?v=r2";
           return;
         }
         const btn = document.querySelector('[data-register="'+cid+'"]');
-        if (btn) { window.__pendingRegCourse = ""; btn.click(); }
+        if (btn) { window.__pendingRegCourse = ""; btn.click(); return; }
+        const re = document.querySelector('[data-reopen="'+currentUser?.uid+"_"+cid+'"]');
+        if (re) { window.__pendingRegCourse = ""; re.click(); }
       };
       document.querySelectorAll("[data-reopen]").forEach((b)=> b.onclick=()=> reopenReg(b.dataset.reopen, b));
       document.querySelectorAll("[data-register]").forEach((b)=> b.onclick = async () => {

@@ -115,9 +115,9 @@ function buildStudentItemsFromStore(uid, store) {
     const stt = String(r.status || "");
     if (enrolledCourses.has(r.courseId) || stt === "confirmed" || r.confirmedAt) return;
     if (stt === "pending_payment" || stt === "pending") {
-      keep(item("regReceived", r.id, msOf(r.createdAt), "Registration received", "Registration received for " + t + ". Complete your payment to confirm your seat.", t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
+      keep(item("regReceived", r.id, msOf(r.createdAt), "Registration received", "Registration received for " + t + ". " + (Number(r.amount) > 0 ? "Complete your payment to confirm your seat." : "The academy will review it and confirm your seat."), t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
     } else if (stt === "payment_submitted") {
-      keep(item("payReview", r.id, msOf(r.paymentDate || r.updatedAt || r.createdAt), "Payment under review", "We received your payment details for " + t + ". The academy is confirming them.", t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
+      keep(item("payReview", r.id, msOf(r.paymentDate || r.updatedAt || r.createdAt), (Number(r.amount) > 0 ? "Payment under review" : "Registration under review"), (Number(r.amount) > 0 ? "We received your payment details for " + t + ". The academy is confirming them." : "We received your registration for " + t + ". The academy will review it and confirm your seat."), t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
     } else if (stt === "rejected") {
       keep(item("regRejected", r.id, msOf(r.updatedAt || r.rejectedAt || r.cancelledAt || r.createdAt), "Registration not approved", "Your registration for " + t + " was not approved.", t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id, tone: "red" }));
     } else if (stt === "cancelled") {

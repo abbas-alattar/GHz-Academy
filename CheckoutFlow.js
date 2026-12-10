@@ -155,7 +155,14 @@ export async function openCheckout({ user, profile, course, existing }) {
     try { snap = await getDoc(ref); } catch (_) { snap = null; }
     const st = String(snap && snap.exists() ? (snap.data()?.status || "") : (existing?.status || ""));
     if (st === "payment_submitted") return;
-    if (!(snap && snap.exists()) && st !== "pending_payment") {
+    if (snap && snap.exists() && (st === "cancelled" || st === "rejected")) {
+      // Registering again after a cancellation: put the same registration back to "awaiting payment".
+      try { await user.reload?.(); await user.getIdToken?.(true); } catch (_) {}
+      try {
+        await updateDoc(ref, { status: "pending_payment", createdAt: serverTimestamp() });
+        await import("./notify.js?v=r4").then((m) => m.settle(m.notifyRegistrationReceived({ regId: rid, courseId: course.id, courseTitle: course.title, studentName: details.name }))).catch(() => {});
+      } catch (e) { throw new Error(fmtFsErr("reopen", ["status", "createdAt"], e)); }
+    } else if (!(snap && snap.exists()) && st !== "pending_payment") {
       // A login token issued before the student verified their email still says "not verified", and the database
       // would refuse the registration. Refresh it first.
       try { await user.reload?.(); await user.getIdToken?.(true); } catch (_) {}
@@ -307,6 +314,7 @@ export async function openCheckout({ user, profile, course, existing }) {
         </div>
         <label class="co-lab" for="coEmail">Email</label><input class="co-in co-ro" id="coEmail" value="${esc(details.email)}" readonly aria-readonly="true" />
         <p class="co-hint">This is your account email. Updates about your registration are sent here.</p>
+        ${free ? `<p class="co-hint">This course is free. After you submit, the academy reviews your registration and confirms your seat.</p>` : ""}
         ${methodGrid}`;
       body.querySelectorAll("[data-mid]").forEach((bt) => {
         bt.onclick = () => {
@@ -317,7 +325,7 @@ export async function openCheckout({ user, profile, course, existing }) {
           method = next; fieldErr.method = ""; paint();
         };
       });
-      const goLabel = free ? "Confirm registration" : "Continue to payment";
+      const goLabel = free ? "Submit for confirmation" : "Continue to payment";
       stick.innerHTML = `<span class="co-stickprice">${esc(priceLine)}</span><button type="button" class="co-pri co-go">${goLabel}</button>`;
       desk.innerHTML = `<button type="button" class="co-pri co-go">${goLabel} <span aria-hidden="true">→</span></button>`;
       const go = async () => {
@@ -440,10 +448,10 @@ export async function openCheckout({ user, profile, course, existing }) {
       ? [["Registration received", true], ["Seat confirmed by the academy", false], ["Course opens", false]]
       : [["Payment submitted", true], ["Being checked · " + verifyText, false], ["Enrollment confirmed", false]];
     body.innerHTML = `<div class="co-done"><div class="co-check" aria-hidden="true">✓</div>
-      <h2 class="co-h">${free ? "You're registered!" : "Payment submitted"}</h2>
+      <h2 class="co-h">${free ? "Registration received" : "Payment submitted"}</h2>
       <p class="co-help">${free ? esc(course.title || "") + " · Free" : "Reference " + esc(transferRef) + " · " + esc(priceLine) + " · " + esc(method?.label || "")}</p>
       <ol class="co-track">${trk.map(([t, on], i) => `<li class="${on ? "on" : (i === 1 ? "cur" : "")}"><i>${on ? "✓" : i + 1}</i><span>${esc(t)}</span></li>`).join("")}</ol>
-      <p class="co-body">We'll notify you as soon as your seat is confirmed. You can follow the status any time in My registrations.</p>
+      <p class="co-body">${free ? "The academy will review your registration and confirm your seat. " : ""}We'll notify you as soon as your seat is confirmed. You can follow the status any time in My registrations.</p>
       <p class="co-doneacts">
         <button type="button" class="co-pri" id="coRegs">View my registrations</button>
         ${icsHref ? `<a class="co-ghost" href="${icsHref}" download="GHz-${esc((course.title || "course").replace(/[^\w]+/g, "-"))}-first-class.ics">📅 Add first class to calendar</a>` : ""}
