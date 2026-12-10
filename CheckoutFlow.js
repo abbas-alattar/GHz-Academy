@@ -156,6 +156,9 @@ export async function openCheckout({ user, profile, course, existing }) {
     const st = String(snap && snap.exists() ? (snap.data()?.status || "") : (existing?.status || ""));
     if (st === "payment_submitted") return;
     if (!(snap && snap.exists()) && st !== "pending_payment") {
+      // A login token issued before the student verified their email still says "not verified", and the database
+      // would refuse the registration. Refresh it first.
+      try { await user.reload?.(); await user.getIdToken?.(true); } catch (_) {}
       const createFields = ["uid", "studentName", "studentEmail", "phone", "courseId", "courseTitle", "amount", "currency", "status", "createdAt"];
       try {
         await setDoc(ref, {

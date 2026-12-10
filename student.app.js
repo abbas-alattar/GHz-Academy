@@ -41,7 +41,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
     })();
     const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r11")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
-    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r11")).openCheckout(a);
+    const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r12")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
     const renderHomeworkDetailV2 = async (a) => (await L("./HomeworkDetailV2.js?v=stu11")).renderHomeworkDetailV2(a);
     const closeHomeworkDetailV2 = async () => { try { (await L("./HomeworkDetailV2.js?v=stu11")).closeHomeworkDetailV2(); } catch (_) {} };
