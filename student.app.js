@@ -1,6 +1,6 @@
 import { ask, tell } from "./dialogs.js?v=r2";
 import { friendlyError } from "./friendlyError.js?v=r2";
-    import { protect } from "./auth-guard.js?v=auth10-r8z";
+    import { protect } from "./auth-guard.js?v=auth10-r9";
     import { bootNotify } from "./portal-notify.js?v=stu11-r7z";
     import { bootPageMotion } from "./PageTransition.js?v=stu11";
     import { bootPageShell } from "./PageShell.js?v=stu11z";

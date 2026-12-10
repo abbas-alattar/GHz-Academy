@@ -283,6 +283,9 @@ export function protect(requiredRole) {
         lastLoginAt: serverTimestamp(),
         lastActiveAt: serverTimestamp()
       }, { merge: true }).catch((err) => console.error("lastLoginAt", err?.code || err?.message || err));
+      if (requiredRole === "student" && user.emailVerified) {
+        import("./email-notify.js?v=r5").then((m) => m.emailWelcome(user, profile)).catch(() => {});
+      }
       try {
         const role = profile.role || requiredRole;
         import("./portal-notify.js?v=r7z").then((m) => m.bootNotify({ role, uid: user.uid })).catch(() => {});

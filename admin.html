@@ -161,7 +161,7 @@
   <script type="module">
     import { ask, askText } from "./dialogs.js?v=r2";
     import { slugify, slugMatchesTitle } from "./course-slug.js";
-    import { protect } from "./auth-guard.js?v=auth10-r8z";
+    import { protect } from "./auth-guard.js?v=auth10-r9";
     import { bootPortalSpa } from "./portal-spa.js?v=r9";
     bootPortalSpa();
     import { bootNotify } from "./portal-notify.js?v=r7z";
@@ -1134,7 +1134,7 @@
         await batch.commit();
         import("./notify.js?v=r4").then((m) => m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "" })).catch(() => {});
         // Receipt email to the student (does nothing until email-config.js is filled in); remember it was sent.
-        import("./email-notify.js?v=r4").then(async (m) => {
+        import("./email-notify.js?v=r5").then(async (m) => {
           const sent = await m.emailReceipt({ ...r, receiptNo, confirmedAt: now });
           if (sent) { try { await updateDoc(doc(db,"registrations", r.id), { receiptEmailedAt: serverTimestamp() }); } catch (_) {} }
         }).catch(() => {});
@@ -1167,7 +1167,7 @@
         batch.delete(doc(db,"enrollments", enId(r)));
         await batch.commit();
         import("./notify.js?v=r4").then((m) => m.notifyRegistrationRejected({ regId: r.id, uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", note })).catch(() => {});
-        import("./email-notify.js?v=r4").then((m) => m.emailRegistrationRejected(r, note)).catch(() => {});
+        import("./email-notify.js?v=r5").then((m) => m.emailRegistrationRejected(r, note)).catch(() => {});
         if (!opts.quiet) toast("Rejected.");
         if (!opts.noReload) await load();
         return true;

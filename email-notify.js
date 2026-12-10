@@ -1,8 +1,8 @@
 /** Student emails through EmailJS (free plan). Fire-and-forget: it never blocks or breaks the action that
  *  triggered it, and it does nothing at all until email-config.js is filled in. */
 import { db } from "./firebase-config.js?v=auth10";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { EMAIL_CONFIG } from "./email-config.js?v=r1";
+import { doc, getDoc, runTransaction, updateDoc, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { EMAIL_CONFIG } from "./email-config.js?v=r2";
 import { formatSchedule } from "./DeliveryDays.js";
 import { formatCourseDate } from "./courseDates.js";
 
@@ -126,5 +126,37 @@ export async function emailRegistrationRejected(r, note) {
       course_url: courseLink(c, r.courseId),
       portal_url: SITE + "student.html#regs"
     });
+  } catch (_) { return false; }
+}
+
+/** Student side: the first time a verified student opens the portal. Sends the welcome email once per account.
+ *  Accounts created more than 14 days ago are skipped, so switching email on never greets old students. */
+export async function emailWelcome(user, profile) {
+  try {
+    if (!emailEnabled() || !(EMAIL_CONFIG.templates && EMAIL_CONFIG.templates.welcome)) return false;
+    if (!user || !user.uid || !user.emailVerified || !okEmail(user.email)) return false;
+    if (profile && (profile.role !== "student" || profile.welcomeEmailedAt)) return false;
+    const created = new Date(user.metadata && user.metadata.creationTime).getTime();
+    if (!created || Date.now() - created > 14 * 86400000) return false;
+    if (seen("welcome-" + user.uid)) return false;
+    mark("welcome-" + user.uid);
+    const ref = doc(db, "users", user.uid);
+    // Claim it first, so two open tabs cannot both send.
+    const claimed = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists() || snap.data().welcomeEmailedAt) return false;
+      tx.update(ref, { welcomeEmailedAt: serverTimestamp() });
+      return true;
+    });
+    if (!claimed) return false;
+    const name = clip((profile && (profile.displayName || profile.name)) || user.displayName || "", 120);
+    const ok = await send("welcome", {
+      to_email: clip(user.email, 200),
+      student_name: name || "there",
+      courses_url: SITE + "courses.html",
+      portal_url: SITE + "student.html"
+    });
+    if (!ok) { try { await updateDoc(ref, { welcomeEmailedAt: deleteField() }); } catch (_) {} }
+    return ok;
   } catch (_) { return false; }
 }

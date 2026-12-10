@@ -1,6 +1,6 @@
 import { friendlyError } from "./friendlyError.js?v=r2";
 import { bootStudentNav } from "./student-nav.js?v=r2";
-import { protect } from "./auth-guard.js?v=auth10-r8z";
+import { protect } from "./auth-guard.js?v=auth10-r9";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { renderAnnouncementsV2 } from "./AnnouncementsV2.js";
