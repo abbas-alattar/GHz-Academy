@@ -90,6 +90,11 @@ function courseOf(r, catalog) {
   return list.find((c) => (c?.id ?? "") === (r?.courseId ?? "")) || null;
 }
 
+// Show the course's current name: a registration keeps the title it was made with, so a renamed course would look stale.
+function liveTitle(r, catalog, live) {
+  return (live && live[r?.courseId]) || courseOf(r, catalog)?.title || r?.courseTitle || "Course";
+}
+
 function methodMeta(r) {
   const p = unpackPay(r);
   const id = String(p.mid || "").toLowerCase();
@@ -161,7 +166,7 @@ function stepsHtml(kind, free) {
 function rowHtml(r, opts) {
   const kind = kindOf(r?.status);
   const course = courseOf(r, opts.catalog);
-  const title = r?.courseTitle || course?.title || "Course";
+  const title = liveTitle(r, opts.catalog, opts.live);
   const pay = unpackPay(r);
   const mm = methodMeta(r);
   const when = dateParts(r);
@@ -238,7 +243,7 @@ export function renderMyRegistrationsV2(opts) {
       if (!inTab(r, tab)) return false;
       if (!qq) return true;
       const p = unpackPay(r);
-      return [r.courseTitle, p.ghz, r.paymentMethod].join(" ").toLowerCase().includes(qq);
+      return [liveTitle(r, catalog, opts.liveTitles), r.courseTitle, p.ghz, r.paymentMethod].join(" ").toLowerCase().includes(qq);
     }));
 
     ensureCss();
@@ -267,7 +272,7 @@ export function renderMyRegistrationsV2(opts) {
       <div class="srg-tabs" role="tablist">
         ${tabBtn("all", "All", regs.length)}${tabBtn("review", "In review", nRev)}${tabBtn("pending", "Action needed", nPend)}${tabBtn("enrolled", "Enrolled", nEn)}${tabBtn("closed", "Closed", nClosed)}
       </div>
-      ${list.length ? `<div class="srg-list">${list.map((r) => rowHtml(r, { catalog, emailVerified: !!opts.emailVerified })).join("")}</div>` : empty}
+      ${list.length ? `<div class="srg-list">${list.map((r) => rowHtml(r, { catalog, live: opts.liveTitles, emailVerified: !!opts.emailVerified })).join("")}</div>` : empty}
     </div>`;
     if (hadFocus) { const qi = host.querySelector("[data-mr2-q]"); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_) {} } }
     try { hydrateCovers(host); } catch (_) {}

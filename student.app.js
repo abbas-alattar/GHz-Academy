@@ -39,7 +39,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       });
       try { console.log("[ghz-perf] painted from cache in " + Math.round(((typeof performance !== "undefined") ? performance.now() : Date.now()) - (window.__ghzT0 || tPaint)) + " ms"); } catch (_) {}
     })();
-    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r11")).renderMyRegistrationsV2(a);
+    const renderMyRegistrationsV2 = async (a) => (await L("./MyRegistrationsV2.js?v=stu26-r12")).renderMyRegistrationsV2(a);
     const downloadReceiptPdf = async (a) => (await L("./ReceiptPdf.js?v=stu20")).downloadReceiptPdf(a);
     const openCheckout = async (a) => (await L("./CheckoutFlow.js?v=stu30-r12")).openCheckout(a);
     const renderHomeworkV2 = async (a) => (await L("./HomeworkV2.js?v=stu11-r5")).renderHomeworkV2(a);
@@ -1382,10 +1382,18 @@ import { friendlyError } from "./friendlyError.js?v=r2";
       paintClassicRegs();
       try {
         const root = document.getElementById("regsV2Root");
+        // Current course names, so a renamed course shows its new name here too (a registration keeps the title it was made with).
+        const liveTitles = {};
+        (catalog || []).forEach((c) => { if (c && c.id && c.title) liveTitles[c.id] = c.title; });
+        const missingIds = [...new Set(regs.map((x) => x.courseId).filter((id) => id && !liveTitles[id]))];
+        await Promise.all(missingIds.map(async (id) => {
+          try { const cs = await getDoc(doc(db, "courses", id)); if (cs.exists() && cs.data().title) liveTitles[id] = cs.data().title; } catch (_) {}
+        }));
         const ok = await renderMyRegistrationsV2({
           host: root,
           regs,
           catalog,
+          liveTitles,
           emailVerified: !!currentUser?.emailVerified,
           payLabel: "I have paid",
           onBrowse: () => showView("browsev2"),
