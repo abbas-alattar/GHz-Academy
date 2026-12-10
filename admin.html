@@ -1128,7 +1128,8 @@
         const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         let tail = ""; for (let i = 0; i < 5; i++) tail += alphabet[Math.floor(Math.random() * alphabet.length)];
         const now = new Date();
-        const receiptNo = r.receiptNo || ("GHZ-R-" + String(now.getFullYear()).slice(-2) + String(now.getMonth() + 1).padStart(2, "0") + "-" + tail);
+        const again = !!(r.receiptEmailedAt || r.confirmedAt);
+        const receiptNo = (!again && r.receiptNo) || ("GHZ-R-" + String(now.getFullYear()).slice(-2) + String(now.getMonth() + 1).padStart(2, "0") + "-" + tail);
         batch.update(doc(db,"registrations", r.id), { status:"enrolled", confirmedBy: auth.currentUser.uid, confirmedAt: serverTimestamp(), receiptNo });
         batch.set(doc(db,"enrollments", enId(r)), { uid:r.uid, courseId:r.courseId, studentName:r.studentName||"", studentEmail:r.studentEmail||"", studentId:r.studentId||"", enrolledAt: serverTimestamp() });
         await batch.commit();
