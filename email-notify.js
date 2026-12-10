@@ -2,7 +2,7 @@
  *  triggered it, and it does nothing at all until email-config.js is filled in. */
 import { db } from "./firebase-config.js?v=auth10";
 import { doc, getDoc, runTransaction, updateDoc, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { EMAIL_CONFIG } from "./email-config.js?v=r2";
+import { EMAIL_CONFIG } from "./email-config.js?v=r3";
 import { formatSchedule } from "./DeliveryDays.js";
 import { formatCourseDate } from "./courseDates.js";
 

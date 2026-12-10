@@ -202,7 +202,7 @@ export function notifyCertificateIssued({ certId, uid, courseId, courseTitle }) 
 export function notifyRegistrationReceived({ regId, courseId, courseTitle, studentName }) {
   if (!regId) return Promise.resolve(0);
   // Confirmation email to the student (does nothing until email-config.js is filled in).
-  import("./email-notify.js?v=r5").then((m) => m.emailRegistrationReceived(regId)).catch(() => {});
+  import("./email-notify.js?v=r6").then((m) => m.emailRegistrationReceived(regId)).catch(() => {});
   return fire(adminUids().then((uids) => notifyUsers(uids, {
     type: "regReceived", sourceId: regId, courseId, courseTitle,
     title: "New registration", message: (studentName || "{actor}") + " registered for " + (courseTitle || "a course"),
