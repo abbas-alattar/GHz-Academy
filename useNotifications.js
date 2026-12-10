@@ -57,7 +57,7 @@ function migrateId(id) {
 export function migrateIds(list) {
   return Array.from(new Set((Array.isArray(list) ? list : []).map(migrateId).filter(Boolean)));
 }
-function dedupeItems(list) {
+export function dedupeItems(list) {
   const byId = new Map();
   (list || []).forEach((n) => { if (n && (!byId.has(n.id) || n.time > byId.get(n.id).time)) byId.set(n.id, n); });
   let out = Array.from(byId.values());
@@ -69,6 +69,11 @@ function dedupeItems(list) {
     for (let j = 0; j < i; j++) { if (!drop.has(enr[j]) && String(enr[j].courseId || enr[j].courseTitle || "") === k && Math.abs(enr[j].time - n.time) < 600000) { drop.add(n); break; } }
   });
   if (drop.size) out = out.filter((n) => !drop.has(n));
+  // The same cancellation saved twice (e.g. two clicks): keep one per course within 2 minutes.
+  const cx = out.filter((n) => n.type === "regCancelled").sort((a, b) => b.time - a.time);
+  const cdrop = new Set();
+  cx.forEach((n, i) => { for (let j = 0; j < i; j++) { if (!cdrop.has(cx[j]) && String(cx[j].courseId || cx[j].courseTitle || "") === String(n.courseId || n.courseTitle || "") && Math.abs(cx[j].time - n.time) < 120000) { cdrop.add(n); break; } } });
+  if (cdrop.size) out = out.filter((n) => !cdrop.has(n));
   // A saved "cancelled" notice replaces the one derived from the registration itself (no duplicates).
   const saved = new Set(out.filter((n) => n.type === "regCancelled").map((n) => String(n.courseId || n.courseTitle || "")));
   if (saved.size) out = out.filter((n) => !(n.type === "regRejected" && n.title === "Registration cancelled" && (saved.has(String(n.courseId || "")) || saved.has(String(n.courseTitle || "")))));

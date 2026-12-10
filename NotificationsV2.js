@@ -1,4 +1,4 @@
-import { loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r16";
+import { dedupeItems, loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r17";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r3z";
@@ -116,7 +116,7 @@ export function bootNotificationsV2({ role, uid, host }) {
     const byId = new Map();
     derived.forEach((n) => byId.set(n.id, n));
     saved.forEach((n) => { const old = byId.get(n.id); byId.set(n.id, old ? { ...old, ...n, link: old.link || n.link } : n); });
-    return Array.from(byId.values()).sort((a, b) => b.time - a.time);
+    return dedupeItems(Array.from(byId.values())).sort((a, b) => b.time - a.time);
   };
   const markSavedRead = (list) => {
     const todo = (list || []).filter((n) => n && n.saved && !n.read && n.docId);
