@@ -4,9 +4,9 @@ export const EMAIL_CONFIG = {
   publicKey: "fTXqV2SE79rgg9-Uk",
   serviceId: "service_aab4c9u",
   templates: {
-    welcome: "template_8x3ms3q",    // sent once when a student first opens the portal with a verified email
+    welcome: "template_3dbmzm6",    // sent once when a student first opens the portal with a verified email
     received: "",   // "We received your registration"
-    receipt: "template_3dbmzm6",    // payment confirmed / enrollment confirmed, with the receipt details
+    receipt: "template_8x3ms3q",    // payment confirmed / enrollment confirmed, with the receipt details
     rejected: ""    // registration not approved
   }
 };
