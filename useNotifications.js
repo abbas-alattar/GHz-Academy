@@ -60,7 +60,11 @@ export function migrateIds(list) {
 function dedupeItems(list) {
   const byId = new Map();
   (list || []).forEach((n) => { if (n && (!byId.has(n.id) || n.time > byId.get(n.id).time)) byId.set(n.id, n); });
-  return Array.from(byId.values());
+  let out = Array.from(byId.values());
+  // A saved "cancelled" notice replaces the one derived from the registration itself (no duplicates).
+  const saved = new Set(out.filter((n) => n.type === "regCancelled").map((n) => String(n.courseId || n.courseTitle || "")));
+  if (saved.size) out = out.filter((n) => !(n.type === "regRejected" && n.title === "Registration cancelled" && (saved.has(String(n.courseId || "")) || saved.has(String(n.courseTitle || "")))));
+  return out;
 }
 
 export function clearNotifCache() { cache.clear(); lastUid = ""; prefsCache = { uid: "", data: null }; }
