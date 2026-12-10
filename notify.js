@@ -29,7 +29,7 @@ export async function notifyUsers(uids, n) {
   try {
     const u = me();
     if (!u || !n || !n.type || !n.sourceId) return 0;
-    const list = Array.from(new Set((uids || []).filter((x) => x && x !== u.uid)));
+    const list = Array.from(new Set((uids || []).filter((x) => x && (x !== u.uid || n.allowSelf))));
     if (!list.length) return 0;
     const actorName = await myName();
     if (n.courseId && !n.courseTitle) {
@@ -176,6 +176,18 @@ export function notifyEnrolled({ uid, courseId, courseTitle }) {
     type: "enrolled", sourceId: uid + "_" + courseId, courseId, courseTitle,
     title: "Enrollment confirmed", message: "You're enrolled in " + (courseTitle || "your course") + ". Welcome!",
     link: "./student.html#courses?course=" + encodeURIComponent(courseId)
+  }));
+}
+
+/** Admin cancels a registration (even an enrolled one) → tell the student. */
+export function notifyRegistrationCancelledForStudent({ regId, uid, courseId, courseTitle, self }) {
+  if (!regId || !uid) return Promise.resolve(0);
+  return fire(notifyUsers([uid], {
+    type: "regCancelled", sourceId: regId + "_cancelled_" + Date.now(), courseId, courseTitle, allowSelf: !!self,
+    title: "Registration cancelled",
+    message: self ? "You cancelled your registration for " + (courseTitle || "the course") + "."
+      : "Your registration for " + (courseTitle || "the course") + " was cancelled by the academy. Contact us if you have questions.",
+    link: "./student.html#regs"
   }));
 }
 

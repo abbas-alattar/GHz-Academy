@@ -1184,6 +1184,7 @@
       if (!r) return;
       try {
         await dropEnrollmentBatch(r, "cancelled");
+        import("./notify.js?v=r9").then((m) => m.notifyRegistrationCancelledForStudent({ regId: r.id, uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "" })).catch(() => {});
         toast("Registration cancelled."); await load();
       } catch(e){ toast("Could not cancel. "+(e.code||e.message||""),"err"); }
     };

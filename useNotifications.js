@@ -31,7 +31,7 @@ export const CAT = {
   hwPosted: "Homework", hwGraded: "Grades", quizPosted: "Quizzes", quizGraded: "Grades",
   finalGrade: "Grades", courseGrade: "Grades", gradesComplete: "Grades", ann: "Announcements",
   hwSub: "Homework", quizSub: "Quizzes",
-  regReceived: "Courses", payReview: "Courses", enrolled: "Courses", regRejected: "Courses", courseDone: "Courses",
+  regReceived: "Courses", payReview: "Courses", enrolled: "Courses", regRejected: "Courses", regCancelled: "Courses", courseDone: "Courses",
   assigned: "Courses", course_assigned: "Courses", course_reopened: "Courses", course_completed: "Courses", gradeDist: "Grades", coursePass: "Grades", courseFail: "Grades", certIssued: "Courses", certRevoked: "Courses"
 };
 // Stable id per event ("type~source"), so re-saving a record doesn't create a "new" notification.
@@ -113,7 +113,7 @@ function buildStudentItemsFromStore(uid, store) {
     const t = r.courseTitle || titles[r.courseId] || r.courseId || "course";
     const rid = encodeURIComponent(r.id);
     const stt = String(r.status || "");
-    if (enrolledCourses.has(r.courseId) || stt === "confirmed" || r.confirmedAt) return;
+    if (stt !== "cancelled" && (enrolledCourses.has(r.courseId) || stt === "confirmed" || r.confirmedAt)) return;
     if (stt === "pending_payment" || stt === "pending") {
       keep(item("regReceived", r.id, msOf(r.createdAt), "Registration received", "Registration received for " + t + ". " + (Number(r.amount) > 0 ? "Complete your payment to confirm your seat." : "The academy will review it and confirm your seat."), t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
     } else if (stt === "payment_submitted") {

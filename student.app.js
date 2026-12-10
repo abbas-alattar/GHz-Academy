@@ -1464,6 +1464,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
               } else tell(friendlyError(e));
               return;
             }
+            try { await import("./notify.js?v=r9").then((m) => m.settle?.(m.notifyRegistrationCancelledForStudent?.({ regId: id, uid: currentUser.uid, courseId: r.courseId, courseTitle: r.courseTitle, self: true }))); } catch (_) {}
             try { await deleteDoc(ref); } catch (_) { /* stays as cancelled if removal isn't allowed */ }
             try { await import("./notify.js?v=r4").then((m) => m.settle?.(m.notifyRegistrationCancelled?.({ regId: id, courseId: r.courseId, courseTitle: r.courseTitle, studentName: r.studentName }))); } catch (_) {}
             location.reload();

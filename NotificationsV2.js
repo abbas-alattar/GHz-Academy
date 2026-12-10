@@ -1,9 +1,9 @@
-import { loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r13";
+import { loadNotifications, loadNotifPrefs, saveSeen, clearNotifCache, studentNotifsFromStore, CAT } from "./useNotifications.js?v=r14";
 import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r3z";
 import { NotificationBell } from "./NotificationBell.js";
-import { NotificationPanel } from "./NotificationPanel.js?v=r3";
+import { NotificationPanel } from "./NotificationPanel.js?v=r4";
 import { NotificationToast, pushNotificationToast, toastShownBefore } from "./NotificationToast.js?v=r6";
 import { h, create } from "./nv2-h.js";
 export { h };
@@ -62,7 +62,7 @@ function routeFor(n, role) {
   if (t === "certIssued" || t === "certRevoked" || /certificate/i.test(text)) return "#certificates";
   // Enrollment confirmed -> the course itself
   if (t === "enrolled") return stu && cid ? "#course/" + cid : (adm ? "#registrations" : "#courses");
-  if (t === "regReceived" || t === "payReview" || t === "regRejected" || /registration|payment/i.test(text)) {
+  if (t === "regReceived" || t === "payReview" || t === "regRejected" || t === "regCancelled" || /registration|payment/i.test(text)) {
     return adm ? "#registrations" : "#regs";
   }
   if (t === "course_completed" || t === "courseDone") return cid ? "#grades/" + cid : "#grades";

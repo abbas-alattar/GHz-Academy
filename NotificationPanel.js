@@ -30,6 +30,7 @@ const TYPE_TONE = {
   payReview: { bg: "#CCFBF1", fg: "#0D9488", d: "M12 3v18 M8 8h8a3 3 0 010 6H8a3 3 0 000 6h8" },
   enrolled: { bg: "#DCFCE7", fg: "#16A34A", d: "M9 12l2 2 4-4 M12 21a9 9 0 110-18 9 9 0 010 18z" },
   regRejected: { bg: "#FEE2E2", fg: "#DC2626", d: "M6 6l12 12 M18 6L6 18" },
+  regCancelled: { bg: "#FEE2E2", fg: "#DC2626", d: "M6 6l12 12 M18 6L6 18" },
   courseDone: { bg: "#FEF3C7", fg: "#D97706", d: "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 01-10 0V4z" },
   course_completed: { bg: "#FEF3C7", fg: "#B45309", d: "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 01-10 0V4z" },
   assigned: { bg: "#CCFBF1", fg: "#0D9488", d: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2 M23 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75" },
@@ -152,7 +153,7 @@ export function goLabel(n) {
   if (t === "ann" || c === "Announcements") return "Read announcement";
   if (t === "certIssued" || t === "certRevoked") return "View certificate";
   if (t === "enrolled" || t === "assigned" || t === "course_assigned" || t === "course_reopened") return "Open course";
-  if (t === "regReceived" || t === "payReview" || t === "regRejected") return "View registration";
+  if (t === "regReceived" || t === "payReview" || t === "regRejected" || t === "regCancelled") return "View registration";
   if (t === "course_completed" || t === "courseDone") return "View results";
   if (c === "Grades") return "View grades";
   return "Open";
