@@ -3,7 +3,7 @@ import { db } from "./firebase-config.js?v=auth10";
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { onDashData, getStudentStore, datasetsReady } from "./student-dash-data.js?v=stu11-r3z";
 import { NotificationBell } from "./NotificationBell.js";
-import { NotificationPanel } from "./NotificationPanel.js?v=r4";
+import { NotificationPanel } from "./NotificationPanel.js?v=r5";
 import { NotificationToast, pushNotificationToast, toastShownBefore } from "./NotificationToast.js?v=r6";
 import { h, create } from "./nv2-h.js";
 export { h };

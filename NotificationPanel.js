@@ -116,7 +116,8 @@ function groupCards(list) {
     if (used.has(n.id)) return;
     const day = bucketDay(n.time);
     const pack = list.filter((x) => !used.has(x.id) && x.type === n.type && x.courseTitle === n.courseTitle && bucketDay(x.time) === day);
-    if (pack.length >= 2 && !n.celebrate) {
+    // Notifications are shown one by one (no grouping).
+    if (false && pack.length >= 2 && !n.celebrate) {
       pack.forEach((x) => used.add(x.id));
       const label = n.category === "Quizzes" ? "quizzes" : n.category === "Homework" ? "homework items" : n.category === "Announcements" ? "announcements" : n.category === "Grades" ? "grades" : n.category.toLowerCase();
       const title = prettyCourse(n);
