@@ -1361,6 +1361,7 @@
     }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
+  <link rel="stylesheet" href="./landing-redesign.css?v=r1" />
 </head>
 <body>
   <script src="./intro-wave.js?v=r1"></script>
@@ -1377,6 +1378,7 @@
       <li><a href="#leadership">Leadership</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#contact">Contact</a></li>
+      <li><a href="./verify.html">Verify certificate</a></li>
       <li class="land-m-auth">
         <a href="./login.html" target="_blank" rel="noopener noreferrer">Login</a>
         <a href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
@@ -1400,6 +1402,8 @@
       <ul class="h-trust" aria-label="Why GHz Academy"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>100% live online</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/></svg>Expert telecom engineers</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>Verifiable certificates</li></ul>
     </div>
   </header>
+    <svg class="hero-wave" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 95C120 10 240 10 360 95S600 180 720 95 960 10 1080 95 1320 180 1440 95" fill="none" stroke="#38bdf8" stroke-width="2"/><path d="M0 112C120 30 240 30 360 112S600 190 720 112 960 30 1080 112 1320 190 1440 112" fill="none" stroke="#6366f1" stroke-width="1.5" opacity=".6"/></svg>
+    <aside class="hero-cert" aria-label="Sample certificate"><span class="hc-tag">Sample certificate</span><h4>CERTIFICATE OF COMPLETION</h4><h3>Your course title</h3><p>Awarded to <b>Your name</b></p><div class="hc-foot"><div><small>Certificate ID</small><b>GHZ-••••-••••</b></div><a class="hc-ok" href="./verify.html">✓ Verify any certificate online</a></div></aside>
   </div>
 
   <div class="nx-wrap"><div id="nextCourse" class="nx-strip" hidden></div></div>
@@ -1472,6 +1476,22 @@
     if(rm||!("IntersectionObserver" in window))return;
     var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){io.disconnect();run();}},{threshold:.4});io.observe(r);})();
   </script>
+
+  <section id="verify" aria-label="Verify a certificate">
+    <div class="wrap vf">
+      <div>
+        <div class="kicker">PROOF, NOT PROMISES</div>
+        <h2>Every certificate can be checked in seconds</h2>
+        <p class="sub">Employers don't have to take your word for it. Enter a certificate ID to confirm it is genuine.</p>
+        <form action="./verify.html" method="get"><input type="text" name="code" placeholder="Certificate ID" aria-label="Certificate ID" autocomplete="off" required /><button type="submit">Verify</button></form>
+      </div>
+      <ul>
+        <li><i>1</i><div><b>Enter the certificate ID</b><span>It is printed on every GHz Academy certificate.</span></div></li>
+        <li><i>2</i><div><b>See the result instantly</b><span>The course, the student and the issue date, straight from the academy's records.</span></div></li>
+        <li><i>3</i><div><b>No login needed</b><span>Anyone, including employers, can verify a certificate.</span></div></li>
+      </ul>
+    </div>
+  </section>
 
   <section id="leadership">
     <div class="wrap">
