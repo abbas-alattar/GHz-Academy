@@ -160,11 +160,15 @@ try {
           <div class="nx-row"><div class="nx-price"><small>Fee</small><b>${esc(moneyLabel(pick) || "Free")}</b></div>
           <div class="nx-acts"><a class="nx-gh" href="./course.html?id=${encodeURIComponent(pick.slug || pick.id)}">Details</a><a class="nx-pri" href="./login.html?tab=signup&course=${encodeURIComponent(pick.id)}">Register now</a></div></div></div>
         <div class="nx-bar"><i></i></div>`;
-      // shown on every page load, 2 seconds after the page loads, for 7 seconds
-      box.hidden = false;
+      // shown 2 seconds after the first page load, for 7 seconds; after that at most once an hour
+      const HOUR = 60 * 60 * 1000, KEY = "ghz-next-course-last";
       const hide = () => { box.classList.remove("nx-show"); box.classList.add("nx-out"); setTimeout(() => { box.hidden = true; }, 500); };
-      const wait = Math.max(0, 2000 - performance.now());
-      setTimeout(() => {
+      const readLast = () => { try { return Number(localStorage.getItem(KEY) || 0) || 0; } catch (_) { return 0; } };
+      const writeLast = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (_) {} };
+      const present = () => {
+        writeLast();
+        box.classList.remove("nx-out");
+        box.hidden = false;
         try {
           const tr = document.querySelector(".h-trust");
           if (window.innerWidth <= 600 && tr && window.scrollY < 80) {
@@ -174,8 +178,12 @@ try {
         } catch (_) {}
         box.classList.add("nx-show");
         const t = setTimeout(hide, 7000);
-        box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); });
-      }, wait);
+        box.querySelector(".nx-x")?.addEventListener("click", () => { clearTimeout(t); hide(); }, { once: true });
+        setTimeout(() => { try { present(); } catch (_) {} }, HOUR);
+      };
+      const since = Date.now() - readLast();
+      if (since >= HOUR) setTimeout(present, Math.max(0, 2000 - performance.now()));
+      else setTimeout(() => { try { present(); } catch (_) {} }, HOUR - since);
       hydrateCovers(box);
     }
   } catch (_) {}
