@@ -21,3 +21,6 @@
 #siteNav .land-auth-reg{justify-content:center!important}
 #siteNav .menu-btn svg{height:24px!important;width:24px!important}
 #siteNav #landAuthSlot .land-auth-reg,#siteNav #landAuthSlot .land-auth-login{margin:0!important}
+
+/* Always reserve the scrollbar's space, so the menu does not shift sideways between long and short pages. */
+html{overflow-y:scroll!important;scrollbar-gutter:stable}
