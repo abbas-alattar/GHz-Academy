@@ -49,6 +49,10 @@ function lpSched(c) {
   const time = tt[0] ? lpClock(tt[0]) + (tt[1] ? " – " + lpClock(tt[1]) : "") : "";
   return [days, time ? time + " (Beirut)" : ""].filter(Boolean).join(" · ");
 }
+function lpBadgeHtml(t) {
+  const i = String(t).indexOf(" · ");
+  return i < 0 ? "<b>" + lpEsc(t) + "</b>" : "<b>" + lpEsc(t.slice(0, i)) + "</b><small>" + lpEsc(t.slice(i + 3)) + "</small>";
+}
 function lpWhen(c) {
   const st = lpMs(c.startDate); const today = new Date(); today.setHours(0, 0, 0, 0);
   if (!Number.isFinite(st)) return { badge: "Scheduled", line: "Dates to be announced", soon: true };
@@ -71,7 +75,7 @@ function lpCard(c, ctx) {
   const taken = Number.isFinite(Number(c.enrolledCount)) && c.enrolledCount !== undefined && c.enrolledCount !== null ? Number(c.enrolledCount) : null;
   const seatTxt = seatsN > 0 ? (taken === null ? `Limited to ${seatsN} seat${seatsN === 1 ? "" : "s"}` : (seatsN - taken <= 0 ? "Full" : `${seatsN - taken} seat${seatsN - taken === 1 ? "" : "s"} left`)) : "";
   return `<article class="lp-card">
-    <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.slug || c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}"><i></i>${lpEsc(w.badge)}</span></a>
+    <a class="lp-cv" href="./course.html?id=${encodeURIComponent(c.slug || c.id)}" aria-label="${lpEsc(c.title || "Course")}">${coverMarkup(c, "lp-cover")}<span class="lp-badge ${w.soon ? "soon" : "on"}">${lpBadgeHtml(w.badge)}</span></a>
     <div class="lp-b">
       ${c.level ? `<span class="lp-lvl">${lpEsc(c.level)}</span>` : ""}
       <h3><a href="./course.html?id=${encodeURIComponent(c.slug || c.id)}">${lpEsc(c.title || "Course")}</a></h3>
@@ -205,7 +209,7 @@ try {
   });
   const want = new URLSearchParams(location.search).get("course");
   if (want) {
-    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=free1");
+    const { openModal, applyCourseParam } = await import("./PublicCoursesV1.js?v=free2");
     const c = list.find((x) => String(x.id) === want || String(x.slug || "").toLowerCase() === want.toLowerCase() || String(x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === want.toLowerCase());
     if (c) location.replace("./course.html?id=" + encodeURIComponent(c.slug || c.id));
     else applyCourseParam(false);

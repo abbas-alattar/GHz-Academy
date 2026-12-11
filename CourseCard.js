@@ -98,7 +98,7 @@ function priceLine(c) {
 function badge(c) {
   const lab = statusLabel(c);
   const k = statusChipKind(c);
-  return `<span class="cc1-badge ${k}">${lab}</span>`;
+  return `<span class="cc1-badge ${k}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
 }
 
 function rememberCourse(id) {

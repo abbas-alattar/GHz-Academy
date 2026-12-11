@@ -48,7 +48,7 @@ function trainers(c) {
 function badge(cOrSt) {
   const c = cOrSt && typeof cOrSt === "object" ? cOrSt : { status: cOrSt };
   const lab = statusLabel(c);
-  return `<span class="pc1-badge ${statusChipKind(c)}">${lab}</span>`;
+  return `<span class="pc1-badge ${statusChipKind(c)}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
 }
 
 function edge(st) {

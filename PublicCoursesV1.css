@@ -437,3 +437,11 @@ body.pc1-lock { overflow: hidden; }
 /* status colours: Scheduled = blue, Ongoing = green */
 .pc1-badge.soon, .pc1-badge.sched-open { background: #dbeafe; color: #1d4ed8; }
 .pc1-badge.sched-closed { background: transparent; color: #1d4ed8; border: 1.5px solid #1d4ed8; }
+
+/* status tag: coloured edge, caps status, detail underneath */
+.pc1-badge { display: inline-flex; flex-direction: column; gap: 1px; align-self: flex-start; padding: 5px 11px 5px 9px; border-radius: 8px; background: #fff; color: #475569; border: 1px solid #e2e8f0; border-left: 4px solid #94a3b8; box-shadow: 0 2px 8px rgba(15,39,71,.10); line-height: 1.2; font-weight: 600; }
+.pc1-badge b { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.pc1-badge small { font-size: .75rem; font-weight: 600; color: #475569; }
+.pc1-badge.soon, .pc1-badge.sched-open, .pc1-badge.sched-closed { background: #fff; border-color: #dbeafe; border-left-color: #2563eb; color: #1d4ed8; }
+.pc1-badge.ongoing, .pc1-badge.open { background: #fff; border-color: #dcfce7; border-left-color: #16a34a; color: #15803d; }
+.pc1-badge.closed { background: #fff; border-color: #ffedd5; border-left-color: #ea580c; color: #c2410c; }

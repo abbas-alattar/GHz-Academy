@@ -109,5 +109,11 @@
 @media (max-width: 960px) { .cc1-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .cc1-grid { grid-template-columns: 1fr; } }
 
-body.page-courses .cc1-badge.soon, body.page-courses .cc1-badge.sched-open { background: #dbeafe; color: #1d4ed8; }
-body.page-courses .cc1-badge.sched-closed { background: transparent; color: #1d4ed8; border: 1.5px solid #1d4ed8; }
+
+/* status tag: coloured edge, caps status, detail underneath */
+.cc1-badge { display: inline-flex; flex-direction: column; gap: 1px; align-self: flex-start; padding: 5px 11px 5px 9px; border-radius: 8px; background: #fff; color: #475569; border: 1px solid #e2e8f0; border-left: 4px solid #94a3b8; box-shadow: 0 2px 8px rgba(15,39,71,.10); line-height: 1.2; font-weight: 600; }
+.cc1-badge b { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.cc1-badge small { font-size: .75rem; font-weight: 600; color: #475569; }
+.cc1-badge.soon, .cc1-badge.sched-open, .cc1-badge.sched-closed { background: #fff; border-color: #dbeafe; border-left-color: #2563eb; color: #1d4ed8; }
+.cc1-badge.ongoing, .cc1-badge.open { background: #fff; border-color: #dcfce7; border-left-color: #16a34a; color: #15803d; }
+.cc1-badge.closed { background: #fff; border-color: #ffedd5; border-left-color: #ea580c; color: #c2410c; }
