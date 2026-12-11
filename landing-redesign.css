@@ -106,3 +106,7 @@ footer .foot-mail svg{width:14px!important;height:14px!important;flex:0 0 14px!i
 @media(max-width:480px){.wa-fab{height:32px!important;padding:0 11px 0 9px!important;font-size:12px!important;right:12px!important}}
 .wa-fab,.wa-fab b{font-size:12.5px!important}
 .wa-fab{height:34px!important}
+
+/* interest form: course dropdown text was clipped and options could be unreadable */
+form.ri-form select,#interestForm select{overflow:visible!important;line-height:1.3!important;padding-top:0!important;padding-bottom:0!important;color:#0b1220!important;text-overflow:clip}
+form.ri-form select option,#interestForm select option{color:#0b1220!important;background:#fff!important;font-size:15px}
