@@ -174,7 +174,7 @@ export function notifyEnrolled({ uid, courseId, courseTitle, again }) {
   if (!uid || !courseId) return Promise.resolve(0);
   return fire(notifyUsers([uid], {
     // Enrolled again after a cancellation: a new id, so the bell rings again.
-    type: "enrolled", sourceId: uid + "_" + courseId + (again ? "_" + Date.now() : ""), courseId, courseTitle,
+    type: "enrolled", sourceId: uid + "_" + courseId + "_" + Date.now(), courseId, courseTitle,
     title: "Enrollment confirmed", message: "You're enrolled in " + (courseTitle || "your course") + ". Welcome!",
     link: "./student.html#courses?course=" + encodeURIComponent(courseId)
   }));
@@ -215,7 +215,7 @@ export function notifyCertificateIssued({ certId, uid, courseId, courseTitle }) 
 export function notifyRegistrationReceived({ regId, courseId, courseTitle, studentName }) {
   if (!regId) return Promise.resolve(0);
   // Confirmation email to the student (does nothing until email-config.js is filled in).
-  import("./email-notify.js?v=r8").then((m) => m.emailRegistrationReceived(regId)).catch(() => {});
+  import("./email-notify.js?v=r9").then((m) => m.emailRegistrationReceived(regId)).catch(() => {});
   return fire(adminUids().then((uids) => notifyUsers(uids, {
     type: "regReceived", sourceId: regId, courseId, courseTitle,
     title: "New registration", message: (studentName || "{actor}") + " registered for " + (courseTitle || "a course"),

@@ -1133,12 +1133,16 @@
         batch.update(doc(db,"registrations", r.id), { status:"enrolled", confirmedBy: auth.currentUser.uid, confirmedAt: serverTimestamp(), receiptNo });
         batch.set(doc(db,"enrollments", enId(r)), { uid:r.uid, courseId:r.courseId, studentName:r.studentName||"", studentEmail:r.studentEmail||"", studentId:r.studentId||"", enrolledAt: serverTimestamp() });
         await batch.commit();
-        import("./notify.js?v=r10").then((m) => m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", again: !!(r.receiptEmailedAt || r.confirmedAt) })).catch(() => {});
-        // Receipt email to the student (does nothing until email-config.js is filled in); remember it was sent.
-        import("./email-notify.js?v=r8").then(async (m) => {
+        import("./notify.js?v=r11").then(async (m) => {
+          const n = await m.notifyEnrolled({ uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", again });
+          if (!n) toast("Enrolled, but the student's notification could not be saved.", "err");
+        }).catch(() => toast("Enrolled, but the student's notification could not be saved.", "err"));
+        // Receipt email to the student; a re-enrollment sends a fresh one.
+        import("./email-notify.js?v=r9").then(async (m) => {
           const sent = await m.emailReceipt({ ...r, receiptNo, confirmedAt: now, receiptEmailedAt: null });
           if (sent) { try { await updateDoc(doc(db,"registrations", r.id), { receiptEmailedAt: serverTimestamp() }); } catch (_) {} }
-        }).catch(() => {});
+          else toast("Enrolled, but the confirmation email could not be sent.", "err");
+        }).catch(() => toast("Enrolled, but the confirmation email could not be sent.", "err"));
         if (!opts.quiet) toast("Enrollment confirmed.");
         if (!opts.noReload) await load();
         return true;
@@ -1168,7 +1172,7 @@
         batch.delete(doc(db,"enrollments", enId(r)));
         await batch.commit();
         import("./notify.js?v=r4").then((m) => m.notifyRegistrationRejected({ regId: r.id, uid: r.uid, courseId: r.courseId, courseTitle: r.courseTitle || "", note })).catch(() => {});
-        import("./email-notify.js?v=r8").then((m) => m.emailRegistrationRejected(r, note)).catch(() => {});
+        import("./email-notify.js?v=r9").then((m) => m.emailRegistrationRejected(r, note)).catch(() => {});
         if (!opts.quiet) toast("Rejected.");
         if (!opts.noReload) await load();
         return true;

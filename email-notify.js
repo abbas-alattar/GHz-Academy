@@ -99,8 +99,12 @@ export async function emailReceipt(r) {
     if (!studentId && r.uid) {
       try { const us = await getDoc(doc(db, "users", r.uid)); if (us.exists()) studentId = us.data().studentId || ""; } catch (_) {}
     }
+    let toEmail = r.studentEmail || "";
+    if (!okEmail(toEmail) && r.uid) {
+      try { const us = await getDoc(doc(db, "users", r.uid)); if (us.exists()) toEmail = us.data().email || ""; } catch (_) {}
+    }
     return await send("receipt", {
-      to_email: clip(r.studentEmail, 200),
+      to_email: clip(toEmail, 200),
       student_name: clip(r.studentName || "Student", 120),
       student_id: clip(studentId, 40),
       receipt_no: clip(r.receiptNo, 60),
