@@ -44,10 +44,13 @@
     body.page-verify .brand .ghz { color: #fff !important; }
     body.page-verify .brand .acad { color: #2EC8FF !important; }
     body.page-verify #landAuthSlot a { white-space: nowrap; width: auto; }
-    .vf-hero { background: linear-gradient(135deg, #0F2747 0%, #123a66 60%, #1d4ed8 140%); color: #fff; }
-    .vf-hero-in { width: min(1120px, 92%); margin: 0 auto; padding: 40px 0 44px; }
-    .vf-hero h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(1.8rem, 3.6vw, 2.4rem); margin: 0 0 8px; color: #fff; }
-    .vf-hero p { margin: 0; color: #cfe0f3; font-size: 1.05rem; }
+    /* Same banner box as the "Explore our courses" page: same size, colours and type. */
+    .vf-hero { position: relative; isolation: isolate; overflow: hidden; width: 100%; background: linear-gradient(90deg, #0B1B33 0%, #1E3A8A 100%); color: #fff; padding: 28px 0; min-height: 200px; display: flex; align-items: center; box-sizing: border-box; }
+    .vf-hero::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 55% 80% at 92% 50%, rgba(56, 189, 248, .25), transparent 70%); }
+    .vf-hero-in { position: relative; z-index: 2; width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: 24px; box-sizing: border-box; text-align: left; }
+    .vf-hero h1 { font-family: "Space Grotesk", sans-serif; font-size: 32px; font-weight: 700; color: #fff; margin: 0 0 8px; line-height: 1.15; }
+    .vf-hero p { color: #E2E8F0; font-size: 17px; line-height: 1.6; max-width: 640px; margin: 0; }
+    @media (max-width: 640px) { .vf-hero { min-height: 160px; padding: 20px 0; } .vf-hero h1 { font-size: 26px; } }
     .vf-main { flex: 1 0 auto; width: min(640px, 92%); margin: 0 auto; padding: 32px 0 64px; box-sizing: border-box; }
     .vf-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(15,39,71,.04); }
     .vf-card .toolbar { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 10px; align-items: stretch; margin: 0; }
@@ -56,7 +59,7 @@
     .vf-card #code, .vf-card #go { margin: 0 !important; align-self: stretch; }
     .vf-card .kpi strong { font-size: 1.05rem; line-height: 1.4; }
     .vf-card .kpi { padding: 14px 16px; }
-    @media (max-width: 760px) { .vf-hero-in { padding: 28px 0 32px; } .vf-main { padding: 18px 0 20px; } .vf-card { padding: 18px; } }
+    @media (max-width: 760px) { .vf-main { padding: 18px 0 20px; } .vf-card { padding: 18px; } }
   </style>
   <link rel="stylesheet" href="./site-nav.css?v=r4" />
 </head>
