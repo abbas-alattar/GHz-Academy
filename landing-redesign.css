@@ -97,3 +97,12 @@
 /* Landing page only: the menu floats over the photo with no background; it turns solid once you scroll. */
 #siteNav:not(.site-header):not(.scrolled){background:transparent!important;border-bottom-color:transparent!important;box-shadow:none!important}
 .land-auth-ph{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+
+/* smaller footer contact links and floating WhatsApp button */
+footer .foot-mail{font-size:13px!important;gap:7px!important;margin-top:9px!important;font-weight:500!important}
+footer .foot-mail svg{width:14px!important;height:14px!important;flex:0 0 14px!important}
+.wa-fab{height:36px!important;padding:0 13px 0 11px!important;gap:7px!important;border-radius:11px!important;font-size:13px!important;right:16px!important;bottom:16px!important;box-shadow:0 6px 16px rgba(15,39,71,.25)!important}
+.wa-fab .wa-ico{width:16px!important;height:16px!important;flex-basis:16px!important}
+@media(max-width:480px){.wa-fab{height:32px!important;padding:0 11px 0 9px!important;font-size:12px!important;right:12px!important}}
+.wa-fab,.wa-fab b{font-size:12.5px!important}
+.wa-fab{height:34px!important}
