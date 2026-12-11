@@ -1,0 +1,46 @@
+/* ---- "Why GHz" name section ---- */
+#name{background:radial-gradient(ellipse at 15% 0,#12337a 0,#07142f 55%,#050d1f 100%);color:#e8eefc;padding:88px 0;position:relative;overflow:hidden}
+#name .kicker{color:#38bdf8}
+#name h1{color:#fff;font-size:40px;letter-spacing:-.02em;line-height:1.1;margin:10px 0 16px;max-width:640px}
+#name .nm-top{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+#name .nm-lede{color:#b6c3dd;line-height:1.65;font-size:17px;max-width:560px;margin:0 0 22px}
+#name .nm-eq{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px 20px;width:max-content;max-width:100%}
+#name .nm-eq b{font:700 26px "Space Grotesk",sans-serif;color:#fff}
+#name .nm-eq b:nth-of-type(2){background:linear-gradient(90deg,#60a5fa,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+#name .nm-eq span{color:#7dd3fc;font-weight:700;font-size:22px}
+#name .nm-eq em{font-style:normal;color:#9fb3cf;font-size:14px}
+#name .nm-scope{position:relative;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,13,31,.6);box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden;height:240px}
+#name .nm-scope svg{position:absolute;inset:0;width:100%;height:100%}
+#name .nm-grid path{stroke:rgba(148,197,255,.12);stroke-width:1;fill:none}
+#name .nm-w path{fill:none;stroke:url(#nmg);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(56,189,248,.6))}
+#name .nm-w2 path{stroke-width:2;opacity:.55}
+#name .nm-w1{animation:nmSlide 6s linear infinite}
+#name .nm-w2{animation:nmSlide 3s linear infinite}
+@keyframes nmSlide{from{transform:translateX(0)}to{transform:translateX(-150px)}}
+#name .nm-w2{animation-name:nmSlide2}
+@keyframes nmSlide2{from{transform:translateX(0)}to{transform:translateX(-74px)}}
+#name .nm-tag{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7dd3fc;font-weight:700}
+#name .nm-spec{margin-top:54px}
+#name .nm-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+#name .nm-bar i{display:block;height:100%}
+#name .nm-bar .b1{width:21%;background:#2563eb}#name .nm-bar .b2{width:15%;background:#38bdf8}#name .nm-bar .b3{width:25%;background:#818cf8}#name .nm-bar .b4{width:19%;background:#22d3ee}
+#name .nm-axis{display:flex;justify-content:space-between;color:#7f93b5;font-size:12px;margin-top:8px}
+#name .nm-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#name .nm-list li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px;display:grid;gap:4px;border-top:3px solid var(--c)}
+#name .nm-list .c1{--c:#2563eb}#name .nm-list .c2{--c:#38bdf8}#name .nm-list .c3{--c:#818cf8}#name .nm-list .c4{--c:#22d3ee}
+#name .nm-list i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#06142e;font-weight:800;font-size:13px;margin-bottom:6px}
+#name .nm-list b{color:#fff;font-size:17px}
+#name .nm-list small{color:#7dd3fc;font-weight:600;font-size:13px}
+#name .nm-list span{color:#b6c3dd;font-size:14px;line-height:1.5;margin-top:4px}
+#name .nm-close{margin:30px 0 0;text-align:center;color:#d6e0f5;font:600 18px "Space Grotesk",sans-serif}
+@media(max-width:980px){#name .nm-top{grid-template-columns:1fr;gap:28px}#name .nm-list{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){#name{padding:56px 0}#name h1{font-size:28px}#name .nm-list{grid-template-columns:1fr}#name .nm-scope{height:180px}#name .nm-eq b{font-size:21px}#name .nm-axis span:nth-child(2){display:none}}
+@media(prefers-reduced-motion:reduce){#name .nm-w1,#name .nm-w2{animation:none}}
+#name .nm-top>*{min-width:0}
+#name .nm-eq{width:auto}
+@media(max-width:560px){#name .nm-eq{gap:4px 10px}#name .nm-eq em{flex-basis:100%}}
+#name{padding-top:72px}
+body.page-whyghz{background:#050d1f!important}
+#name .wrap{width:min(1160px,100% - 48px);margin:0 auto}
+#name .kicker{font:700 13px "IBM Plex Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+#name{padding-bottom:88px}

@@ -1361,7 +1361,7 @@
     }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
-  <link rel="stylesheet" href="./landing-redesign.css?v=r20" />
+  <link rel="stylesheet" href="./landing-redesign.css?v=r21" />
   <link rel="stylesheet" href="./site-nav.css?v=r7" />
 </head>
 <body>
@@ -1376,7 +1376,7 @@
       <li><a class="on" href="#home">Home</a></li>
       <li><a href="./courses.html" target="_blank" rel="noopener">Courses</a></li>
       <li><a href="#about">About</a></li>
-      <li><a href="#name">Why GHz</a></li>
+      <li><a href="./why-ghz.html">Why GHz</a></li>
       <li><a href="#leadership">Leadership</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#contact">Contact</a></li>
@@ -1495,39 +1495,6 @@
     if(rm||!("IntersectionObserver" in window))return;
     var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){io.disconnect();run();}},{threshold:.4});io.observe(r);})();
   </script>
-
-  <section id="name" aria-labelledby="nameTitle">
-    <div class="wrap nm">
-      <div class="nm-top">
-        <div>
-          <div class="kicker">THE NAME</div>
-          <h2 id="nameTitle">Why “GHz”? Because that is where modern telecom lives.</h2>
-          <p class="nm-lede">One gigahertz is one billion wave cycles every second. Every call, video and message on your phone travels on radio waves in this range. We named the academy after the unit the whole industry is measured in.</p>
-          <div class="nm-eq"><b>1 GHz</b><span>=</span><b>1,000,000,000</b><em>cycles every second</em></div>
-        </div>
-        <div class="nm-scope" aria-hidden="true">
-          <svg viewBox="0 0 600 200" preserveAspectRatio="none">
-            <defs><linearGradient id="nmg" x1="0" x2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".6" stop-color="#38bdf8"/><stop offset="1" stop-color="#a5f3fc"/></linearGradient></defs>
-            <g class="nm-grid"><path d="M0 100H600M0 40H600M0 160H600M100 0V200M200 0V200M300 0V200M400 0V200M500 0V200"/></g>
-            <g class="nm-w nm-w1"><path d="M0 100c25-70 50-70 75 0s50 70 75 0 50-70 75 0 50 70 75 0 50-70 75 0 50 70 75 0 50-70 75 0 50 70 75 0 50-70 75 0 50 70 75 0 50-70 75 0 50 70 75 0 50-70 75 0 50 70 75 0" /></g>
-            <g class="nm-w nm-w2"><path d="M0 100c12-45 25-45 37 0s25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0 25-45 37 0 25 45 37 0" /></g>
-          </svg>
-          <span class="nm-tag">1 second</span>
-        </div>
-      </div>
-      <div class="nm-spec" aria-label="Where telecom technologies sit on the radio spectrum">
-        <div class="nm-bar"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
-        <div class="nm-axis"><span>0.7 GHz</span><span>3.5 GHz</span><span>24 GHz</span><span>100 GHz</span></div>
-        <ul class="nm-list">
-          <li class="c1"><i>1</i><b>LTE</b><small>0.7 to 2.6 GHz</small><span>Mobile broadband as we use it every day.</span></li>
-          <li class="c2"><i>2</i><b>5G mid-band</b><small>about 3.5 GHz</small><span>More capacity and speed in the same coverage.</span></li>
-          <li class="c3"><i>3</i><b>6G research</b><small>7 to 24 GHz and beyond</small><span>The next frontier that engineers are studying now.</span></li>
-          <li class="c4"><i>4</i><b>5G millimeter wave</b><small>24 to 40 GHz</small><span>Very high speeds over short distances.</span></li>
-        </ul>
-      </div>
-      <p class="nm-close">Our courses follow that spectrum, from LTE to 5G and toward 6G.</p>
-    </div>
-  </section>
 
   <section id="verify" aria-label="Verify a certificate">
     <div class="wrap vf">
@@ -1772,7 +1739,7 @@
             <div class="foot-2">
               <a href="./courses.html" target="_blank" rel="noopener noreferrer">Courses</a>
               <a href="#about">About</a>
-              <a href="#name">Why GHz</a>
+              <a href="./why-ghz.html">Why GHz</a>
               <a href="#leadership">Leadership</a>
               <a href="#faq">FAQ</a>
               <a href="./verify.html" target="_blank" rel="noopener noreferrer">Verify a certificate</a>
