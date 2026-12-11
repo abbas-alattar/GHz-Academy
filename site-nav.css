@@ -24,3 +24,20 @@
 
 /* Always reserve the scrollbar's space, so the menu does not shift sideways between long and short pages. */
 html{overflow-y:scroll!important;scrollbar-gutter:stable}
+
+/* Phone menu: one clean look on every public page */
+@media (max-width:767px){
+  body.land-menu-open #siteNav,body.land-menu-open #siteNav.scrolled{background:#0f2747!important;box-shadow:none!important}
+  #siteNav .nav-pill{display:none!important}
+  nav#siteNav #navLinks li{border-bottom:1px solid rgba(255,255,255,.1)!important}
+  nav#siteNav #navLinks li:last-child{border-bottom:0!important}
+  nav#siteNav #navLinks>li>a{height:54px!important;min-height:54px!important;padding:0 6px!important;font-size:17px!important;font-weight:500!important;justify-content:space-between!important;width:100%!important;box-sizing:border-box!important;color:#e8eefc!important;background:none!important;border-radius:0!important;margin:0!important}
+  nav#siteNav #navLinks>li>a::after{content:"\203A";font-size:22px;line-height:1;color:#5f7aa3}
+  nav#siteNav #navLinks>li>a.on{color:#38bdf8!important;background:none!important;box-shadow:inset 3px 0 0 #38bdf8;padding-left:14px!important}
+  nav#siteNav #navLinks>li>a.on::after{color:#38bdf8}
+  nav#siteNav #navLinks .land-m-auth{border:0!important;gap:12px!important;padding:20px 0 10px!important;margin:auto 0 0!important}
+  nav#siteNav #navLinks .land-m-auth a{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;height:50px!important;border-radius:12px!important;font-size:16px!important;font-weight:600!important;margin:0!important;padding:0!important}
+  nav#siteNav #navLinks .land-m-auth a::after{content:none!important}
+  nav#siteNav #navLinks .land-m-auth a:first-child{background:transparent!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}
+  nav#siteNav #navLinks .land-m-auth a:last-child{background:linear-gradient(135deg,#2563eb,#1d8ff5)!important;border:0!important;color:#fff!important;box-shadow:0 6px 18px rgba(37,99,235,.35)}
+}

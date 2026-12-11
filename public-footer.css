@@ -171,3 +171,13 @@ footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !importan
       .foot-pay .pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
       .foot-pay .pay-cards img { width: 100% !important; height: 40px !important; }
     }
+
+/* Phone: payment logos in one tidy grid, all tiles the same size */
+@media (max-width:760px){
+  footer .foot-pay{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin-top:22px!important;padding-top:18px!important}
+  footer .foot-pay>span:first-child{grid-column:1/-1!important;text-align:center!important;margin:0 0 2px!important;color:#94A3B8!important;font-size:.72rem!important;letter-spacing:.14em!important}
+  footer .foot-pay .pay-soon{grid-column:1/-1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;gap:6px!important;margin:0!important}
+  footer .foot-pay .pay-cards{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;width:100%!important;padding:0!important;background:none!important}
+  footer .foot-pay .pay-cards img,footer .foot-pay>img{width:100%!important;max-width:none!important;height:52px!important;box-sizing:border-box!important;object-fit:contain!important;background:#fff!important;border-radius:10px!important;padding:8px 14px!important;margin:0!important}
+  footer .foot-pay .pay-soon em{align-self:center!important;font-style:normal!important;font-size:10px!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#7DD3FC!important;background:rgba(46,200,255,.1)!important;border:1px solid rgba(46,200,255,.3)!important;border-radius:999px!important;padding:3px 10px!important;position:static!important;margin:0!important}
+}

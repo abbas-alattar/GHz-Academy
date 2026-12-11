@@ -118,3 +118,8 @@ form.ri-form select option,#interestForm select option{color:#0b1220!important;b
 #about .why-copy>*:first-child{margin-top:0}
 #about{padding-top:72px!important;padding-bottom:72px!important}
 @media(max-width:720px){#about{padding-top:56px!important;padding-bottom:56px!important}}
+
+/* Phone: landing header is solid navy while the menu is open */
+@media (max-width:767px){
+  body.land-menu-open #siteNav:not(.site-header),body.land-menu-open #siteNav:not(.site-header):not(.scrolled){background:#0f2747!important;box-shadow:none!important}
+}
