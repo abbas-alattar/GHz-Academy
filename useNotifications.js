@@ -76,7 +76,7 @@ export function dedupeItems(list) {
   if (cdrop.size) out = out.filter((n) => !cdrop.has(n));
   // A saved "cancelled" notice replaces the one derived from the registration itself (no duplicates).
   const saved = new Set(out.filter((n) => n.type === "regCancelled").map((n) => String(n.courseId || n.courseTitle || "")));
-  if (saved.size) out = out.filter((n) => !(n.type === "regRejected" && n.title === "Registration cancelled" && (saved.has(String(n.courseId || "")) || saved.has(String(n.courseTitle || "")))));
+  if (saved.size) out = out.filter((n) => !(n.type === "regRejected" && n.title === "Registration cancelled" && (saved.has(String(n.courseId || "")) || saved.has(String(n.courseTitle || ""))) && out.some((m) => m.type === "regCancelled" && Math.abs(m.time - n.time) < 300000 && String(m.courseId || m.courseTitle || "") === String(n.courseId || n.courseTitle || ""))));
   return out;
 }
 
@@ -130,6 +130,12 @@ function buildStudentItemsFromStore(uid, store) {
     const t = r.courseTitle || titles[r.courseId] || r.courseId || "course";
     const rid = encodeURIComponent(r.id);
     const stt = String(r.status || "");
+    // History stays: a registration that was cancelled earlier and later re-opened keeps its cancellation notice.
+    const cMs = msOf(r.cancelledAt);
+    if (cMs && stt !== "cancelled" && stt !== "rejected") {
+      const wasRejected = !!(r.rejectNote || r.rejectReason);
+      keep(item("regRejected", r.id + "_c" + cMs, cMs, wasRejected ? "Registration not approved" : "Registration cancelled", wasRejected ? "Your registration for " + t + " was not approved." : "Your registration for " + t + " was cancelled", t, "./student.html#regs?item=" + rid, { courseId: r.courseId }));
+    }
     if (stt !== "cancelled" && (enrolledCourses.has(r.courseId) || stt === "confirmed" || r.confirmedAt)) return;
     if (stt === "pending_payment" || stt === "pending") {
       keep(item("regReceived", r.id, msOf(r.createdAt), "Registration received", "Registration received for " + t + ". " + (Number(r.amount) > 0 ? "Complete your payment to confirm your seat." : "The academy will review it and confirm your seat."), t, "./student.html#regs?item=" + rid, { courseId: r.courseId, regId: r.id }));
