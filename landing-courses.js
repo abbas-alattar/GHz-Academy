@@ -56,7 +56,7 @@ function lpWhen(c) {
   const nice = new Date(st).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   if (d > 0) return { badge: d === 1 ? "Scheduled · Starts tomorrow" : "Scheduled · Starts in " + d + " days", line: "Starts " + nice, soon: true };
   if (d === 0) return { badge: "Scheduled · Starts today", line: "Starts " + nice, soon: true };
-  return { badge: "Ongoing · open to join", line: "Started " + nice, soon: false };
+  return { badge: "Ongoing · Open to join", line: "Started " + nice, soon: false };
 }
 function lpCard(c, ctx) {
   const w = lpWhen(c);

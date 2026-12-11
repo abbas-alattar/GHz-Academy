@@ -108,3 +108,6 @@
 .cc1-btn.ghost { background: #fff; color: #0b2748; border: 1px solid #c9d7e8; }
 @media (max-width: 960px) { .cc1-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .cc1-grid { grid-template-columns: 1fr; } }
+
+body.page-courses .cc1-badge.soon, body.page-courses .cc1-badge.sched-open { background: #dbeafe; color: #1d4ed8; }
+body.page-courses .cc1-badge.sched-closed { background: transparent; color: #1d4ed8; border: 1.5px solid #1d4ed8; }

@@ -433,3 +433,7 @@ body.pc1-lock { overflow: hidden; }
 
 /* Courses page cards: price reads as a headline number */
 .pc1-page .v2-price { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.15rem; color: #0F2747; letter-spacing: -.01em; }
+
+/* status colours: Scheduled = blue, Ongoing = green */
+.pc1-badge.soon, .pc1-badge.sched-open { background: #dbeafe; color: #1d4ed8; }
+.pc1-badge.sched-closed { background: transparent; color: #1d4ed8; border: 1.5px solid #1d4ed8; }
