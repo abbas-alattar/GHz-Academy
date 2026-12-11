@@ -90,3 +90,7 @@
 @media(max-width:860px){#leadership .lead-row{grid-template-columns:1fr!important}#leadership .inst{grid-template-columns:80px 1fr!important;padding:20px!important}#leadership .inst .photo-wrap,#leadership .inst .photo-wrap img{width:80px!important;height:100px!important}}
 #leadership .inst .photo-wrap:before,#leadership .inst .photo-wrap:after{display:none!important}
 
+
+/* Landing page only: the menu floats over the photo with no background; it turns solid once you scroll. */
+#siteNav:not(.site-header):not(.scrolled){background:transparent!important;border-bottom-color:transparent!important;box-shadow:none!important}
+.land-auth-ph{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
