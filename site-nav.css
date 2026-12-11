@@ -1,0 +1,7 @@
+/* One top menu for every public page (landing, courses, course, verify). Loaded last so it wins. */
+#siteNav{background:#0f2747!important;border-bottom:1px solid rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important;height:72px!important}
+#siteNav .brand .ghz{color:#fff!important}#siteNav .brand .acad{color:#2ec8ff!important}
+#siteNav .nav-mid{gap:4px!important;padding:4px!important;font-family:"IBM Plex Sans",sans-serif!important}
+#siteNav .nav-mid a{font-family:"IBM Plex Sans",sans-serif!important;font-size:13.44px!important;font-weight:400!important;letter-spacing:normal!important;padding:0 12px!important;height:30px!important;display:inline-flex!important;align-items:center!important;line-height:1!important;border-radius:999px!important;color:#fff!important;background:none!important}
+#siteNav .nav-mid a.on{color:#fff!important;background:#143d61!important}
+#siteNav .nav-pill{background:#143d61!important;border-radius:999px!important;transition:none!important}

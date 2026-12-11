@@ -1361,7 +1361,8 @@
     }
 </style>
   <script>try{if(sessionStorage.getItem("ghz-intro")!=="1"){document.documentElement.classList.add("ghz-intro");setTimeout(function(){document.documentElement.classList.remove("ghz-intro")},4000);}}catch(e){}</script>
-  <link rel="stylesheet" href="./landing-redesign.css?v=r8" />
+  <link rel="stylesheet" href="./landing-redesign.css?v=r9" />
+  <link rel="stylesheet" href="./site-nav.css?v=r3" />
 </head>
 <body>
   <script src="./intro-wave.js?v=r1"></script>
@@ -1378,7 +1379,7 @@
       <li><a href="#leadership">Leadership</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li><a href="#contact">Contact</a></li>
-      <li><a href="./verify.html">Verify certificate</a></li>
+      <li><a href="./verify.html" target="_blank" rel="noopener">Verify certificate</a></li>
       <li class="land-m-auth">
         <a href="./login.html" target="_blank" rel="noopener noreferrer">Login</a>
         <a href="./login.html?tab=signup" target="_blank" rel="noopener noreferrer">Register</a>
@@ -1419,7 +1420,7 @@
         </div>
         <svg class="hc-seal" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="hcArc" d="M60 60 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0"/></defs><circle cx="60" cy="60" r="56" fill="#0f2a5e"/><circle cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="60" cy="60" r="31" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2 3"/><text font-size="10" font-weight="700" letter-spacing="3" fill="#fff"><textPath href="#hcArc" startOffset="0">GHZ ACADEMY · VERIFIED CERTIFICATE ·</textPath></text><path d="M44 61l11 11 21-23" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
-      <a class="hc-ok" href="./verify.html">✓ Every certificate can be verified online</a>
+      <a class="hc-ok" href="./verify.html" target="_blank" rel="noopener">✓ Every certificate can be verified online</a>
     </aside>
   </div>
 
@@ -1500,7 +1501,7 @@
         <div class="kicker">PROOF, NOT PROMISES</div>
         <h2>Every certificate can be checked in seconds</h2>
         <p class="sub">Employers don't have to take your word for it. Enter a certificate ID to confirm it is genuine.</p>
-        <form action="./verify.html" method="get"><input type="text" name="code" placeholder="Certificate ID" aria-label="Certificate ID" autocomplete="off" required /><button type="submit">Verify</button></form>
+        <form action="./verify.html" method="get" target="_blank"><input type="text" name="code" placeholder="Certificate ID" aria-label="Certificate ID" autocomplete="off" required /><button type="submit">Verify</button></form>
       </div>
       <ul>
         <li><i>1</i><div><b>Enter the certificate ID</b><span>It is printed on every GHz Academy certificate.</span></div></li>

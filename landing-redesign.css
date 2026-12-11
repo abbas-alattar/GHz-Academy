@@ -90,7 +90,3 @@
 @media(max-width:860px){#leadership .lead-row{grid-template-columns:1fr!important}#leadership .inst{grid-template-columns:80px 1fr!important;padding:20px!important}#leadership .inst .photo-wrap,#leadership .inst .photo-wrap img{width:80px!important;height:100px!important}}
 #leadership .inst .photo-wrap:before,#leadership .inst .photo-wrap:after{display:none!important}
 
-/* ---- Same top menu as courses / verify / course pages (solid bar, same link colour) ---- */
-#siteNav{background:#0f2747!important;border-bottom:1px solid rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
-#siteNav .nav-mid a{color:#fff!important}
-#siteNav .nav-pill{background:#143d61!important}
