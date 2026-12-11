@@ -44,3 +44,27 @@ body.page-whyghz{background:#050d1f!important}
 #name .wrap{width:min(1160px,100% - 48px);margin:0 auto}
 #name .kicker{font:700 13px "IBM Plex Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase}
 #name{padding-bottom:88px}
+
+/* white background version */
+body.page-whyghz{background:#fff!important}
+#name{background:#fff;color:#0b1220}
+#name .kicker{color:#2563eb}
+#name h1{color:#0b1220}
+#name .nm-lede{color:#475569}
+#name .nm-eq{background:#f1f5fd;border-color:#dbe5f5}
+#name .nm-eq b{color:#0b1220}
+#name .nm-eq b:nth-of-type(2){background:linear-gradient(90deg,#1d4ed8,#0ea5e9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#name .nm-eq span{color:#2563eb}
+#name .nm-eq em{color:#64748b}
+#name .nm-scope{background:linear-gradient(160deg,#0f2747,#0b1e3a);border-color:#0f2747;box-shadow:0 24px 50px -20px rgba(15,39,71,.45)}
+#name .nm-bar{background:#e8eef9}
+#name .nm-axis{color:#64748b}
+#name .nm-list li{background:#fff;border-color:#e2e8f0;border-top-color:var(--c);box-shadow:0 10px 30px rgba(15,23,42,.06)}
+#name .nm-list i{color:#fff}
+#name .nm-list .c2 i{color:#06344f}
+#name .nm-list b{color:#0b1220}
+#name .nm-list small{color:#1d4ed8}
+#name .nm-list span{color:#475569}
+#name .nm-close{color:#0f2747}
+body.page-whyghz{min-height:100vh;display:flex;flex-direction:column}
+body.page-whyghz #name{flex:1 0 auto}
