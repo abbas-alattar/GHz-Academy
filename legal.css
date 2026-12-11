@@ -98,3 +98,5 @@ body.lg { margin:0; background:#F4F7FB; color:#0F172A; font-family:"IBM Plex San
   .lg-tbl td[data-label]::before { content:attr(data-label); display:block; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#64748B; margin-bottom:2px; }
 }
 @media print { .lg-tbl-wrap { break-inside:avoid; } }
+.lg-hero-in .lg-switch { width:max-content; max-width:100%; margin-bottom:22px; }
+@media (max-width:640px){ .lg-hero-in .lg-switch { width:100%; } }

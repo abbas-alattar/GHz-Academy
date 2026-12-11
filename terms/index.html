@@ -27,20 +27,42 @@
   <link rel="manifest" href="../site.webmanifest" />
   <meta name="theme-color" content="#0B1E3A" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../legal.css?v=3" />
+  <link rel="stylesheet" href="../portal-public.css?v=r2" />
+  <link rel="stylesheet" href="../public-header.css?v=r14" />
+  <link rel="stylesheet" href="../site-nav.css?v=r7" />
+  <link rel="stylesheet" href="../legal.css?v=5" />
 </head>
-<body class="lg">
-  <header class="lg-top">
-    <div class="lg-top-in">
-      <a class="lg-brand" href="../index.html" aria-label="GHz Academy home"><svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg><span class="ghz">GHz</span> <span class="acad">Academy</span></a>
+<body class="lg pc1-page">
+  <nav id="siteNav" class="site-header">
+    <a class="brand" href="../index.html" aria-label="GHz Academy">
+      <svg viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M2 11c3-8 7-8 10 0s7 8 10 0 7-8 10 0 4 6 6 0" stroke="#2EC8FF" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span class="ghz">GHz</span> <span class="acad">Academy</span>
+    </a>
+    <ul class="nav-mid" id="navLinks">
+      <span class="nav-pill" id="navPill" aria-hidden="true"></span>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../courses.html">Courses</a></li>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../index.html#leadership">Leadership</a></li>
+      <li><a href="../index.html#faq">FAQ</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+      <li><a href="../verify.html">Verify certificate</a></li>
+      <li class="land-m-auth">
+        <a href="../login.html">Login</a>
+        <a href="../login.html?tab=signup">Register</a>
+      </li>
+    </ul>
+    <div class="nav-right">
+      <div id="landAuthSlot" data-login-label="Log in" aria-live="polite"></div>
+      <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </nav>
+  <div class="lg-hero">
+    <div class="lg-hero-in">
       <nav class="lg-switch" aria-label="Legal pages">
         <a href="../terms/" aria-current="page">Terms &amp; Conditions</a>
         <a href="../privacy/">Privacy Policy</a>
       </nav>
-    </div>
-  </header>
-  <div class="lg-hero">
-    <div class="lg-hero-in">
       <p class="lg-kicker">Legal</p>
       <h1>Terms &amp; Conditions</h1>
       <p class="lg-updated">Last updated: 1 December 2026</p>
@@ -114,5 +136,13 @@
     </div>
   </footer>
   <a class="lg-totop" href="#" aria-label="Back to top">↑</a>
+  <script>
+    (function(){var s=document.getElementById("landAuthSlot");if(!s)return;
+      function fix(){s.querySelectorAll('a[href^="./"]').forEach(function(a){a.setAttribute("href","."+a.getAttribute("href"));});}
+      new MutationObserver(fix).observe(s,{childList:true,subtree:true});fix();})();
+  </script>
+  <script src="../public-scroll.js"></script>
+  <script type="module" src="../landing-header-auth.js?v=auth11-r7"></script>
+  <script src="../public-menu.js?v=r2"></script>
 </body>
 </html>
