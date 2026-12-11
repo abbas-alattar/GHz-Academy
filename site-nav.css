@@ -5,3 +5,11 @@
 #siteNav .nav-mid a{font-family:"IBM Plex Sans",sans-serif!important;font-size:13.44px!important;font-weight:400!important;letter-spacing:normal!important;padding:0 12px!important;height:30px!important;display:inline-flex!important;align-items:center!important;line-height:1!important;border-radius:999px!important;color:#fff!important;background:none!important}
 #siteNav .nav-mid a.on{color:#fff!important;background:#143d61!important}
 #siteNav .nav-pill{background:#143d61!important;border-radius:999px!important;transition:none!important}
+
+/* Login / Register buttons: identical on every public page (desktop widths) */
+@media (min-width:1101px){
+#siteNav #landAuthSlot{display:flex!important;align-items:center!important;gap:10px!important}
+#siteNav .land-auth-login,#siteNav .land-auth-reg{font-family:"IBM Plex Sans",sans-serif!important;font-size:14.5px!important;font-weight:600!important;height:38px!important;padding:0 18px!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;margin:0!important;white-space:nowrap!important;text-decoration:none!important;box-sizing:border-box!important;width:auto!important;line-height:1!important}
+#siteNav .land-auth-login{color:#fff!important;background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:none!important}
+#siteNav .land-auth-reg{color:#fff!important;background:linear-gradient(135deg,#2563eb,#1d8ff5)!important;border:0!important;box-shadow:0 4px 14px rgba(37,99,235,.35)!important}
+}
