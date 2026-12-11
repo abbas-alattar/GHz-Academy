@@ -100,3 +100,9 @@ body.lg { margin:0; background:#F4F7FB; color:#0F172A; font-family:"IBM Plex San
 @media print { .lg-tbl-wrap { break-inside:avoid; } }
 .lg-hero-in .lg-switch { width:max-content; max-width:100%; margin-bottom:22px; }
 @media (max-width:640px){ .lg-hero-in .lg-switch { width:100%; } }
+/* site footer on legal pages: keep link colours from the shared footer */
+body.lg .site-footer a { color:#CBD5E1; text-decoration:none; }
+body.lg .site-footer a:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
+body.lg .site-footer .foot-mail { color:#E2E8F0; font-weight:500; font-size:13px; }
+body.lg .site-footer .foot-mail:hover { color:#2EC8FF; text-decoration:none; }
+body.lg .site-footer .foot-logo { color:#fff; }
