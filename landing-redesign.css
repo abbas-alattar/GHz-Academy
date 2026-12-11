@@ -152,3 +152,10 @@ form.ri-form select option,#interestForm select option{color:#0b1220!important;b
 #name .nm-top>*{min-width:0}
 #name .nm-eq{width:auto}
 @media(max-width:560px){#name .nm-eq{gap:4px 10px}#name .nm-eq em{flex-basis:100%}}
+
+/* "Why GHz Academy": equal space above and below the content */
+#about .why li:last-child{margin-bottom:0}
+#about .why ul{margin-bottom:0}
+#about .why-copy>*:first-child{margin-top:0}
+#about{padding-top:72px!important;padding-bottom:72px!important}
+@media(max-width:720px){#about{padding-top:56px!important;padding-bottom:56px!important}}
