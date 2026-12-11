@@ -123,3 +123,9 @@ form.ri-form select option,#interestForm select option{color:#0b1220!important;b
 @media (max-width:767px){
   body.land-menu-open #siteNav:not(.site-header),body.land-menu-open #siteNav:not(.site-header):not(.scrolled){background:#0f2747!important;box-shadow:none!important}
 }
+
+/* Phone: small Register pill at the bottom left, next to the WhatsApp pill */
+@media (max-width:767px){
+  .sticky-reg{left:12px!important;right:auto!important;width:auto!important;height:32px!important;padding:0 18px!important;border-radius:11px!important;font-size:13px!important;font-weight:600!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
+  body.sr-on .wa-fab{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+}
