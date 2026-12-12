@@ -1008,7 +1008,7 @@ import { friendlyError } from "./friendlyError.js?v=r2";
         const cidRaw = window.__ccCourseId || ((location.hash||"").match(/^#course\/([^/?#]+)/)||[])[1];
         const cid = cidRaw ? decodeURIComponent(cidRaw) : "";
         try {
-          const m = await import("./CourseContentV1.js?v=docx2-r5z");
+          const m = await import("./CourseContentV1.js?v=docx2-r6");
           try { m.renderCourseContentV1({ host, loading: true }); } catch (_) {}
           if (!cid) return;
           m.renderCourseContentV1({ host, courseId: cid, role: "student", uid: user.uid, name: window.__ghzLiveName || "" });

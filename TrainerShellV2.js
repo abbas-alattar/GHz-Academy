@@ -45,6 +45,35 @@ function parseHash() {
   return { view: map[path] || "courses", params, path };
 }
 
+// Address bar shows the course's current name (slug); the internal id never changes. Display only.
+function findCourse(key) {
+  const list = (getTrainerStore() || {}).courses || [];
+  return list.find((c) => c.id === key) || list.find((c) => c.slug && c.slug === key) || null;
+}
+async function resolveInfo(info, uid) {
+  const key = info.courseId || info.params.get("course") || "";
+  if (!key || findCourse(key)) return info;
+  try { await loadTrainerStore(uid); } catch (_) {}
+  return info;
+}
+function idFor(info) {
+  const key = info.courseId || info.params.get("course") || "";
+  const c = key ? findCourse(key) : null;
+  return c ? c.id : key;
+}
+function prettyUrl(info) {
+  try {
+    const key = info.courseId || info.params.get("course") || "";
+    const c = key ? findCourse(key) : null;
+    if (!c || !c.slug || c.slug === c.id) return;
+    const cur = location.hash || "";
+    let next = cur;
+    if (info.courseId) next = next.replace("/" + encodeURIComponent(info.courseId), "/" + encodeURIComponent(c.slug)).replace("/" + info.courseId, "/" + c.slug);
+    if (info.params.get("course")) next = next.replace("course=" + info.params.get("course"), "course=" + encodeURIComponent(c.slug));
+    if (next !== cur) history.replaceState(history.state, "", next);
+  } catch (_) {}
+}
+
 function paintFail(host, err) {
   if (!host) return;
   host.innerHTML = `<div class="tr2-timeout"><h3>This section could not load</h3><p>${String(err?.message || err || "Unknown error")}</p><button type="button" class="tr2-btn pri" data-tr2-retry="1">Retry</button></div>`;
@@ -67,14 +96,22 @@ export function bootTrainerShellV2({ uid, name } = {}) {
   const go = (hash) => {
     const h = hash.startsWith("#") ? hash : "#" + hash;
     if ((location.hash || "") === h) {
-      show(parseHash());
+      showR(parseHash());
       return;
     }
     history.pushState({ view: h }, "", h);
-    show(parseHash());
+    showR(parseHash());
   };
   window.__ghzTrainerGo = go;
   window.__ghzTrainerLeave = null;
+  const showR = async (info) => {
+    info = await resolveInfo(info, uid);
+    const cid = idFor(info);
+    if (info.courseId && cid !== info.courseId) info = { ...info, courseId: cid };
+    else if (info.params.get("course") && cid !== info.params.get("course")) { const q = new URLSearchParams(info.params); q.set("course", cid); info = { ...info, params: q }; }
+    show(info);
+    prettyUrl(info);
+  };
 
   const show = (info) => {
     const nameV = info.view;
@@ -96,7 +133,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
     }
     if (nameV === "coursecontent" && cid) {
       const host = document.getElementById("cc1Root");
-      runSection(host, () => import("./CourseContentV1.js?v=docx2-r5z").then((m) => () => { m.renderCourseContentV1({ host, loading: true }); m.renderCourseContentV1({ host, courseId: cid, role: "trainer", uid, name }); }));
+      runSection(host, () => import("./CourseContentV1.js?v=docx2-r6").then((m) => () => { m.renderCourseContentV1({ host, loading: true }); m.renderCourseContentV1({ host, courseId: cid, role: "trainer", uid, name }); }));
     }
     if (nameV === "roster" && cid) {
       const host = document.getElementById("cr1Root");
@@ -146,8 +183,8 @@ export function bootTrainerShellV2({ uid, name } = {}) {
       go(hash);
     });
   }
-  window.addEventListener("hashchange", () => show(parseHash()));
-  window.addEventListener("popstate", () => show(parseHash()));
+  window.addEventListener("hashchange", () => showR(parseHash()));
+  window.addEventListener("popstate", () => showR(parseHash()));
   window.addEventListener("ghz-notify-nav", (ev) => {
     const h = ev.detail?.hash || ev.detail?.href;
     if (h) go(String(h).replace(/^\.\//, "").replace(/^.*#/, "#").replace(/^#/, "") || "courses");
@@ -159,7 +196,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
   try {
     window.__ghzDash = { courseList: pack?.courses || [], assignments: pack?.assignments || [], quizzes: pack?.quizzes || [], announcements: pack?.announcements || [] };
   } catch (_) {}
-  show(parseHash());
+  showR(parseHash());
   return true;
 }
 

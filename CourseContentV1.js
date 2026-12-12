@@ -317,7 +317,8 @@ function b64toBlob(data, mime) {
   return new Blob([arr], { type: mime || "application/octet-stream" });
 }
 function setTabHash(courseId, tab) {
-  const base = "#course/" + courseId + "/" + tab;
+  const cur = decodeURIComponent((location.hash || "").split("/")[1] || "");
+  const base = "#course/" + (cur && cur !== courseId && /^#course\//.test(location.hash || "") ? encodeURIComponent(cur) : courseId) + "/" + tab;
   if (location.hash !== base) history.replaceState(null, "", base);
 }
 function TabErr({ code, onRetry }) {
