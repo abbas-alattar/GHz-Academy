@@ -438,6 +438,23 @@ function renderGrid(list, role) {
     cardActions: (c) => publicCardActions(c, userCtx(role))
   });
   hydrateCovers(grid);
+  restylePills(grid);
+}
+
+// Public page only: show the status tag exactly like the landing page (two lines).
+function restylePills(grid) {
+  grid.querySelectorAll(".v2-badges").forEach((box) => {
+    const chips = [...box.querySelectorAll(".v2-stchip")];
+    if (!chips.length) return;
+    const t = chips.map((x) => x.textContent.trim()).join(" ");
+    let a, b = "", k = "soon";
+    if (/^Scheduled/i.test(t)) { a = "Scheduled"; b = t.replace(/^Scheduled\s*·?\s*/i, ""); }
+    else if (/closed/i.test(t)) { a = "Ongoing"; b = "Registration closed"; k = "on"; }
+    else if (/^Ongoing/i.test(t)) { a = "Ongoing"; b = "Open to join"; k = "on"; }
+    else { a = t; }
+    const x = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    box.innerHTML = `<span class="v2-stchip pc1-tag ${k}"><b>${x(a)}</b>${b ? "<small>" + x(b) + "</small>" : ""}</span>`;
+  });
 }
 
 function logSheetBlocks(el) {

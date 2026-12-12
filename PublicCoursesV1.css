@@ -452,3 +452,10 @@ body.pc1-lock { overflow: hidden; }
 .pc1-badge small { font-size: 12.5px; font-weight: 600; color: #475569; }
 .pc1-badge.ongoing, .pc1-badge.open, .pc1-badge.closed { border-left-color: #16A34A; }
 .pc1-badge.ongoing b, .pc1-badge.open b, .pc1-badge.closed b { color: #15803D; }
+
+/* course grid tag: identical to the landing page */
+#pc1Grid .v2-stchip.pc1-tag { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; height: auto; line-height: 1.2; padding: 6px 12px 6px 10px; background: #fff; color: #475569; border: 0; border-left: 4px solid #2563EB; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.25); white-space: nowrap; overflow: visible; }
+#pc1Grid .v2-stchip.pc1-tag b { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #1D4ED8; }
+#pc1Grid .v2-stchip.pc1-tag small { font-size: 12.5px; font-weight: 600; color: #475569; }
+#pc1Grid .v2-stchip.pc1-tag.on { border-left-color: #16A34A; }
+#pc1Grid .v2-stchip.pc1-tag.on b { color: #15803D; }
