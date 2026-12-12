@@ -5,7 +5,7 @@ import { auth, db } from "./firebase-config.js?v=auth10";
 import { formatCourseDate, startsEndsLine } from "./courseDates.js";
 import { formatDuration, formatPrice, formatSchedule, parseCourseDays, sessionsPerWeekWords } from "./DeliveryDays.js";
 import { formatBeirutTimeLine, timeInfoButton, bindTimePopovers } from "./courseTimeFacts.js";
-import { courseCardHtml, coverHtml } from "./CourseCard.js?v=r3";
+import { courseCardHtml, coverHtml, whenBadge } from "./CourseCard.js?v=r4";
 import { stripCoverFields, hydrateCovers } from "./coverFor.js?v=stu11-r7";
 import { renderBrowseCoursesV2 } from "./BrowseCoursesV2.js?v=free1";
 import { publicCardActions, moneyLabel, getCourseAction, courseSlug } from "./courseCardActions.js?v=free1";
@@ -47,8 +47,9 @@ function trainers(c) {
 
 function badge(cOrSt) {
   const c = cOrSt && typeof cOrSt === "object" ? cOrSt : { status: cOrSt };
-  const lab = statusLabel(c);
-  return `<span class="pc1-badge ${statusChipKind(c)}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
+  const w = whenBadge(c.startDate !== undefined ? c : { startDate: null });
+  const lab = w.lab;
+  return `<span class="pc1-badge ${w.k}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
 }
 
 function edge(st) {

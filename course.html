@@ -34,7 +34,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./portal-public.css?v=r2" />
   <link rel="stylesheet" href="./DeliveryDays.css?v=r2" />
-  <link rel="stylesheet" href="./CourseCard.css?v=r2" />
+  <link rel="stylesheet" href="./CourseCard.css?v=r7" />
   <link rel="stylesheet" href="./ghz-responsive.css" />
   <link rel="stylesheet" href="./public-header.css?v=r14" />
   <link rel="stylesheet" href="./public-footer.css?v=r19" />
@@ -221,6 +221,7 @@
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js";
     import { canRegisterForCourse, courseStatusLabel } from "./courseStatusLabel.js?v=r2";
+    import { whenBadge } from "./CourseCard.js?v=r4";
     import { courseKey, slugify } from "./course-slug.js";
     import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -279,7 +280,7 @@
           <section class="cd-hero"><div class="cd-hero-in">
             <div>
               <div class="cd-crumb"><a href="./courses.html">Courses</a> / ${esc(c.title)}</div>
-              <span class="cd-chip">${esc(courseStatusLabel(c) || c.status)}</span>
+              ${(() => { const w = whenBadge(c); return `<span class="cc1-badge cc1-tag ${w.k}">${String(w.lab).split(" · ").map((t, i) => i ? "<small>" + esc(t) + "</small>" : "<b>" + esc(t) + "</b>").join("")}</span>`; })()}
               <h1>${esc(c.title)}</h1>
               ${c.short ? `<p class="cd-lead">${esc(c.short)}</p>` : ""}
             </div>

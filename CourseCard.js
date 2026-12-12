@@ -95,7 +95,7 @@ function priceLine(c) {
   return formatPrice(c) || "";
 }
 
-function badge(c) {
+export function whenBadge(c) {
   // same wording and colours as the landing page cards
   const v = c.startDate;
   const st = v && typeof v.toDate === "function" ? v.toDate().getTime() : Date.parse(String(v || "").slice(0, 10) + "T00:00:00");
@@ -108,6 +108,10 @@ function badge(c) {
     else if (d === 0) lab = "Scheduled · Starts today";
     else { lab = "Ongoing · Open to join"; k = "ongoing"; }
   }
+  return { lab, k };
+}
+function badge(c) {
+  const { lab, k } = whenBadge(c);
   return `<span class="cc1-badge ${k}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
 }
 
