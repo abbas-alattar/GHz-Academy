@@ -44,10 +44,15 @@ async function delIfExists(col, id) {
     throw Object.assign(new Error((ex?.code || ex?.message || "error") + " at " + path), { code: ex?.code, path });
   }
 }
-async function deleteMaterialPages(materialId, pageCount) {
+async function deleteMaterialPages(materialId, pageCount, from) {
   const n = Math.max(0, Number(pageCount) || 0);
-  for (let i = 0; i < n; i++) {
-    await delIfExists("materialPages", materialId + "_" + i);
+  for (let i = Math.max(0, Number(from) || 0); i < n; i++) {
+    try { await delIfExists("materialPages", materialId + "_" + i); }
+    catch (ex) {
+      // A trainer is not allowed to read or delete a page that does not exist yet: that is not a failure.
+      if (ex && ex.code === "permission-denied") continue;
+      throw ex;
+    }
   }
 }
 
@@ -399,7 +404,7 @@ function ModalForm({ courseId, user, name, row, onSaved, onClose, course }) {
         }
         if (viewOnly && pages) {
           try { await deleteDoc(doc(db, "materialFiles", mid)); } catch (_) {}
-          await deleteMaterialPages(mid, Math.max(pages.length, row?.pageCount || 0));
+          await deleteMaterialPages(mid, row?.pageCount || 0, pages.length); // only old pages beyond the new count; the rest are overwritten
           for (let i = 0; i < pages.length; i++) {
             failPath = "materialPages/" + mid + "_" + i;
             await setDoc(doc(db, "materialPages", mid + "_" + i), {
