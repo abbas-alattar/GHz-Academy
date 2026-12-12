@@ -20,11 +20,27 @@ function b64bytes(raw) {
   return arr;
 }
 
+let holdBlur = () => {};
+function wipeClipboard() {
+  // The OS puts a Print Screen image in the clipboard before the page hears the key; replace it at once.
+  try { navigator.clipboard.writeText("Protected content").catch(() => {}); } catch (_) {}
+  try {
+    const t = document.createElement("textarea");
+    t.value = "Protected content"; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+  } catch (_) {}
+}
 function blockKeys(ev) {
   const k = String(ev.key || "").toLowerCase();
   const code = ev.code || "";
   if ((ev.ctrlKey || ev.metaKey) && ["s", "p", "c"].includes(k)) { ev.preventDefault(); ev.stopPropagation(); }
-  if (k === "printscreen" || code === "PrintScreen") { ev.preventDefault(); }
+  // Print Screen, Windows key (Win+Shift+S snipping), Mac Cmd+Shift+3/4/5: hide the pages straight away.
+  const shot = k === "printscreen" || code === "PrintScreen" || k === "snapshot" || k === "meta" || k === "os"
+    || (ev.metaKey && ev.shiftKey) || (ev.ctrlKey && ev.shiftKey && k === "s");
+  if (shot) {
+    if (k === "printscreen" || code === "PrintScreen" || k === "snapshot") { ev.preventDefault(); wipeClipboard(); }
+    holdBlur(2500);
+  }
 }
 
 async function canOpen(user, mat) {
@@ -135,8 +151,10 @@ export function bootMaterialView() {
         await drawPage(pages, pg.data()?.data);
       }
       const app = root.querySelector("#mv1App");
+      let holdUntil = 0;
       const blur = () => app?.classList.add("mv1-blur");
-      const unblur = () => { if (!document.hidden && document.hasFocus()) app?.classList.remove("mv1-blur"); };
+      const unblur = () => { if (!document.hidden && document.hasFocus() && Date.now() >= holdUntil) app?.classList.remove("mv1-blur"); };
+      holdBlur = (ms) => { holdUntil = Date.now() + ms; blur(); setTimeout(unblur, ms + 50); };
       document.addEventListener("visibilitychange", () => { if (document.hidden) blur(); else unblur(); });
       window.addEventListener("blur", blur);
       window.addEventListener("focus", unblur);
