@@ -256,6 +256,23 @@
       showView("students", { push: false });
       window.dispatchEvent(new CustomEvent("ghz-open-student", { detail: { uid, course: course || "" } }));
     };
+    // Address bar shows the course's current name (slug); the internal id never changes. Display only.
+    const slugOf = (c) => (c && c.slug && c.slug !== c.id) ? c.slug : (c ? c.id : "");
+    const resolveCid = async (key) => {
+      if (!key) return key;
+      let list = [];
+      try { list = courses; } catch (_) {}
+      let c = list.find((x) => x.id === key);
+      if (!c) c = list.find((x) => x.slug === key);
+      if (!c) { try { const q = await getDocs(query(collection(db, "courses"), where("slug", "==", key))); if (!q.empty) c = { id: q.docs[0].id, ...q.docs[0].data() }; } catch (_) {} }
+      if (!c) return key;
+      try {
+        const cur = location.hash || "";
+        const want = cur.replace(/^#(course|roster)\/[^/?]*/, (m, k) => "#" + k + "/" + encodeURIComponent(slugOf(c)));
+        if (want !== cur) history.replaceState(history.state, "", want);
+      } catch (_) {}
+      return c.id;
+    };
     const extraPainted = {};
     const paintExtra = (name) => {
       const classic = (file) => () => { location.href = file + "?classic=1"; };
@@ -290,19 +307,19 @@
         import("./AdminTools.js?v=4rj").then((m) => m.renderActivity(document.getElementById("adminActivityRoot"))).catch((e) => console.error("activity", e));
       }
       if (name === "coursecontent") {
-        const cid = parseHash().courseId;
+        const rawCid = parseHash().courseId;
         const host = document.getElementById("cc1Root");
-        if (cid) {
+        if (rawCid) {
           renderCourseContentV1({ host, loading: true });
-          renderCourseContentV1({ host, courseId: cid, role: "admin", uid: auth.currentUser?.uid, name: document.getElementById("userName")?.textContent || "" });
+          resolveCid(rawCid).then((cid) => renderCourseContentV1({ host, courseId: cid, role: "admin", uid: auth.currentUser?.uid, name: document.getElementById("userName")?.textContent || "" }));
         }
       }
       if (name === "roster") {
-        const cid = parseHash().courseId;
+        const rawCid = parseHash().courseId;
         const host = document.getElementById("cr1Root");
-        if (cid) {
+        if (rawCid) {
           renderCourseRosterV1({ host, loading: true });
-          renderCourseRosterV1({ host, courseId: cid, role: "admin", uid: auth.currentUser?.uid, backHref: "#courses" });
+          resolveCid(rawCid).then((cid) => renderCourseRosterV1({ host, courseId: cid, role: "admin", uid: auth.currentUser?.uid, backHref: "#courses" }));
         }
       }
       if (name==="reports" && document.getElementById("adminReportsClassic") && !document.getElementById("adminReportsClassic").classList.contains("hidden")) loadAttReport();
@@ -539,8 +556,8 @@
       const actions = {
         edit: (c) => openCourse(c),
         gd: (c) => openGradeDistribution(c, toast),
-        content: (c) => { history.pushState({ view: "coursecontent" }, "", "#course/" + c.id); showView("coursecontent", { push: false }); },
-        roster: (c) => { history.pushState({ view: "roster" }, "", "#roster/" + c.id); showView("roster", { push: false }); },
+        content: (c) => { history.pushState({ view: "coursecontent" }, "", "#course/" + encodeURIComponent(slugOf(c))); showView("coursecontent", { push: false }); },
+        roster: (c) => { history.pushState({ view: "roster" }, "", "#roster/" + encodeURIComponent(slugOf(c))); showView("roster", { push: false }); },
         complete: (c) => confirmComplete(c, toast, load),
         reopen: (c) => confirmReopen(c, toast, load),
         archive: (c) => archiveCourse(c.id),
