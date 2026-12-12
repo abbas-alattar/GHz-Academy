@@ -11,7 +11,7 @@ import { attendancePct, fmt1 } from "./gradeCalc.js?v=r4qg";
 import { exportAttendanceSessionPdf, exportAttendanceMatrixPdf, nameWithId } from "./AdminPdfExport.js?v=r9";
 import { showConfirmDialog, showNoticeDialog, showLeaveGradesDialog } from "./ConfirmDialog.js";
 import { RowMenu } from "./TrainerRowMenu.js";
-import { sessionStatus } from "./sessionStatus.js";
+import { sessionStatus, sessionDateYmd } from "./sessionStatus.js";
 
 function fbErr(er) { return friendlyError(er); }
 function initials(n) { return String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "?"; }
@@ -242,6 +242,11 @@ function SessionForm({ courses, uid, go, onClose, edit }) {
 function attListHash(courseId) {
   return courseId ? ("attendance?course=" + courseId) : "attendance";
 }
+/** Attendance can only be taken once the session has started (Beirut time). */
+function notYetStarted(s) {
+  if (!s || !sessionDateYmd(s)) return false;
+  return sessionStatus(s, new Date(), {}) === "Upcoming" && !(s.attendanceSaved || s.marked || s.markedCount > 0);
+}
 function MarkPage({ pack, uid, go, sessionId }) {
   const sess = (pack.sessions || []).find((s) => s.id === sessionId);
   const course = (pack.courses || []).find((c) => c.id === sess?.courseId);
@@ -269,7 +274,7 @@ function MarkPage({ pack, uid, go, sessionId }) {
   const n = (st) => ens.filter((en) => draft[en.uid]?.status === st).length;
   const back = () => go(attListHash(sess?.courseId));
   const save = async (uids, { stay } = {}) => {
-    if (locked) return false;
+    if (locked || notYetStarted(sess)) return false;
     setSaving(true);
     const list = uids || ens.filter((en) => (draft[en.uid]?.status || "") !== (base[en.uid]?.status || "") || (draft[en.uid]?.note || "") !== (base[en.uid]?.note || "")).map((en) => en.uid);
     const jobs = list.map((id) => {
@@ -335,6 +340,12 @@ function MarkPage({ pack, uid, go, sessionId }) {
     return () => window.removeEventListener("beforeunload", onB);
   }, [dirtyN]);
   if (!sess) return e("div", { className: "th2" }, e("p", { className: "th2-err" }, "Session not found"), e("button", { type: "button", className: "th2-backpill", "data-nav": attListHash(resolveTrainerCourseId("attendance", { courses: pack.courses })), "aria-label": "Back to Attendance" }, "← Attendance"));
+  if (notYetStarted(sess)) {
+    return e("div", { className: "th2 th2-att tgx tam" },
+      e("button", { type: "button", className: "thr-back", "data-nav": attListHash(sess.courseId), "aria-label": "Back to Attendance" }, "← Back to sessions"),
+      e("div", { className: "th2-lockban" }, "Attendance opens when the session starts — " + dayLabel(sess.date) + " at " + (sess.startTime || "") + " (Beirut time)."),
+      e("p", { className: "th2-sub" }, (sess.title || "Session") + " has not started yet, so attendance can't be taken or edited."));
+  }
   const segs = [["present", "Present", "ok"], ["late", "Late", "warn"], ["absent", "Absent", "bad"], ["excused", "Excused", "info"]];
   const unm = ens.length - n("present") - n("late") - n("absent") - n("excused");
   const durL = durChip(sess.startTime, sess.endTime);
