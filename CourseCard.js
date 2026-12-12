@@ -129,8 +129,8 @@ export function courseCardHtml(c, opts = {}) {
     : `<a class="cc1-btn ghost" href="./courses.html?course=${esc(c.id)}" target="_blank" rel="noopener noreferrer">View course</a>`;
   return `<article class="cc1-card" data-id="${esc(c.id)}" data-status="${esc(st)}">
     ${coverHtml(c)}
+    ${badge(c)}
     <div class="cc1-body">
-      ${badge(c)}
       <h3 class="cc1-title">${esc(c.title)}</h3>
       ${c.short ? `<p class="cc1-desc">${esc(c.short)}</p>` : ""}
       ${chips.length ? `<div class="cc1-chips">${chips.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
