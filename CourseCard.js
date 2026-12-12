@@ -96,8 +96,18 @@ function priceLine(c) {
 }
 
 function badge(c) {
-  const lab = statusLabel(c);
-  const k = statusChipKind(c);
+  // same wording and colours as the landing page cards
+  const v = c.startDate;
+  const st = v && typeof v.toDate === "function" ? v.toDate().getTime() : Date.parse(String(v || "").slice(0, 10) + "T00:00:00");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let lab = "Scheduled", k = "soon";
+  if (Number.isFinite(st)) {
+    const d = Math.round((st - today.getTime()) / 86400000);
+    if (d > 1) lab = "Scheduled · Starts in " + d + " days";
+    else if (d === 1) lab = "Scheduled · Starts tomorrow";
+    else if (d === 0) lab = "Scheduled · Starts today";
+    else { lab = "Ongoing · Open to join"; k = "ongoing"; }
+  }
   return `<span class="cc1-badge ${k}">${String(lab).split(" · ").map((t, i) => i ? "<small>" + t + "</small>" : "<b>" + t + "</b>").join("")}</span>`;
 }
 
