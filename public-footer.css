@@ -185,3 +185,9 @@ footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !importan
 /* same smaller contact links as the landing page */
 footer .foot-mail{font-size:13px!important;gap:7px!important;margin-top:9px!important;font-weight:500!important}
 footer .foot-mail svg{width:14px!important;height:14px!important;flex:0 0 14px!important}
+
+/* identical payment block on every page (no shifting between pages) */
+footer .foot-pay .pay-soon, footer .foot-pay .pay-cards { margin: 0 !important; padding: 0 !important; box-sizing: border-box; letter-spacing: normal; }
+
+footer { font-family: "IBM Plex Sans", sans-serif; font-size: 16px; line-height: normal; -webkit-font-smoothing: auto; }
+@media (max-width: 760px) { footer { padding-top: 24px !important; padding-bottom: 24px !important; } footer .foot-bottom { padding-bottom: 24px !important; } }
