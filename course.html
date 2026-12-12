@@ -221,7 +221,6 @@
     import { deliveryDaysHtml } from "./DeliveryDays.js";
     import { startsEndsLine, formatCourseDate } from "./courseDates.js";
     import { canRegisterForCourse, courseStatusLabel } from "./courseStatusLabel.js?v=r2";
-    import { whenBadge } from "./CourseCard.js?v=r4";
     import { courseKey, slugify } from "./course-slug.js";
     import { coverMarkup, hydrateCovers } from "./coverFor.js?v=stu11-r7";
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -280,7 +279,7 @@
           <section class="cd-hero"><div class="cd-hero-in">
             <div>
               <div class="cd-crumb"><a href="./courses.html">Courses</a> / ${esc(c.title)}</div>
-              ${(() => { const w = whenBadge(c); return `<span class="cc1-badge cc1-tag ${w.k}">${String(w.lab).split(" · ").map((t, i) => i ? "<small>" + esc(t) + "</small>" : "<b>" + esc(t) + "</b>").join("")}</span>`; })()}
+              
               <h1>${esc(c.title)}</h1>
               ${c.short ? `<p class="cd-lead">${esc(c.short)}</p>` : ""}
             </div>

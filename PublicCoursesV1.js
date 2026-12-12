@@ -357,7 +357,7 @@ function modalHtml(c, role, all) {
     <div class="pc1-ph-top"><span class="pc1-ph-handle" aria-hidden="true"></span><button type="button" class="pc1-x" data-close aria-label="Close">×</button></div>
     <div class="pc1-ph-scroll">
       <div class="pc1-ph-cover" data-ph="cover" data-cover-slot="${esc(c.id)}">${coverHtml(c)}</div>
-      <div class="pc1-ph-badge" data-ph="badge">${badge(c)}${enrolledChip}</div>
+      <div class="pc1-ph-badge" data-ph="badge">${enrolledChip}</div>
       <h2 class="pc1-ph-title" data-ph="title" id="pc1PhoneTitle">${esc(c.title)}</h2>
       ${desc ? `<p class="pc1-ph-desc" data-ph="description">${esc(desc)}</p>` : `<p class="pc1-ph-desc" data-ph="description" hidden></p>`}
       <div class="pc1-ph-facts" data-ph="facts">${factsPhone}</div>
@@ -390,7 +390,7 @@ function modalHtml(c, role, all) {
         </ul>
       </div>
       <div class="pc1-v4right" id="pc1Scroll">
-        <div class="pc1-v4head">${badge(c)}${enrolledChip}
+        <div class="pc1-v4head">${enrolledChip}
         <h2 id="pc1DlgTitle">${esc(c.title)}</h2></div>
         <div class="pc1-v4desc">${desc ? `<p>${esc(desc)}</p>` : ""}</div>
         ${learnHtml}${extraHtml}
