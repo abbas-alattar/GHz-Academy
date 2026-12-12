@@ -131,7 +131,7 @@ footer .wrap { width:min(1120px,92%); margin:0 auto; }
 html { background: #051326; }
 footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
 
-@media (min-width: 761px) { footer { padding: 28px 0 14px !important; } .foot-brand .foot-logo { margin-bottom: 6px; } footer .foot-mail { margin-top: 8px; } footer .foot-wa { margin-top: 6px; } .foot-col h4 { margin-bottom: 8px; } .foot-col a { margin-bottom: 6px; } .foot-pay { margin-top: 16px; padding-top: 12px; } .foot-bottom { margin-top: 14px; padding-top: 12px; } }
+@media (min-width: 761px) { footer { padding: 18px 0 8px !important; } .foot { gap: 20px; } .foot-brand .foot-logo { margin-bottom: 3px; } footer .foot-mail { margin-top: 4px; } footer .foot-wa { margin-top: 3px; } .foot-tag { font-size: .85rem; } .foot-col h4 { margin-bottom: 5px; } .foot-col a { margin-bottom: 3px; font-size: 13.5px; } .foot-pay { margin-top: 10px; padding-top: 8px; } .foot-bottom { margin-top: 8px; padding-top: 8px; } }
 
 @media (min-width: 761px) { footer { padding: 18px 0 8px !important; } .foot { gap: 20px; } .foot-brand .foot-logo { margin-bottom: 3px; } footer .foot-mail { margin-top: 4px; } footer .foot-wa { margin-top: 3px; } .foot-tag { font-size: .85rem; } .foot-col h4 { margin-bottom: 5px; } .foot-col a { margin-bottom: 3px; font-size: 13.5px; } .foot-pay { margin-top: 10px; padding-top: 8px; } .foot-bottom { margin-top: 8px; padding-top: 8px; } }
 
@@ -181,3 +181,7 @@ footer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !importan
   footer .foot-pay .pay-cards img,footer .foot-pay>img{width:100%!important;max-width:none!important;height:52px!important;box-sizing:border-box!important;object-fit:contain!important;background:#fff!important;border-radius:10px!important;padding:8px 14px!important;margin:0!important}
   footer .foot-pay .pay-soon em{align-self:center!important;font-style:normal!important;font-size:10px!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#7DD3FC!important;background:rgba(46,200,255,.1)!important;border:1px solid rgba(46,200,255,.3)!important;border-radius:999px!important;padding:3px 10px!important;position:static!important;margin:0!important}
 }
+
+/* same smaller contact links as the landing page */
+footer .foot-mail{font-size:13px!important;gap:7px!important;margin-top:9px!important;font-weight:500!important}
+footer .foot-mail svg{width:14px!important;height:14px!important;flex:0 0 14px!important}
