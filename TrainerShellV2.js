@@ -54,6 +54,13 @@ async function resolveInfo(info, uid) {
   const key = info.courseId || info.params.get("course") || "";
   if (!key || findCourse(key)) return info;
   try { await loadTrainerStore(uid); } catch (_) {}
+  // loadTrainerStore returns at once while the first load is still running, so wait for the course list itself.
+  const t0 = Date.now();
+  while (!findCourse(key) && Date.now() - t0 < 15000) {
+    const st = getTrainerStore();
+    if (st && st.loading === false) break;
+    await new Promise((r) => setTimeout(r, 120));
+  }
   return info;
 }
 function idFor(info) {
