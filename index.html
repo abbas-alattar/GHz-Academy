@@ -1850,6 +1850,11 @@
       a.addEventListener("focus", () => movePill(a));
       a.addEventListener("click", () => setOn(a));
     });
+    // Links that open in a new tab (Courses, Why GHz, Verify certificate) get the same hover highlight.
+    [...document.querySelectorAll("#navLinks li:not(.land-m-auth) a")].filter((a) => !links.includes(a)).forEach((a) => {
+      a.addEventListener("mouseenter", () => movePill(a));
+      a.addEventListener("focus", () => movePill(a));
+    });
     document.getElementById("navLinks").addEventListener("mouseleave", () => movePill(links.find((a) => a.classList.contains("on"))));
     const spy = [
       { el: document.getElementById("home"), href: "#home" },

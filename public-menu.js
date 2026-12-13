@@ -18,4 +18,21 @@
   menu.addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("show")) { setOpen(false); btn.focus(); } });
   window.addEventListener("resize", () => { if (menu.classList.contains("show") && !phone()) setOpen(false); });
+  // Desktop hover highlight (same pill as the landing page), resting on the current page's link.
+  const pill = document.getElementById("navPill");
+  if (pill) {
+    const items = [...menu.querySelectorAll("li:not(.land-m-auth) a")];
+    const place = (el) => {
+      if (!el || window.matchMedia("(max-width: 900px)").matches) return;
+      const w = menu.getBoundingClientRect(), r = el.getBoundingClientRect();
+      pill.style.width = r.width + "px";
+      pill.style.transform = "translateX(" + (r.left - w.left) + "px)";
+    };
+    const rest = () => place(items.find((a) => a.classList.contains("on")));
+    items.forEach((a) => { a.addEventListener("mouseenter", () => place(a)); a.addEventListener("focus", () => place(a)); });
+    menu.addEventListener("mouseleave", rest);
+    window.addEventListener("resize", rest);
+    window.addEventListener("load", rest);
+    rest();
+  }
 })();
