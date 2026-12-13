@@ -100,7 +100,7 @@ function strength(pw) {
   return n;
 }
 
-function Field({ label, type, value, onChange, icon, auto, extra, inputMode, autoCapitalize, placeholder }) {
+function Field({ label, type, value, onChange, icon, auto, extra, inputMode, autoCapitalize, placeholder, name, id }) {
   return e("div", { className: "ap2-field" },
     e("label", null, label),
     e("div", { className: "ap2-in" },
@@ -108,6 +108,8 @@ function Field({ label, type, value, onChange, icon, auto, extra, inputMode, aut
       e("input", {
         type: type || "text",
         value,
+        name: name || undefined,
+        id: id || undefined,
         autoComplete: auto,
         inputMode: inputMode || undefined,
         autoCapitalize: autoCapitalize || undefined,
@@ -131,7 +133,8 @@ function Page({ api }) {
       if (snap.exists()) setCourseHint({ id: courseId, title: snap.data().title || "this course", status: snap.data().status || "Open" });
     }).catch(() => setCourseHint({ id: courseId, title: "this course", status: "Open" }));
   }, [courseId]);
-  const [lemail, setLemail] = useState("");
+  const [lemail, setLemail] = useState(() => { try { return localStorage.getItem("ghz-login-email") || ""; } catch { return ""; } });
+  const [remember, setRemember] = useState(() => { try { return localStorage.getItem("ghz-login-remember") !== "0"; } catch { return true; } });
   const [lpw, setLpw] = useState("");
   const [showL, setShowL] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -167,6 +170,10 @@ function Page({ api }) {
     setErr(""); setCode(""); setOk(""); setBusy(true);
     const r = await api.login(lemail.trim(), lpw);
     setBusy(false);
+    try {
+      if (r.ok && remember) { localStorage.setItem("ghz-login-email", lemail.trim()); localStorage.setItem("ghz-login-remember", "1"); }
+      else if (r.ok) { localStorage.removeItem("ghz-login-email"); localStorage.setItem("ghz-login-remember", "0"); }
+    } catch {}
     if (!r.ok) { setErr(r.message); setCode(r.code || ""); requestAnimationFrame(() => document.getElementById("ap2-alert")?.scrollIntoView({ block: "center", behavior: "smooth" })); }
   };
   const onSignup = async (ev) => {
@@ -293,9 +300,11 @@ function Page({ api }) {
         ),
         courseHint ? e("p", { className: "ap2-sub", style: { marginBottom: 10 } }, "Create your account to register for ", e("strong", null, courseHint.title), " ", e("span", { className: "pc1-badge " + (courseHint.status === "Open" ? "open" : courseHint.status === "Coming soon" ? "soon" : "closed"), style: { display: "inline-flex", fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#dcfce7", color: "#166534" } }, courseStatusLabel(courseHint.status || "Open"))) : null,
         tab === "signup" ? e("div", null, e("h2", { className: "ap2-title" }, "Create your account"), e("p", { className: "ap2-sub" }, "Join GHz Academy in a minute")) : e("div", null, e("h2", { className: "ap2-title" }, "Welcome back"), e("p", { className: "ap2-sub" }, "Log in to your GHz Academy account")),
-        tab === "login" ? e("form", { onSubmit: onLogin },
-          e(Field, { label: "Email", type: "email", value: lemail, onChange: setLemail, auto: "email", placeholder: "you@example.com", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
-          e(Field, { label: "Password", type: showL ? "text" : "password", value: lpw, onChange: setLpw, auto: "current-password", placeholder: "Your password", icon: ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"), extra: e("button", { type: "button", className: "ap2-eye", onClick: () => setShowL((v) => !v) }, showL ? "Hide" : "Show") }),
+        tab === "login" ? e("form", { onSubmit: onLogin, method: "post", autoComplete: "on" },
+          e(Field, { label: "Email", type: "email", name: "email", id: "login-email", value: lemail, onChange: setLemail, auto: "username", placeholder: "you@example.com", inputMode: "email", autoCapitalize: "none", icon: ico("M4 6h16v12H4z M4 6l8 7 8-7") }),
+          e(Field, { label: "Password", type: showL ? "text" : "password", name: "password", id: "login-password", value: lpw, onChange: setLpw, auto: "current-password", placeholder: "Your password", icon: ico("M12 17a2 2 0 100-4 2 2 0 000 4z M6 10V8a6 6 0 1112 0v2"), extra: e("button", { type: "button", className: "ap2-eye", onClick: () => setShowL((v) => !v) }, showL ? "Hide" : "Show") }),
+          e("label", { className: "ap2-remember", style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#475569", margin: "2px 0 8px", cursor: "pointer" } },
+            e("input", { type: "checkbox", checked: remember, onChange: (ev) => setRemember(ev.target.checked), style: { width: 16, height: 16, margin: 0 } }), "Remember my email on this device"),
           e("button", { type: "button", className: "ap2-forgot", onClick: openReset }, "Forgot password?"),
           err ? alertBox(err) : null,
           e("button", { className: "ap2-btn", type: "submit", disabled: busy }, busy ? e("span", { className: "ap2-spin" }, "Logging in…") : "Log in"),
