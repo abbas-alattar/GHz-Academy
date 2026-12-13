@@ -168,12 +168,13 @@ function Page({ api }) {
   const onLogin = async (ev) => {
     ev.preventDefault();
     setErr(""); setCode(""); setOk(""); setBusy(true);
-    const r = await api.login(lemail.trim(), lpw);
-    setBusy(false);
+    // Save the email BEFORE logging in: a successful login leaves this page straight away.
     try {
-      if (r.ok && remember) { localStorage.setItem("ghz-login-email", lemail.trim()); localStorage.setItem("ghz-login-remember", "1"); }
-      else if (r.ok) { localStorage.removeItem("ghz-login-email"); localStorage.setItem("ghz-login-remember", "0"); }
+      if (remember) { localStorage.setItem("ghz-login-email", lemail.trim()); localStorage.setItem("ghz-login-remember", "1"); }
+      else { localStorage.removeItem("ghz-login-email"); localStorage.setItem("ghz-login-remember", "0"); }
     } catch {}
+    const r = await api.login(lemail.trim(), lpw, remember);
+    setBusy(false);
     if (!r.ok) { setErr(r.message); setCode(r.code || ""); requestAnimationFrame(() => document.getElementById("ap2-alert")?.scrollIntoView({ block: "center", behavior: "smooth" })); }
   };
   const onSignup = async (ev) => {

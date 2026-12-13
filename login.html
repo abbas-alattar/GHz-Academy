@@ -106,7 +106,7 @@
     import { ensureLocalPersistence, broadcastLogin, watchCrossTab } from "./auth-sync.js?v=auth9-r2";
     import { markLoginActivity } from "./lastActive.js";
     import { assignStudentIdTx } from "./studentId.js";
-    import { renderAuthPageV2 } from "./AuthPageV2.js?v=r12";
+    import { renderAuthPageV2 } from "./AuthPageV2.js?v=r13";
 
     const err = document.getElementById("err");
     const ok = document.getElementById("ok");
@@ -314,9 +314,11 @@
     const onClassic = () => { if (v2host) v2host.hidden = true; if (classic) classic.classList.remove("hidden"); };
     const api = {
       onClassic,
-      login: async (email, password) => {
+      login: async (email, password, remember) => {
         try {
           const cred = await signInWithEmailAndPassword(auth, email, password);
+          // Ask the browser's password manager to offer saving these details (the browser shows its own prompt).
+          if (remember !== false) { try { if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) await navigator.credentials.store(new PasswordCredential({ id: email, password, name: email })); } catch (_) {} }
           markLoginActivity(cred.user?.uid);
           broadcastLogin(cred.user?.uid);
           await goRole(cred.user);
