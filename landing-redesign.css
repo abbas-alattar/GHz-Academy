@@ -135,9 +135,9 @@ footer { font-family: "IBM Plex Sans", sans-serif; font-size: 16px; line-height:
 footer .foot-pay .pay-soon, footer .foot-pay .pay-cards { margin: 0 !important; padding: 0 !important; box-sizing: border-box; letter-spacing: normal; }
 
 /* Certificate seal: a hand holding a stamp presses down, then lifts away to reveal the seal */
-.hero-cert .hc-hand{position:absolute;right:-18px;bottom:-26px;width:92px;height:92px;pointer-events:none;opacity:0;animation:hcHand 1.5s cubic-bezier(.45,0,.25,1) 1s both;z-index:3}
-.hc-hand svg{position:absolute;left:-14px;top:28px;width:120px;height:240px;overflow:visible;filter:drop-shadow(0 -8px 12px rgba(0,0,0,.3))}
-@keyframes hcHand{0%{opacity:0;transform:translate(0,230px)}28%{opacity:1;transform:translate(0,-4px)}38%{opacity:1;transform:translate(0,-10px) scale(.98)}52%{opacity:1;transform:translate(0,-10px) scale(.98)}100%{opacity:1;transform:translate(0,230px)}}
+.hero-cert .hc-hand{transform-origin:46px 46px;position:absolute;right:-18px;bottom:-26px;width:92px;height:92px;pointer-events:none;opacity:0;animation:hcHand 1.5s cubic-bezier(.45,0,.25,1) 1s both;z-index:3}
+.hc-hand svg{position:absolute;left:0;top:0;width:260px;height:92px;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+@keyframes hcHand{0%{opacity:0;transform:translate(230px,0)}6%{opacity:1}30%{opacity:1;transform:translate(0,0) scale(1.04)}40%{opacity:1;transform:translate(0,2px) scale(.94)}54%{opacity:1;transform:translate(0,2px) scale(.94)}94%{opacity:1}100%{opacity:0;transform:translate(230px,0)}}
 @keyframes hcStamp{0%,36%{opacity:0;transform:rotate(-12deg) scale(1.2)}40%{opacity:1;transform:rotate(-12deg) scale(1.1)}52%{transform:rotate(-12deg) scale(.96)}62%,100%{opacity:1;transform:rotate(-12deg) scale(1)}}
 .hero-cert .hc-seal{animation:hcStamp 1.5s ease-out 1s both;transform-origin:50% 50%}
 @media (prefers-reduced-motion:reduce){.hero-cert .hc-seal{animation:none}.hero-cert .hc-hand{display:none}}
