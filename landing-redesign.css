@@ -133,3 +133,8 @@ form.ri-form select option,#interestForm select option{color:#0b1220!important;b
 /* identical footer on every page: same font, no payment-block shift */
 footer { font-family: "IBM Plex Sans", sans-serif; font-size: 16px; line-height: normal; -webkit-font-smoothing: auto; }
 footer .foot-pay .pay-soon, footer .foot-pay .pay-cards { margin: 0 !important; padding: 0 !important; box-sizing: border-box; letter-spacing: normal; }
+
+/* Certificate seal: stamps down on load */
+@keyframes hcStamp{0%{opacity:0;transform:rotate(-30deg) scale(2.4)}55%{opacity:1;transform:rotate(-10deg) scale(.88)}72%{transform:rotate(-13deg) scale(1.05)}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
+.hero-cert .hc-seal{animation:hcStamp .6s cubic-bezier(.2,.8,.3,1) 1.1s both;transform-origin:50% 50%}
+@media (prefers-reduced-motion:reduce){.hero-cert .hc-seal{animation:none}}
