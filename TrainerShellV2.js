@@ -144,7 +144,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
     }
     if (nameV === "roster" && cid) {
       const host = document.getElementById("cr1Root");
-      runSection(host, () => import("./CourseRosterV1.js?v=2-r2").then((m) => () => { m.renderCourseRosterV1({ host, loading: true }); m.renderCourseRosterV1({ host, courseId: cid, role: "trainer", uid, backHref: "#courses" }); }));
+      runSection(host, () => import("./CourseRosterV1.js?v=2-id1").then((m) => () => { m.renderCourseRosterV1({ host, loading: true }); m.renderCourseRosterV1({ host, courseId: cid, role: "trainer", uid, backHref: "#courses" }); }));
     }
     if (nameV === "homework") runSection(document.getElementById("tr2HwRoot"), () => import("./TrainerHomeworkV2.js?v=r6sz").then((m) => () => m.renderTrainerHomeworkV2(document.getElementById("tr2HwRoot"), { uid, go, assignmentId: info.assignmentId, courseId: cid })));
     if (nameV === "hwavg") runSection(document.getElementById("tr2HwAvgRoot"), () => import("./HomeworkAveragesV1.js?v=r3z").then((m) => () => m.renderHomeworkAveragesV1(document.getElementById("tr2HwAvgRoot"), { uid, go, courseId: info.courseId || "", courses: getTrainerStore()?.courses || [] })));

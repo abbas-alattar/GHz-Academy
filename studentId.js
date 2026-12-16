@@ -110,6 +110,7 @@ export async function backfillMissingIds(students, { onProgress } = {}) {
         });
         await setDoc(counterRef, { n, updatedAt: serverTimestamp() }, { merge: true });
         await updateDoc(doc(db, "users", uid), { studentId: id });
+        await syncEnrollmentStudentId(uid, id);
         assigned += 1;
       } catch (e) {
         errors.push((s.name || uid) + ": " + fb(e));
@@ -141,6 +142,7 @@ export async function adminChangeStudentId({ uid, oldId, newId, adminUid }) {
       if (oldId && oldId !== val) tx.delete(doc(db, "studentIds", String(oldId)));
       tx.set(doc(db, "users", uid), { studentId: val }, { merge: true });
     });
+    await syncEnrollmentStudentId(uid, val);
     return { ok: true, id: val };
   } catch (e) {
     if (e?.code === "already-exists" || /already assigned/i.test(String(e?.message))) {
@@ -151,3 +153,16 @@ export async function adminChangeStudentId({ uid, oldId, newId, adminUid }) {
 }
 
 export { Timestamp };
+
+// Copy a student's ID onto their enrollment records (trainers cannot read user profiles, so they rely on this copy).
+export async function syncEnrollmentStudentId(uid, id) {
+  if (!uid || !id) return 0;
+  try {
+    const snap = await getDocs(query(collection(db, "enrollments"), where("uid", "==", uid)));
+    let n = 0;
+    for (const d of snap.docs) {
+      if (String(d.data().studentId || "") !== String(id)) { await updateDoc(d.ref, { studentId: String(id) }); n++; }
+    }
+    return n;
+  } catch (_) { return 0; }
+}

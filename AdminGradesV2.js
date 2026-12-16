@@ -1,7 +1,7 @@
 import { createElement as e, useMemo, useState, useEffect, Component } from "https://esm.sh/react@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { db } from "./firebase-config.js?v=auth10";
-import { collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { parseScore, computeAverage, computeStatus, mergedSectionValues, fmt1, gradeCalc, averageTip, readPublished, publishedPayload, storedCourseResult } from "./gradeCalc.js?v=r4qg";
 import { AdminPdfButton } from "./AdminPdfExport.js?v=r9";
 import { csvDown } from "./grades-shell.js";
@@ -433,6 +433,11 @@ export async function loadGradePack(courseId) {
     } catch (_) { users = []; }
     const userBy = {};
     users.forEach((u) => { userBy[u.id] = u; if (u.uid) userBy[u.uid] = u; });
+    // Trainers cannot read user profiles, so keep the student ID copied onto each enrollment.
+    enrolled.forEach((en) => {
+      const sid = (userBy[en.uid] || {}).studentId;
+      if (sid && String(en.studentId || "") !== String(sid)) updateDoc(doc(db, "enrollments", en.id), { studentId: String(sid) }).catch(() => {});
+    });
     let latestAt = null;
     const rows = enrolled.map((en) => {
       const rec = scores[en.uid] || null;
