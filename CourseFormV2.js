@@ -145,16 +145,14 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
   const [trainerIds, setTrainerIds] = useState(Array.isArray(c.trainerIds) ? c.trainerIds : []);
   const [coverImage, setCoverImage] = useState("");
   // Duration fills itself from the start/end dates and delivery days until the admin types their own.
-  const durAuto = useRef(!c.duration);
   useEffect(() => {
-    if (!durAuto.current) return;
     const parts = [];
     if (startDate && endDate && endDate >= startDate) {
       const w = Math.max(1, Math.ceil(((new Date(endDate) - new Date(startDate)) / 86400000 + 1) / 7));
       parts.push(w + (w === 1 ? " week" : " weeks"));
     }
     if (days.length) parts.push(days.length + (days.length === 1 ? " session a week" : " sessions a week"));
-    setDuration(parts.join(", "));
+    if (parts.length) setDuration(parts.join(", "));
   }, [startDate, endDate, days]);
   const [coverErr, setCoverErr] = useState("");
   useEffect(() => {
@@ -304,7 +302,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
               e(Field, { label: "Start date" }, e("input", { id: "cstart", type: "date", value: startDate, onChange: (ev) => setStartDate(ev.target.value) })),
               e(Field, { label: "End date", err: errs.endDate }, e("input", { id: "cend", type: "date", value: endDate, min: startDate || undefined, onChange: (ev) => setEndDate(ev.target.value) }))
             ),
-            e(Field, { label: "Duration", help: "Filled in from the dates and days above. You can edit it." }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => { durAuto.current = !ev.target.value.trim(); setDuration(ev.target.value); } })),
+            e(Field, { label: "Duration", help: "Calculated automatically from the delivery days and the start and end dates." }, e("input", { id: "cdur", value: duration, readOnly: true, placeholder: "Pick the days and dates above" })),
             e("p", { className: "cf3-note" }, (days.length ? days.join(" · ") : "No days selected") + " · " + pretty(from) + " – " + pretty(to) + " (" + zoneLabel + ")")
           ),
           sec("team", "Trainers", "Pick one or more trainers. They will see this course in their portal.",
