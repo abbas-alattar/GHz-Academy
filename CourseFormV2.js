@@ -265,8 +265,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
             e("div", { className: "cf3-grid2" },
               e("div", null, e("span", { className: "cf3-lab" }, "Level"),
                 e("div", { className: "cf3-seg" }, LEVELS.map((lv) => e("button", { type: "button", key: lv, className: level === lv ? "on" : "", onClick: () => setLevel(lv) }, lv))),
-                e("input", { id: "clev", type: "hidden", value: level })),
-              e(Field, { label: "Duration" }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => { durAuto.current = !ev.target.value.trim(); setDuration(ev.target.value); } }))
+                e("input", { id: "clev", type: "hidden", value: level }))
             ),
             e(Field, { label: "Prerequisites" }, e("input", { id: "cpre", value: prerequisites, placeholder: "e.g. Basic wireless background", onChange: (ev) => setPrerequisites(ev.target.value) }))
           ),
@@ -305,6 +304,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
               e(Field, { label: "Start date" }, e("input", { id: "cstart", type: "date", value: startDate, onChange: (ev) => setStartDate(ev.target.value) })),
               e(Field, { label: "End date", err: errs.endDate }, e("input", { id: "cend", type: "date", value: endDate, min: startDate || undefined, onChange: (ev) => setEndDate(ev.target.value) }))
             ),
+            e(Field, { label: "Duration", help: "Filled in from the dates and days above. You can edit it." }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => { durAuto.current = !ev.target.value.trim(); setDuration(ev.target.value); } })),
             e("p", { className: "cf3-note" }, (days.length ? days.join(" · ") : "No days selected") + " · " + pretty(from) + " – " + pretty(to) + " (" + zoneLabel + ")")
           ),
           sec("team", "Trainers", "Pick one or more trainers. They will see this course in their portal.",
