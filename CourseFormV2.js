@@ -144,6 +144,18 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
   const [status, setStatus] = useState(c.status || "Draft");
   const [trainerIds, setTrainerIds] = useState(Array.isArray(c.trainerIds) ? c.trainerIds : []);
   const [coverImage, setCoverImage] = useState("");
+  // Duration fills itself from the start/end dates and delivery days until the admin types their own.
+  const durAuto = useRef(!c.duration);
+  useEffect(() => {
+    if (!durAuto.current) return;
+    const parts = [];
+    if (startDate && endDate && endDate >= startDate) {
+      const w = Math.max(1, Math.ceil(((new Date(endDate) - new Date(startDate)) / 86400000 + 1) / 7));
+      parts.push(w + (w === 1 ? " week" : " weeks"));
+    }
+    if (days.length) parts.push(days.length + (days.length === 1 ? " session a week" : " sessions a week"));
+    setDuration(parts.join(", "));
+  }, [startDate, endDate, days]);
   const [coverErr, setCoverErr] = useState("");
   useEffect(() => {
     let alive = true;
@@ -254,7 +266,7 @@ function Form({ course, trainers: trainersProp, onClose, onSave }) {
               e("div", null, e("span", { className: "cf3-lab" }, "Level"),
                 e("div", { className: "cf3-seg" }, LEVELS.map((lv) => e("button", { type: "button", key: lv, className: level === lv ? "on" : "", onClick: () => setLevel(lv) }, lv))),
                 e("input", { id: "clev", type: "hidden", value: level })),
-              e(Field, { label: "Duration" }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => setDuration(ev.target.value) }))
+              e(Field, { label: "Duration" }, e("input", { id: "cdur", value: duration, placeholder: "e.g. 8 weeks, 2 sessions a week", onChange: (ev) => { durAuto.current = !ev.target.value.trim(); setDuration(ev.target.value); } }))
             ),
             e(Field, { label: "Prerequisites" }, e("input", { id: "cpre", value: prerequisites, placeholder: "e.g. Basic wireless background", onChange: (ev) => setPrerequisites(ev.target.value) }))
           ),
