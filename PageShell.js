@@ -1,5 +1,5 @@
 import { beginNav, endNav, swapLoadingText } from "./NavLoader.js";
-import { idlePrefetch, hoverPrefetch } from "./usePrefetch.js?v=z1";
+import { idlePrefetch, hoverPrefetch } from "./usePrefetch.js?v=z2";
 import { loadStudentDash } from "./student-dash-data.js?v=stu11-r3z";
 
 function roleOf() {

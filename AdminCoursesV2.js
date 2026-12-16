@@ -347,7 +347,7 @@ function Page({ courses, users, counts, error, loading, onRetry, onAdd, onThumbs
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return courses.filter((c) => inTab(c, tab) && (!qq || String(c.title || "").toLowerCase().includes(qq) || trainerBits(c, users).all.toLowerCase().includes(qq)))
-      .sort((a, b) => rankOf(a) - rankOf(b) || (ymdMs(a.startDate) || 9e15) - (ymdMs(b.startDate) || 9e15) || String(a.title || "").localeCompare(String(b.title || "")));
+      .sort((a, b) => rankOf(a) - rankOf(b) || (a.status === "Completed" && b.status === "Completed" ? (tsMs(b.completedAt) || ymdMs(b.endDate) || ymdMs(b.startDate) || 0) - (tsMs(a.completedAt) || ymdMs(a.endDate) || ymdMs(a.startDate) || 0) : 0) || (ymdMs(a.startDate) || 9e15) - (ymdMs(b.startDate) || 9e15) || String(a.title || "").localeCompare(String(b.title || "")));
   }, [courses, users, tab, q]);
 
   // Summary tiles

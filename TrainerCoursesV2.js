@@ -28,6 +28,11 @@ function stKey(c) {
   return "soon";
 }
 function isActive(c) { const s = c?.status; return s === "Open" || s === "Closed"; }
+function doneMs(c) {
+  const t = (v) => { try { if (!v) return 0; if (v.toMillis) return v.toMillis(); if (v.toDate) return v.toDate().getTime(); if (typeof v.seconds === "number") return v.seconds * 1000; const n = new Date(v).getTime(); return isNaN(n) ? 0 : n; } catch (_) { return 0; } };
+  return t(c && c.completedAt) || t(c && c.endDate) || t(c && c.startDate) || 0;
+}
+const newestDoneFirst = (a, b) => doneMs(b) - doneMs(a) || String(a.title || "").localeCompare(String(b.title || ""));
 function isDone(c) { return c?.status === "Completed"; }
 function StatusBadge({ status, course }) {
   const c = course || { status };
@@ -99,7 +104,7 @@ function Page({ uid, go }) {
   });
   const courses = pack?.courses || [];
   const active = courses.filter(isActive);
-  const done = courses.filter(isDone);
+  const done = courses.filter(isDone).sort(newestDoneFirst);
   const list = tab === "active" ? active : tab === "done" ? done : courses;
   const counts = pack?.counts || {};
   const pending = pack?.pendingHw;

@@ -43,6 +43,11 @@ function ymdOf(raw) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "";
 }
 
+function doneMs(c) {
+  const t = (v) => { try { if (!v) return 0; if (v.toMillis) return v.toMillis(); if (v.toDate) return v.toDate().getTime(); if (typeof v.seconds === "number") return v.seconds * 1000; const n = new Date(v).getTime(); return isNaN(n) ? 0 : n; } catch (_) { return 0; } };
+  return t(c && c.completedAt) || t(c && c.endDate) || t(c && c.startDate) || 0;
+}
+const newestDoneFirst = (a, b) => doneMs(b) - doneMs(a) || String(a.title || "").localeCompare(String(b.title || ""));
 function localPartsMs(dateStr, timeStr) {
   const d = ymdOf(dateStr);
   const m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -355,7 +360,7 @@ export function renderMyCoursesV2(opts) {
     const q = String(state.q || "").trim().toLowerCase();
     const match = (c) => !q || String(c?.title || "").toLowerCase().includes(q) || trainerList(c).join(" ").toLowerCase().includes(q);
     const active = courses.filter((c) => portalStatus(c).group === "active");
-    const done = courses.filter((c) => portalStatus(c).group === "completed");
+    const done = courses.filter((c) => portalStatus(c).group === "completed").sort(newestDoneFirst);
     const tab = state.tab === "completed" ? "completed" : "active";
     const list = (tab === "completed" ? done : active).filter(match);
     const extra = {

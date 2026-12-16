@@ -136,7 +136,7 @@ export function bootTrainerShellV2({ uid, name } = {}) {
     if (tm) tm.textContent = label;
     const cid = info.courseId || info.params.get("course") || "";
     if (nameV === "courses") {
-      runSection(document.getElementById("tr2CoursesRoot"), () => import("./TrainerCoursesV2.js?v=r3st").then((m) => () => m.renderTrainerCoursesV2(document.getElementById("tr2CoursesRoot"), { uid, go, name })));
+      runSection(document.getElementById("tr2CoursesRoot"), () => import("./TrainerCoursesV2.js?v=r4st").then((m) => () => m.renderTrainerCoursesV2(document.getElementById("tr2CoursesRoot"), { uid, go, name })));
     }
     if (nameV === "coursecontent" && cid) {
       const host = document.getElementById("cc1Root");
