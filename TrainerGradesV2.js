@@ -514,11 +514,15 @@ function CourseSheet({ pack, course, uid, go }) {
     page: (course.title || "Course") + " · Grades",
     centered: true,
     grid: true,
-    foot: ["Class average", ...foot, classAvg, ""],
+    foot: ["", "Class average", "", ...foot, classAvg, ""],
     info: "Trainer(s): " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—") + "   ·   #Reg: " + ens.length + "   ·   Pass mark: " + fmt1(passM),
-    filters: (Array.isArray(course.trainerNames) ? course.trainerNames.join(", ") : course.trainerName || ""),
-    columns: [{ key: "n", label: "Student" }, ...comps.map((c) => ({ key: c.id, label: c.title })), { key: "avg", label: "Average" }, { key: "st", label: "Status" }],
-    rows: rows.map((r) => { const o = { n: nameWithId(r.en.studentName, id7(r.en)).label, avg: r.info.avg == null ? "—" : fmt1(r.info.avg), st: r.info.csv }; comps.forEach((c) => { const v = displayed(r, c); o[c.id] = parseScore(v) == null ? "—" : fmt1(v); }); return o; })
+    filters: (course.title || "Course") + " · " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—"),
+    columns: [
+      { key: "n", label: "#" }, { key: "student", label: "Student" }, { key: "sid", label: "Student ID" },
+      ...comps.map((c) => ({ key: c.id, label: (c.title || "") + " (" + (Number(c.weight) || 0) + "%)" })),
+      { key: "avg", label: "Average" }, { key: "st", label: "Status" }
+    ],
+    rows: rows.map((r, i) => { const o = { n: i + 1, student: r.en.studentName || "—", sid: id7(r.en) || "—", avg: r.info.avg == null ? "—" : fmt1(r.info.avg), st: r.info.csv || "IP" }; comps.forEach((c) => { const v = displayed(r, c); o[c.id] = parseScore(v) == null ? "—" : fmt1(v); }); return o; })
   });
 
   const statusCell = (info) => {
@@ -936,10 +940,15 @@ function PhoneGradebookUI({ pack, course, uid, go }) {
     page: (course.title || "Course") + " · Grades",
     centered: true,
     grid: true,
-    foot: ["Class average", classAvg],
+    foot: ["", "Class average", "", ...comps.map((c) => { const nums = vis.map((en) => parseScore(displayed(en, c))).filter((n) => n != null); return nums.length ? fmt1(nums.reduce((x, y) => x + y, 0) / nums.length) : "—"; }), classAvg, ""],
     info: "Trainer(s): " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—") + "   ·   #Reg: " + ens.length + "   ·   Pass mark: " + fmt1(passM),
-    columns: [{ key: "n", label: "Student" }, { key: "avg", label: "Average" }],
-    rows: vis.map((en) => ({ n: en.studentName, avg: avgOf(en) == null ? "—" : fmt1(avgOf(en)) }))
+    filters: (course.title || "Course") + " · " + ((Array.isArray(course.trainerNames) ? course.trainerNames.filter(Boolean).join(", ") : course.trainerName) || "—"),
+    columns: [
+      { key: "n", label: "#" }, { key: "student", label: "Student" }, { key: "sid", label: "Student ID" },
+      ...comps.map((c) => ({ key: c.id, label: (c.title || "") + " (" + (Number(c.weight) || 0) + "%)" })),
+      { key: "avg", label: "Average" }, { key: "st", label: "Status" }
+    ],
+    rows: vis.map((en, i) => { const o = { n: i + 1, student: en.studentName || "—", sid: id7(en) || "—", avg: avgOf(en) == null ? "—" : fmt1(avgOf(en)), st: chipOf(en).t }; comps.forEach((c) => { const v = parseScore(displayed(en, c)); o[c.id] = v == null ? "—" : fmt1(v); }); return o; })
   });
   const scoreInput = (en, c, si, ci) => {
     const lockCat = isLockedAuto(c) || locked;
