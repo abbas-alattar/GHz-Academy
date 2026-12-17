@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local `wrangler pages dev`. In Cloudflare Pages set the same names under Settings > Variables and Secrets.
+PADDLE_ENV=sandbox
+PADDLE_CLIENT_TOKEN=test_xxxxxxxxxxxxxxxxxxxxxxxxxxx
+PADDLE_PRICE_ID=pri_xxxxxxxxxxxxxxxxxxxxxxxxxx
+PADDLE_WEBHOOK_SECRET=pdl_ntfset_xxxxxxxxxxxxxxxxxxxxxxxxxx

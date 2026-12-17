@@ -6,3 +6,4 @@ id_ed25519
 ghz_academy_deploy
 .DS_Store
 node_modules/
+.dev.vars
